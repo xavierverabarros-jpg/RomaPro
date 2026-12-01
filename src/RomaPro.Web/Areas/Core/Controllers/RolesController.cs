@@ -53,9 +53,20 @@ public class RolesController(
         var rol = await roles.FindByIdAsync(id);
         if (rol is null) return NotFound();
 
-        // Defense in depth: impedir que un usuario se quite su propio acceso admin si es el último admin
-        // (regla simple: nadie puede editar permisos de Administrador sin ser Administrador)
-        if (rol.Name == "Administrador" && !await permisos.TienePermisoAsync(currentUser.UsuarioId!, RomaPro.Application.Modules.Core.CorePermissions.RolesEditar))
+        // Separación de privilegios (CWE-269): el rol Administrador solo puede ser
+        // modificado por un actor que SEA Administrador (membresía real, no el permiso
+        // genérico RolesEditar que podría haberse delegado).
+        if (rol.Name == "Administrador")
+        {
+            var actorEsAdmin = currentUser.UsuarioId is not null
+                && await users.IsInRoleAsync(await users.FindByIdAsync(currentUser.UsuarioId) ?? new ApplicationUser(), "Administrador");
+            if (!actorEsAdmin)
+                return Forbid();
+        }
+
+        // Defensa adicional: el actor no puede modificar SU PROPIO rol
+        // (evita auto-elevarse o auto-despojarse rompiendo la gobernanza).
+        if (id == currentUser.UsuarioId)
             return Forbid();
 
         var actuales = await db.RolesPermisos.Where(rp => rp.RolId == id).ToListAsync();

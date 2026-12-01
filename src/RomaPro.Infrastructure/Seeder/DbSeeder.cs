@@ -22,7 +22,8 @@ public class DbSeeder(
     RoleManager<ApplicationRole> roles,
     IEnumerable<IModuloRegistro> modulos,
     IConfiguration config,
-    ILogger<DbSeeder> logger)
+    ILogger<DbSeeder> logger,
+    bool esProduccion)
 {
     public async Task EjecutarAsync()
     {
@@ -121,8 +122,21 @@ public class DbSeeder(
 
         if (admin is null)
         {
-            // Password desde user-secrets/appsettings (clave: Semilla:AdminPassword); fallback solo para dev
-            var password = config["Semilla:AdminPassword"] ?? "CambioEsta.2026";
+            // Credencial inicial: SOLO desde configuración (user-secrets / variable de entorno).
+            // Sin fallback hardcodeado (CWE-798): en Production falta la clave = error fatal.
+            var password = config["Semilla:AdminPassword"];
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                if (esProduccion)
+                {
+                    logger.LogError("Semilla:AdminPassword no está configurada y el entorno es Production. " +
+                        "Configure la contraseña del admin antes de arrancar (user-secrets o variable de entorno).");
+                    throw new InvalidOperationException("Semilla:AdminPassword es obligatoria en Production.");
+                }
+                logger.LogWarning("Semilla:AdminPassword no configurada; NO se crea el usuario admin. " +
+                    "Configúrela y reinicie para crear el admin.");
+                return;
+            }
             admin = new ApplicationUser
             {
                 UserName = email, Email = email, EmailConfirmed = true,
@@ -141,6 +155,8 @@ public class DbSeeder(
         if (!await users.IsInRoleAsync(admin, "Administrador"))
             await users.AddToRoleAsync(admin, "Administrador");
     }
+
+
 
     private async Task SincronizarMenuAsync()
     {

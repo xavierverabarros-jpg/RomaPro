@@ -108,7 +108,7 @@ builder.Services.AddSingleton<IFileStorage>(_ =>
     new FileStorage(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "documentos")));
 
 // Registro de módulos (extensibilidad: módulo nuevo = clase + esta línea)
-builder.Services.AddScoped<DbSeeder>();
+
 builder.Services.AddScoped<IModuloRegistro, ModuloCore>();
 builder.Services.AddScoped<IModuloRegistro, ModuloAsociados>();
 
@@ -128,7 +128,8 @@ var app = builder.Build();
 // ─── Migración + seed ───────────────────────────────────────────────────────
 using (var scope = app.Services.CreateScope())
 {
-    var seeder = scope.ServiceProvider.GetRequiredService<DbSeeder>();
+    var seeder = ActivatorUtilities.CreateInstance<DbSeeder>(
+        scope.ServiceProvider, app.Environment.IsProduction());
     await seeder.EjecutarAsync();
 }
 

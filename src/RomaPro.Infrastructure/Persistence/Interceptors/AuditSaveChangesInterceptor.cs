@@ -32,6 +32,14 @@ public class AuditSaveChangesInterceptor(
         nameof(IBaseEntity.AnuladoPor), nameof(IBaseEntity.FechaAnulacion)
     ];
 
+    // Secretos de identidad excluidos SIEMPRE del diff (CWE-532): los cambios de
+    // usuario se auditan como hecho, nunca con el valor del hash/stamp.
+    private static readonly string[] PropiedadesSensibles =
+    [
+        "PasswordHash", "SecurityStamp", "ConcurrencyStamp",
+        "PhoneNumber", "PhoneNumberConfirmed", "TwoFactorEnabled"
+    ];
+
     // Tablas técnicas/Identity excluidas de la auditoría
     private static readonly string[] EntidadesExcluidas =
     [
@@ -141,6 +149,7 @@ public class AuditSaveChangesInterceptor(
         {
             if (prop.Metadata.IsPrimaryKey()) continue;
             if (PropiedadesAudit.Contains(prop.Metadata.Name)) continue;
+            if (PropiedadesSensibles.Contains(prop.Metadata.Name)) continue;
             if (soloModificadas && !prop.IsModified) continue;
             var valor = originales ? prop.OriginalValue : prop.CurrentValue;
             valores[prop.Metadata.Name] = valor;

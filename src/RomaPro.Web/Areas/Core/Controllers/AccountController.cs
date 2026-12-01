@@ -56,7 +56,8 @@ public class AccountController(
         if (resultado.IsLockedOut)
         {
             logger.LogWarning("Cuenta bloqueada por intentos fallidos: {Usuario}", usuario.Email);
-            ModelState.AddModelError(string.Empty, "Cuenta bloqueada temporalmente por intentos fallidos. Intente más tarde.");
+            // Anti-enumeración: mismo mensaje genérico — el lockout no confirma existencia de cuenta
+            ModelState.AddModelError(string.Empty, mensaje);
             return View();
         }
 

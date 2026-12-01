@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using RomaPro.Application.Common.Interfaces;
 using RomaPro.Infrastructure.Persistence;
@@ -13,7 +14,8 @@ public class UsuariosController(
     UserManager<ApplicationUser> users,
     RoleManager<ApplicationRole> roles,
     IPermissionChecker permisos,
-    ICurrentUserService currentUser) : Controller
+    ICurrentUserService currentUser,
+    ILogger<UsuariosController> logger) : Controller
 {
     [HasPermission(RomaPro.Application.Modules.Core.CorePermissions.UsuariosVer)]
     public async Task<IActionResult> Index()
@@ -60,6 +62,9 @@ public class UsuariosController(
         return View(usuario);
     }
 
+    /// <summary>Roles que otorgan privilegios RBAC: solo un Administrador real puede asignarlos/quitarlos.</summary>
+    private const string RolAdministrador = "Administrador";
+
     [HasPermission(RomaPro.Application.Modules.Core.CorePermissions.UsuariosEditar)]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -68,15 +73,28 @@ public class UsuariosController(
         var usuario = await users.FindByIdAsync(id);
         if (usuario is null) return NotFound();
 
+        // Separación de privilegios (CWE-269): tocar el rol Administrador exige SER
+        // Administrador, no basta el permiso genérico de edición de usuarios.
+        var actuales = await users.GetRolesAsync(usuario);
+        var esAdminActor = currentUser.UsuarioId is not null
+            && await users.IsInRoleAsync(await users.FindByIdAsync(currentUser.UsuarioId) ?? new ApplicationUser(), RolAdministrador);
+
+        var tocaRolesPrivilegiados =
+            rolesSeleccionados.Contains(RolAdministrador) || actuales.Contains(RolAdministrador);
+        if (tocaRolesPrivilegiados && !esAdminActor)
+            return Forbid();
+
         usuario.NombreCompleto = nombreCompleto;
         usuario.Activo = activo;
         await users.UpdateAsync(usuario);
 
-        var actuales = await users.GetRolesAsync(usuario);
         foreach (var quitar in actuales.Where(r => !rolesSeleccionados.Contains(r)))
             await users.RemoveFromRoleAsync(usuario, quitar);
         foreach (var agregar in rolesSeleccionados.Where(r => !actuales.Contains(r)))
             await users.AddToRoleAsync(usuario, agregar);
+
+        logger.LogInformation("Usuario {Objetivo} editado por {Actor}; roles: {Roles}",
+            usuario.Email, currentUser.UsuarioNombre, string.Join(",", rolesSeleccionados));
 
         // Los permisos cambian → invalidar cache RBAC global (Zero Trust: siempre server-side)
         permisos.InvalidarCache();

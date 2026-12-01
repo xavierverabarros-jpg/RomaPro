@@ -39,7 +39,9 @@ dotnet ef database update --project src/RomaPro.Infrastructure --startup-project
 dotnet run --project src/RomaPro.Web
 ```
 
-Seed inicial: usuario `admin@romapro.local` con contraseña de `Semilla:AdminPassword` (user-secrets en producción) o `CambioEsta.2026` solo en dev.
+Seed inicial: usuario `admin@romapro.local` con la contraseña de `Semilla:AdminPassword` (user-secrets o variable de entorno).
+
+**Importante:** no hay contraseña por defecto. En Production el arranque **falla** si `Semilla:AdminPassword` no está configurada; en Development el admin no se crea hasta configurarla.
 
 ## Tests
 

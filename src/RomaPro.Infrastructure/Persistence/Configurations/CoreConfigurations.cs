@@ -25,7 +25,9 @@ public class RolPermisoConfiguration : IEntityTypeConfiguration<RolPermiso>
     {
         b.ToTable("RolesPermisos");
         b.HasKey(r => new { r.RolId, r.PermisoId });
-        b.HasOne<Microsoft.AspNetCore.Identity.IdentityRole>().WithMany().HasForeignKey(r => r.RolId).OnDelete(DeleteBehavior.Cascade);
+        // RolId referencia AspNetRoles (ApplicationRole); sin navegación para no
+        // duplicar la entidad rol del IdentityDbContext bajo otra tabla.
+        b.Property(r => r.RolId).HasMaxLength(450);
     }
 }
 

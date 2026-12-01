@@ -68,7 +68,9 @@ public class AuditSaveChangesInterceptor(
             if (EntidadesExcluidas.Contains(nombreEntidad)) continue;
 
             var esEntityBase = typeof(EntityBase).IsAssignableFrom(entry.Entity.GetType());
-            var clave = entry.Property("Id").CurrentValue?.ToString() ?? "n/a";
+            // Solo las entidades de negocio tienen clave Id; las técnicas (RolPermiso, Identity) se auditan sin ella
+            var propId = entry.Metadata.FindPrimaryKey()?.Properties.FirstOrDefault();
+            var clave = propId is null ? "n/a" : entry.Property(propId.Name).CurrentValue?.ToString() ?? "n/a";
 
             switch (entry.State)
             {
@@ -90,6 +92,7 @@ public class AuditSaveChangesInterceptor(
 
                 case EntityState.Modified:
                     if (!entry.Properties.Any(p => p.Metadata.IsPrimaryKey() || p.IsModified)) continue; // sin cambios reales
+                    var esAnulacion = false;
                     if (esEntityBase)
                     {
                         var eb = (EntityBase)entry.Entity;
@@ -102,14 +105,12 @@ public class AuditSaveChangesInterceptor(
                             eb.AnuladoPor = usuarioNombre;
                             eb.FechaAnulacion = ahora;
                         }
+                        esAnulacion = anulacion.CurrentValue is true && anulacion.OriginalValue is false;
                     }
-                    var accionMod = entry.Property(nameof(IBaseEntity.Anulado)).CurrentValue is true
-                                    && entry.Property(nameof(IBaseEntity.Anulado)).OriginalValue is false
-                        ? "Anular" : "Modificar";
                     logs.Add(new AuditLog
                     {
                         FechaUtc = ahora, UsuarioId = usuarioId, UsuarioNombre = usuarioNombre, Ip = ip,
-                        Entidad = nombreEntidad, EntidadId = clave, Accion = accionMod,
+                        Entidad = nombreEntidad, EntidadId = clave, Accion = esAnulacion ? "Anular" : "Modificar",
                         ValoresAntes = Serializar(entry, soloModificadas: true, originales: true),
                         ValoresDespues = Serializar(entry, soloModificadas: true)
                     });

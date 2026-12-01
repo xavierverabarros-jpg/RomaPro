@@ -9,6 +9,7 @@ namespace RomaPro.Application.Modules.Asociados.Services;
 
 public class AsociadoService(
     IAsociadoRepository asociados,
+    IRepository<Asociado> repoBase,
     ICatalogoRepository<TipoAsociado> tiposAsociado,
     IUnitOfWork uow,
     TimeProvider time) : IAsociadoService
@@ -59,11 +60,12 @@ public class AsociadoService(
             Estado = EstadoAsociado.Potencial,
             FechaRegistro = time.GetUtcNow().UtcDateTime
         };
-        foreach (var t in tipos) entidad.Tipos.Add(new AsociadoTipo { TipoAsociadoId = t.Id });
+        foreach (var t in tipos) entidad.Tipos.Add(new AsociadoTipo { TipoAsociadoId = t.Id, TipoAsociado = t });
 
         // Tipos sin homologación (cliente/aliado) pueden nacer Activos; los demás quedan Potencial
         if (tipos.All(t => !t.RequiereHomologacion)) entidad.CambiarEstado(EstadoAsociado.Activo);
 
+        await repoBase.AgregarAsync(entidad);
         await uow.GuardarCambiosAsync();
         return Result<AsociadoDto>.Ok(Mapear(entidad));
     }
@@ -96,7 +98,7 @@ public class AsociadoService(
         entidad.Notas = input.Notas?.Trim();
 
         entidad.Tipos.Clear();
-        foreach (var t in tipos) entidad.Tipos.Add(new AsociadoTipo { TipoAsociadoId = t.Id });
+        foreach (var t in tipos) entidad.Tipos.Add(new AsociadoTipo { TipoAsociadoId = t.Id, TipoAsociado = t });
 
         await uow.GuardarCambiosAsync();
         return Result<AsociadoDto>.Ok(Mapear(entidad));

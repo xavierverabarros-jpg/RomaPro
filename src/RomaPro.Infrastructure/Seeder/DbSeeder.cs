@@ -117,23 +117,29 @@ public class DbSeeder(
     private async Task SembrarAdminAsync()
     {
         var email = "admin@romapro.local";
-        if (await users.FindByEmailAsync(email) is not null) return;
+        var admin = await users.FindByEmailAsync(email);
 
-        // Password desde user-secrets/appsettings (clave: Semilla:AdminPassword); fallback solo para dev
-        var password = config["Semilla:AdminPassword"] ?? "CambioEsta.2026";
-        var admin = new ApplicationUser
+        if (admin is null)
         {
-            UserName = email, Email = email, EmailConfirmed = true,
-            NombreCompleto = "Administrador RomaPro", Activo = true,
-            FechaCreacion = DateTime.UtcNow
-        };
-        var resultado = await users.CreateAsync(admin, password);
-        if (!resultado.Succeeded)
-        {
-            logger.LogError("No se pudo crear el admin: {Errores}", string.Join("; ", resultado.Errors.Select(e => e.Description)));
-            return;
+            // Password desde user-secrets/appsettings (clave: Semilla:AdminPassword); fallback solo para dev
+            var password = config["Semilla:AdminPassword"] ?? "CambioEsta.2026";
+            admin = new ApplicationUser
+            {
+                UserName = email, Email = email, EmailConfirmed = true,
+                NombreCompleto = "Administrador RomaPro", Activo = true,
+                FechaCreacion = DateTime.UtcNow
+            };
+            var resultado = await users.CreateAsync(admin, password);
+            if (!resultado.Succeeded)
+            {
+                logger.LogError("No se pudo crear el admin: {Errores}", string.Join("; ", resultado.Errors.Select(e => e.Description)));
+                return;
+            }
         }
-        await users.AddToRoleAsync(admin, "Administrador");
+
+        // Auto-reparación: asegurar que el admin SIEMPRE tenga el rol (runs previos pudieron fallar a medias)
+        if (!await users.IsInRoleAsync(admin, "Administrador"))
+            await users.AddToRoleAsync(admin, "Administrador");
     }
 
     private async Task SincronizarMenuAsync()

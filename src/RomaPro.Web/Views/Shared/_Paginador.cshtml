@@ -1,7 +1,7 @@
-@model RomaPro.Application.Common.PagedResult<object>
+@model dynamic
 @{
-    var pagina = Model.Pagina;
-    var total = Model.TotalPaginas;
+    var pagina = (int)Model.Pagina;
+    var total = (int)Model.TotalPaginas;
     string? UrlPara(int p)
     {
         var query = Context.Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString());
@@ -29,5 +29,5 @@
             </li>
         </ul>
     </nav>
-    <p class="text-muted small">@Model.TotalRegistros registro(s)</p>
+    <p class="text-muted small">@((int)Model.TotalRegistros) registro(s)</p>
 }

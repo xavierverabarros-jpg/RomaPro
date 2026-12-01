@@ -46,7 +46,9 @@ builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
 builder.Services.ConfigureApplicationCookie(options =>
     {
         options.Cookie.HttpOnly = true;
-        options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? Microsoft.AspNetCore.Http.CookieSecurePolicy.SameAsRequest
+            : Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
         options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax;
         options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
         options.SlidingExpiration = true;
@@ -89,6 +91,7 @@ builder.Services.AddScoped(typeof(ICatalogoRepository<>), typeof(CatalogoReposit
 builder.Services.AddScoped<IAsociadoRepository, AsociadoRepository>();
 builder.Services.AddScoped<IDocumentoAsociadoRepository, DocumentoAsociadoRepository>();
 builder.Services.AddScoped<IHomologacionRepository, HomologacionRepository>();
+builder.Services.AddScoped<IChecklistPlantillaRepository, ChecklistPlantillaRepository>();
 
 // Servicios de módulo
 builder.Services.AddScoped<IAsociadoService, AsociadoService>();
@@ -102,6 +105,7 @@ builder.Services.AddSingleton<IFileStorage>(_ =>
     new FileStorage(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "documentos")));
 
 // Registro de módulos (extensibilidad: módulo nuevo = clase + esta línea)
+builder.Services.AddScoped<DbSeeder>();
 builder.Services.AddScoped<IModuloRegistro, ModuloCore>();
 builder.Services.AddScoped<IModuloRegistro, ModuloAsociados>();
 
@@ -109,7 +113,9 @@ builder.Services.AddScoped<IModuloRegistro, ModuloAsociados>();
 builder.Services.AddControllersWithViews();
 builder.Services.AddAntiforgery(options =>
     {
-        options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? Microsoft.AspNetCore.Http.CookieSecurePolicy.SameAsRequest
+            : Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Strict;
     });

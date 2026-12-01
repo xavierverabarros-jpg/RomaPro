@@ -108,20 +108,6 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "IdentityRole",
-                columns: table => new
-                {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    NormalizedName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ConcurrencyStamp = table.Column<string>(type: "nvarchar(max)", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_IdentityRole", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "MenuItems",
                 columns: table => new
                 {
@@ -381,18 +367,12 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                 name: "RolesPermisos",
                 columns: table => new
                 {
-                    RolId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    RolId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
                     PermisoId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_RolesPermisos", x => new { x.RolId, x.PermisoId });
-                    table.ForeignKey(
-                        name: "FK_RolesPermisos_IdentityRole_RolId",
-                        column: x => x.RolId,
-                        principalTable: "IdentityRole",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_RolesPermisos_Permisos_PermisoId",
                         column: x => x.PermisoId,
@@ -878,9 +858,6 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "ContactosAsociado");
-
-            migrationBuilder.DropTable(
-                name: "IdentityRole");
 
             migrationBuilder.DropTable(
                 name: "Permisos");

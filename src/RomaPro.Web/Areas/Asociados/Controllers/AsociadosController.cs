@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Logging;
 using RomaPro.Application.Common.Interfaces;
 using RomaPro.Application.Modules.Asociados.Dtos;
 using RomaPro.Application.Modules.Asociados.Interfaces;

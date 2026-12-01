@@ -14,7 +14,7 @@ public class HomologacionService(
     IHomologacionRepository homologaciones,
     IRepository<Homologacion> repoHomologaciones,
     IRepository<Asociado> asociados,
-    ICatalogoRepository<ChecklistPlantilla> plantillas,
+    IChecklistPlantillaRepository plantillas,
     IUnitOfWork uow,
     TimeProvider time) : IHomologacionService
 {
@@ -29,7 +29,8 @@ public class HomologacionService(
         if (yaActiva is not null) return Result<HomologacionDto>.Fallar("El asociado ya tiene una homologación en proceso.");
 
         // Plantilla según el primer tipo que exija homologación (o la primera disponible)
-        var plantilla = (await plantillas.ListarAsync(p => !p.Anulado)).FirstOrDefault();
+        var (plantilla, totalItems) = await plantillas.ObtenerPrimeraActivaAsync();
+        if (plantilla is null || totalItems == 0) return Result<HomologacionDto>.Fallar("No hay checklist de homologación configurado.");
         if (plantilla is null) return Result<HomologacionDto>.Fallar("No hay checklist de homologación configurado.");
 
         var homologacion = new Homologacion

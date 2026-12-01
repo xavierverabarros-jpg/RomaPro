@@ -1,0 +1,52 @@
+using System.Linq.Expressions;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using RomaPro.Domain.Entities.Asociados;
+using RomaPro.Domain.Entities.Core;
+
+namespace RomaPro.Infrastructure.Persistence;
+
+public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChangesInterceptor auditoria)
+    : IdentityDbContext<ApplicationUser, ApplicationRole, string>(options)
+{
+    public DbSet<Permiso> Permisos => Set<Permiso>();
+    public DbSet<RolPermiso> RolesPermisos => Set<RolPermiso>();
+    public DbSet<MenuItem> MenuItems => Set<MenuItem>();
+    public DbSet<AuditLog> Auditoria => Set<AuditLog>();
+
+    // Asociados
+    public DbSet<Asociado> Asociados => Set<Asociado>();
+    public DbSet<TipoAsociado> TiposAsociado => Set<TipoAsociado>();
+    public DbSet<AsociadoTipo> AsociadosTipos => Set<AsociadoTipo>();
+    public DbSet<TipoDocumento> TiposDocumento => Set<TipoDocumento>();
+    public DbSet<DocumentoAsociado> DocumentosAsociado => Set<DocumentoAsociado>();
+    public DbSet<ChecklistPlantilla> ChecklistPlantillas => Set<ChecklistPlantilla>();
+    public DbSet<ChecklistPlantillaItem> ChecklistPlantillaItems => Set<ChecklistPlantillaItem>();
+    public DbSet<Homologacion> Homologaciones => Set<Homologacion>();
+    public DbSet<HomologacionItem> HomologacionItems => Set<HomologacionItem>();
+    public DbSet<ContactoAsociado> ContactosAsociado => Set<ContactoAsociado>();
+    public DbSet<Interaccion> Interacciones => Set<Interaccion>();
+    public DbSet<EvaluacionProveedor> EvaluacionesProveedor => Set<EvaluacionProveedor>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        => optionsBuilder.AddInterceptors(auditoria);
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        // Soft-delete global: toda consulta filtra entidades no anuladas.
+        foreach (var entidad in modelBuilder.Model.GetEntityTypes())
+        {
+            if (typeof(Domain.Common.IBaseEntity).IsAssignableFrom(entidad.ClrType))
+            {
+                var parametro = Expression.Parameter(entidad.ClrType, "e");
+                var cuerpo = Expression.Equal(
+                    Expression.Property(parametro, nameof(Domain.Common.IBaseEntity.Anulado)),
+                    Expression.Constant(false));
+                modelBuilder.Entity(entidad.ClrType).HasQueryFilter(Expression.Lambda(cuerpo, parametro));
+            }
+        }
+    }
+}

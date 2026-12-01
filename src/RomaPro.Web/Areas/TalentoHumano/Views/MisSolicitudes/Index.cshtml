@@ -1,0 +1,83 @@
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.TalentoHumano.Dtos.SolicitudAusenciaDto>
+@{
+    ViewData["Title"] = "Mis solicitudes";
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Mis solicitudes de ausencia</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-success" asp-action="MiSaldo">
+            <span class="bi bi-piggy-bank"></span> Mi saldo
+        </a>
+        <a class="btn btn-primary" asp-action="Crear">
+            <span class="bi bi-plus-lg"></span> Nueva solicitud
+        </a>
+    </div>
+</div>
+
+@if (ViewBag.SinExpediente is true)
+{
+    <div class="alert alert-info">Su usuario aún no está vinculado a un expediente de empleado. Contacte a Recursos Humanos.</div>
+}
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Días</th><th>Estado</th><th>RRHH</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var s in Model.Items)
+            {
+                <tr>
+                    <td>@s.TipoAusencia</td>
+                    <td>@s.FechaInicio.ToString("dd/MM/yyyy")</td>
+                    <td>@s.FechaFin.ToString("dd/MM/yyyy")</td>
+                    <td>@s.DiasCalendario</td>
+                    <td>
+                        <span class="badge badge-@(s.Estado.ToLowerInvariant() switch {
+                            "aprobada" => "activo",
+                            "pendiente" => "porvencer",
+                            "aprobadaporjefatura" => "enhomologacion",
+                            "rechazada" => "retirado",
+                            "cancelada" => "potencial",
+                            _ => "potencial" })">@s.Estado</span>
+                        @if (!string.IsNullOrEmpty(s.MotivoRechazo))
+                        {
+                            <div class="text-danger small">@s.MotivoRechazo</div>
+                        }
+                    </td>
+                    <td>@(s.AprobadaPorRrhhPor ?? "—")</td>
+                    <td class="text-end">
+                        @if (s.Estado is "Borrador" or "Pendiente")
+                        {
+                            @if (s.Estado == "Borrador")
+                            {
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Editar" asp-route-id="@s.Id" title="Editar"><span class="bi bi-pencil"></span></a>
+                                <form method="post" asp-action="Enviar" class="d-inline">
+                                    <input type="hidden" name="id" value="@s.Id" />
+                                    <button class="btn btn-sm btn-outline-success" title="Enviar a aprobación"><span class="bi bi-send"></span></button>
+                                </form>
+                            }
+                            <form method="post" asp-action="Cancelar" class="d-inline">
+                                <input type="hidden" name="id" value="@s.Id" />
+                                <button class="btn btn-sm btn-outline-danger" title="Cancelar"><span class="bi bi-x-circle"></span></button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Sin solicitudes.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@await Html.PartialAsync("_Paginador", Model)

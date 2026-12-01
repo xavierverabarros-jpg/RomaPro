@@ -1,0 +1,50 @@
+@model IReadOnlyList<RomaPro.Application.Modules.TalentoHumano.Dtos.SolicitudAusenciaDto>
+@{
+    ViewData["Title"] = "Aprobaciones pendientes (jefatura)";
+}
+<h1 class="h3 mb-1">Aprobaciones pendientes — mi equipo</h1>
+<p class="text-muted">Solicitudes de sus colaboradores directos esperando su aprobación (paso 1 de 2).</p>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Días</th><th>Motivo</th><th>Decisión</th></tr></thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@s.EmpleadoNombre</td>
+                    <td>@s.TipoAusencia</td>
+                    <td>@s.FechaInicio.ToString("dd/MM/yyyy")</td>
+                    <td>@s.FechaFin.ToString("dd/MM/yyyy")</td>
+                    <td>@s.DiasCalendario</td>
+                    <td class="small">@(s.Motivo ?? "—")</td>
+                    <td>
+                        <form method="post" asp-action="AprobarJefatura" class="d-flex gap-1 align-items-start">
+                            <input type="hidden" name="id" value="@s.Id" />
+                            <input class="form-control form-control-sm" name="observaciones" placeholder="Observaciones" maxlength="500" />
+                            <button class="btn btn-sm btn-success" title="Aprobar"><span class="bi bi-check2"></span></button>
+                        </form>
+                        <form method="post" asp-action="RechazarJefatura" class="d-flex gap-1 align-items-start mt-1">
+                            <input type="hidden" name="id" value="@s.Id" />
+                            <input class="form-control form-control-sm" name="motivo" placeholder="Motivo del rechazo" maxlength="500" required />
+                            <button class="btn btn-sm btn-outline-danger" title="Rechazar"><span class="bi bi-x"></span></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">No hay solicitudes pendientes de su equipo. 🎉</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

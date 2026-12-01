@@ -1,0 +1,76 @@
+@model RomaPro.Application.Modules.TalentoHumano.Dtos.EmpleadoInput
+@{
+    ViewData["Title"] = "Nuevo empleado";
+    var usuarios = (IReadOnlyList<(string UsuarioId, string Email)>)ViewBag.UsuariosDisponibles!;
+}
+<h1 class="h3 mb-3">Nuevo empleado</h1>
+<div class="row"><div class="col-lg-8">
+<div class="card shadow-sm"><div class="card-body">
+<form method="post" asp-action="Crear">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Nombres *</label>
+            <input class="form-control" asp-for="Nombres" maxlength="100" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Apellidos *</label>
+            <input class="form-control" asp-for="Apellidos" maxlength="100" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Documento de identidad *</label>
+            <input class="form-control" asp-for="DocumentoIdentidad" maxlength="30" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Fecha de nacimiento *</label>
+            <input class="form-control" type="date" asp-for="FechaNacimiento" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Fecha de ingreso *</label>
+            <input class="form-control" type="date" asp-for="FechaIngreso" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Área *</label>
+            <select class="form-select" asp-for="AreaId" asp-items="ViewBag.Areas"></select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Cargo *</label>
+            <select class="form-select" asp-for="CargoId" asp-items="ViewBag.Cargos"></select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Jefe</label>
+            <select class="form-select" asp-for="JefeId">
+                <option value="">Sin jefe</option>
+                @foreach (var e in ((IReadOnlyList<RomaPro.Application.Modules.TalentoHumano.Dtos.EmpleadoDto>)ViewBag.EmpleadosVivos.Items).OrderBy(e => e.Apellidos))
+                {
+                    <option value="@e.Id">@e.NombreCompleto (@e.Codigo)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Usuario de plataforma *</label>
+            <select class="form-select" asp-for="UsuarioId" required>
+                <option value="">— Seleccione —</option>
+                @foreach (var u in usuarios)
+                {
+                    <option value="@u.UsuarioId">@u.Email</option>
+                }
+            </select>
+            <div class="form-text">Solo usuarios sin empleado vinculado. Cree primero el usuario en Core → Usuarios.</div>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Teléfono</label>
+            <input class="form-control" asp-for="Telefono" maxlength="30" />
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Notas</label>
+            <textarea class="form-control" asp-for="Notas" rows="2" maxlength="1000"></textarea>
+        </div>
+    </div>
+    <div asp-validation-summary="All" class="text-danger small mt-3"></div>
+    <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Guardar</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+    </div>
+</form>
+</div></div>
+</div></div>

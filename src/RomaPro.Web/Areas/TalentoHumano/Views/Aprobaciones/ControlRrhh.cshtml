@@ -1,0 +1,55 @@
+@model IReadOnlyList<RomaPro.Application.Modules.TalentoHumano.Dtos.SolicitudAusenciaDto>
+@{
+    ViewData["Title"] = "Control RRHH";
+}
+<h1 class="h3 mb-1">Control RRHH — aprobación definitiva</h1>
+<p class="text-muted">Solicitudes ya aprobadas por jefatura, esperando el control de RRHH (paso 2 de 2).</p>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Días</th><th>Aprobó jefatura</th><th>Decisión</th></tr></thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@s.EmpleadoNombre</td>
+                    <td>@s.TipoAusencia</td>
+                    <td>@s.FechaInicio.ToString("dd/MM/yyyy")</td>
+                    <td>@s.FechaFin.ToString("dd/MM/yyyy")</td>
+                    <td>@s.DiasCalendario</td>
+                    <td class="small">
+                        @(s.AprobadaPorJefaturaPor ?? "—")
+                        @if (s.AprobadaPorJefaturaFecha.HasValue)
+                        {
+                            <div class="text-muted">@s.AprobadaPorJefaturaFecha.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                        }
+                    </td>
+                    <td>
+                        <form method="post" asp-action="AprobarRrhh" class="d-inline">
+                            <input type="hidden" name="id" value="@s.Id" />
+                            <button class="btn btn-sm btn-success"><span class="bi bi-check2-all"></span> Aprobar</button>
+                        </form>
+                        <form method="post" asp-action="RechazarRrhh" class="d-flex gap-1 mt-1">
+                            <input type="hidden" name="id" value="@s.Id" />
+                            <input class="form-control form-control-sm" name="motivo" placeholder="Motivo del rechazo" maxlength="500" required />
+                            <button class="btn btn-sm btn-outline-danger">Rechazar</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">No hay solicitudes esperando control de RRHH.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

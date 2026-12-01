@@ -1,0 +1,58 @@
+@model RomaPro.Application.Modules.TalentoHumano.Dtos.EmpleadoDto?
+@{
+    ViewData["Title"] = "Mi ficha";
+    var sinExpediente = (bool)ViewBag.SinExpediente!;
+}
+@if (sinExpediente || Model is null)
+{
+    <div class="text-center py-5">
+        <span class="bi bi-person-x display-4 text-muted"></span>
+        <h1 class="h4 mt-3">Sin expediente vinculado</h1>
+        <p class="text-muted">Su usuario aún no está vinculado a un expediente de empleado. Contacte a Recursos Humanos.</p>
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+        <div>
+            <h1 class="h3 mb-1">@Model.NombreCompleto</h1>
+            <p class="text-muted mb-0">
+                <span class="badge badge-@(Model.Estado.ToLowerInvariant()) me-2">@Model.Estado</span>
+                <strong>@Model.Codigo</strong> · @Model.Area · @Model.Cargo · Jefe: @(Model.JefeNombre ?? "—")
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <span class="bi bi-calendar3 display-6 text-primary"></span>
+                    <h5 class="mt-2">Mis solicitudes</h5>
+                    <p class="text-muted small">Vacaciones, permisos y licencias</p>
+                    <a class="btn btn-primary" asp-area="TalentoHumano" asp-controller="MisSolicitudes" asp-action="Index">Ver solicitudes</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <span class="bi bi-piggy-bank display-6 text-success"></span>
+                    <h5 class="mt-2">Mi saldo de vacaciones</h5>
+                    <p class="text-muted small">Disponible y en trámite</p>
+                    <a class="btn btn-outline-success" asp-area="TalentoHumano" asp-controller="MisSolicitudes" asp-action="MiSaldo">Consultar saldo</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <span class="bi bi-clock-history display-6 text-secondary"></span>
+                    <h5 class="mt-2">Mi historial</h5>
+                    <p class="text-muted small">Ausencias históricas</p>
+                    <a class="btn btn-outline-secondary" asp-area="TalentoHumano" asp-controller="Aprobaciones" asp-action="Historial">Ver historial</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}

@@ -1,0 +1,141 @@
+Plan: Módulo Talento Humano — RomaPro
+
+ Contexto
+
+ Iteración 2 del cronograma (gantt: núcleo ✅ → asociados ✅ → talento humano → compras → …). La plataforma base está operativa y auditada (4 hallazgos de seguridad remediados). 
+Este módulo replica el patrón verificado del piloto Asociados.
+
+ Decisiones confirmadas: alcance core completo (expediente + estructura org. + ausentismo con flujo empleado→jefatura→RRHH + contratos con alertas; sin asistencia/evaluaciones/reportes 
+avanzados); empleado = ApplicationUser (autoservicio por UsuarioId); vacaciones con días por año configurable; reutilizar roles base existentes (sin rol RRHH nuevo).
+
+ 1. Domain — Entities/TalentoHumano/
+ Catálogos (CatalogoBase int): Area (jerarquía PadreId), Cargo, TipoContrato (EsIndefinido), TipoDocumentoEmpleado (ExigeVencimiento, VigenciaMesesDefecto), TipoAusencia 
+(DescuentaVacaciones, RequiereAprobacionJefatura, RequiereDocumentoSoporte), ConfiguracionTalento (DiasVacacionesPorAno=15, DiasAlertaVencimiento=30).
+
+ Registros (EntityBase Guid):
+ - Empleado: Codigo "EMP-000N" único, UsuarioId (string FK Identity, único filtrado Anulado=0 — un usuario=un empleado vivo), Nombres/Apellidos, DocumentoIdentidad único filtrado,   
+FechaNacimiento/Ingreso, AreaId/CargoId/JefeId (autorreferencia), Estado con máquina de estado (Activo↔Inactivo, Activo→Retirado terminal), NombreCompleto
+ - Contrato: EmpleadoId, TipoContratoId, FechaInicio/Fin (null si indefinido), Salario, Estado (Finalizar/Anular solo desde Vigente), archivo opcional (IFileStorage, ruta GUID), 
+EstaVencido/PorVencer- DocumentoEmpleado: espejo de DocumentoAsociado + TipoDocumentoEmpleadoId
+ - SolicitudAusencia: máquina de estado completa en la entidad (mismo estilo que Asociado.CambiarEstado, InvalidOperationException):
+   - Borrador → Pendiente (Enviar) → AprobadaPorJefatura (AprobarPorJefatura) → Aprobada (AprobarPorRrhh, terminal)
+ - DocumentoEmpleado: espejo de DocumentoAsociado + TipoDocumentoEmpleadoId
+ - SolicitudAusencia: máquina de estado completa en la entidad (mismo estilo que Asociado.CambiarEstado, InvalidOperationException):
+   - Borrador → Pendiente (Enviar) → AprobadaPorJefatura (AprobarPorJefatura) → Aprobada (AprobarPorRrhh, terminal)
+
+ Catálogos (CatalogoBase int): Area (jerarquía PadreId), Cargo, TipoContrato (EsIndefinido), TipoDocumentoEmpleado (ExigeVencimiento, VigenciaMesesDefecto), TipoAusencia 
+(DescuentaVacaciones, RequiereAprobacionJefatura, RequiereDocumentoSoporte), ConfiguracionTalento (DiasVacacionesPorAno=15, DiasAlertaVencimiento=30).
+
+ Catálogos (CatalogoBase int): Area (jerarquía PadreId), Cargo, TipoContrato (EsIndefinido), TipoDocumentoEmpleado (ExigeVencimiento, VigenciaMesesDefecto), TipoAusencia 
+(DescuentaVacaciones, RequiereAprobacionJefatura, RequiereDocumentoSoporte), ConfiguracionTalento (DiasVacacionesPorAno=15, DiasAlertaVencimiento=30).
+
+ Registros (EntityBase Guid):
+ - Empleado: Codigo "EMP-000N" único, UsuarioId (string FK Identity, único filtrado Anulado=0 — un usuario=un empleado vivo), Nombres/Apellidos, DocumentoIdentidad único filtrado, 
+FechaNacimiento/Ingreso, AreaId/CargoId/JefeId (autorreferencia), Estado con máquina de estado (Activo↔Inactivo, Activo→Retirado terminal), NombreCompleto
+ - Contrato: EmpleadoId, TipoContratoId, FechaInicio/Fin (null si indefinido), Salario, Estado (Finalizar/Anular solo desde Vigente), archivo opcional (IFileStorage, ruta GUID), 
+EstaVencido/PorVencer
+ - DocumentoEmpleado: espejo de DocumentoAsociado + TipoDocumentoEmpleadoId
+ - SolicitudAusencia: máquina de estado completa en la entidad (mismo estilo que Asociado.CambiarEstado, InvalidOperationException):
+   - Borrador → Pendiente (Enviar) → AprobadaPorJefatura (AprobarPorJefatura) → Aprobada (AprobarPorRrhh, terminal)
+   - Pendiente/AprobadaPorJefatura → Rechazada (motivo obligatorio) · Borrador/Pendiente → Cancelada (solo el empleado)
+   - Campos: DiasCalendario, Motivo, aprobadores con fecha (Jefatura y RRHH), MotivoRechazo
+
+ Saldo de vacaciones (stateless, en servicio): Devengado = años completos de servicio × DiasVacacionesPorAno + proporción floor del año en curso; Usado = Σ DiasCalendario de solicitudes 
+Aprobada con Tipo.DescuentaVacaciones en el año calendario actual; Disponible = Devengado − Usado. Crear vacaciones valida no exceder el saldo.
+
+ 2. Application — Modules/TalentoHumano/
+
+ - TalentoHumanoPermissions.cs: Acceder, Empleado Ver/Crear/Editar/Anular, Contrato Ver/Editar, Documento Ver/Cargar, Ausencia Ver/Crear/Aprobar (jefatura)/Controlar (RRHH), Saldo.Ver, 
+   Exportar
+ - ModuloTalentoHumano : IModuloRegistro — menú: Empleados, Mis solicitudes, Aprobaciones pendientes, Control RRHH, Alertas
+ - Interfaces: IEmpleadoService (incl. ObtenerMiFichaAsync por UsuarioId), IContratoService, IDocumentoEmpleadoService, ISolicitudAusenciaService (Mis solicitudes/Crear/Editar/Enviar/
+Cancelar solo dueño; PendientesDeMiEquipo/AprobarComoJefatura valida JefeId server-side; PendientesRrhh/AprobarComoRrhh; CalcularSaldo/MiSaldo), IAlertaTalentoService (contratos+
+documentos por vencer consolidados)
+ - DTOs records + repos específicos: IEmpleadoRepository (Buscar/ObtenerFicha/ObtenerPorUsuario/SiguienteCodigo/ObtenerEquipo/PorContratoPorVencer), ISolicitudAusenciaRepository 
+   (PendientesDeJefatura/PendientesDeRrhh/DiasVacacionesAprobadosEnAno/TieneSolapamiento)
+
+ 3. Infrastructure
+
+ - TalentoHumanoConfigurations.cs siguiendo convenciones: ToTable, maxlengths, índices únicos filtrados Anulado=0 (DocumentoIdentidad, UsuarioId), FKs Restrict, índices de query 
+({EmpleadoId, 
+ - TalentoHumanoPermissions.cs: Acceder, Empleado Ver/Crear/Editar/Anular, Contrato Ver/Editar, Documento Ver/Cargar, Ausencia Ver/Crear/Aprobar (jefatura)/Controlar (RRHH), Saldo.Ver, 
+Exportar
+ - ModuloTalentoHumano : IModuloRegistro — menú: Empleados, Mis solicitudes, Aprobaciones pendientes, Control RRHH, Alertas
+ - Interfaces: IEmpleadoService (incl. ObtenerMiFichaAsync por UsuarioId), IContratoService, IDocumentoEmpleadoService, ISolicitudAusenciaService (Mis solicitudes/Crear/Editar/Enviar/
+Cancelar solo dueño; PendientesDeMiEquipo/AprobarComoJefatura valida JefeId server-side; PendientesRrhh/AprobarComoRrhh; CalcularSaldo/MiSaldo), IAlertaTalentoService (contratos+
+documentos por vencer consolidados)
+ - DTOs records + repos específicos: IEmpleadoRepository (Buscar/ObtenerFicha/ObtenerPorUsuario/SiguienteCodigo/ObtenerEquipo/PorContratoPorVencer), ISolicitudAusenciaRepository 
+(PendientesDeJefatura/PendientesDeRrhh/DiasVacacionesAprobadosEnAno/TieneSolapamiento)
+
+ 3. Infrastructure
+
+ - TalentoHumanoConfigurations.cs siguiendo convenciones: ToTable, maxlengths, índices únicos filtrados Anulado=0 (DocumentoIdentidad, UsuarioId), FKs Restrict, índices de query 
+({EmpleadoId, Estado}, FechaFin, FechaVencimiento), FK a ApplicationUser sin navegación en Domain (HasOne<ApplicationUser>().WithMany())
+ - Repos en TalentoHumanoRepository.cs
+ - DbSeeder: SembrarCatalogosTalentoHumanoAsync() (4 áreas, 6 cargos, 5 tipos de contrato, 7 tipos de documento, 7 tipos de ausencia con Vacaciones=DescuentaVacaciones, Config Default) 
++ matriz de roles: Jefatura +TalentoHumano completo, Empleado +autoservicio (Acceder, Empleado.Ver, Documento.Ver, Ausencia.Ver/Crear, Saldo.Ver), Gerencia Ver automático
+ - Migración nueva AddTalentoHumano
+ - Program.cs: DI repos/servicios + una línea IModuloRegistro, ModuloTalentoHumanomatriz de roles: Jefatura +TalentoHumano completo, Empleado +autoservicio (Acceder, Empleado.Ver, 
+Documento.Ver, Ausencia.Ver/Crear, Saldo.Ver), Gerencia Ver automático
+ - Migración nueva AddTalentoHumano
+ - Program.cs: DI repos/servicios + una línea IModuloRegistro, ModuloTalentoHumano
+   matriz de roles: Jefatura +TalentoHumano completo, Empleado +autoservicio (Acceder, Empleado.Ver, Documento.Ver, Ausencia.Ver/Crear, Saldo.Ver), Gerencia Ver automático
+ - Migración nueva AddTalentoHumano
+ - Program.cs: DI repos/servicios + una línea IModuloRegistro, ModuloTalentoHumano
+   matriz de roles: Jefatura +TalentoHumano completo, Empleado +autoservicio (Acceder, Empleado.Ver, Documento.Ver, Ausencia.Ver/Crear, Saldo.Ver), Gerencia Ver automático
+ - Migración nueva AddTalentoHumano
+ - Program.cs: DI repos/servicios + una línea IModuloRegistro, ModuloTalentoHumano
+
+ 4. Web — Areas/TalentoHumano/
+
+ 6 controladores con [HasPermission] + antiforgery en POSTs:
+ - EmpleadosController: Index/Detalle (tabs: datos/contratos/documentos/solicitudes/saldo)/Crear/Editar/Anular/CambiarEstado/MiFicha (autoservicio; si sin expediente → vista informativa, 
+nunca 500)
+ - ContratosController: CRUD + Finalizar/Anular/Descargar (upload con RequestSizeLimit)
+ - DocumentosController: espejo del de Asociados (Subir/Descargar/Eliminar)
+ - MisSolicitudesController (autoservicio IDOR-safe: nunca acepta empleadoId por query): Index/Crear/Editar/Enviar/Cancelar/MiSaldo
+ - AprobacionesController: PendientesJefatura/AprobarJefatura/RechazarJefatura (IDOR por JefeId en servicio), ControlRrhh/AprobarRrhh/RechazarRrhh, Historial
+ - AlertasController: Index consolidado (dias desde ConfiguracionTalento)
+
+ ~18 vistas con el patrón existente (Index+filtros+paginador, ficha con tabs, formularios con maxlength espejados, badges de estado).
+
+ 5. Fases
+
+ ┌─────┬──────────────────────────────────────────────────────────────┬─────────────────────────────────────────────────────┐
+ │  #  │                          Contenido                           │                    Verificación                     │
+ ├─────┼──────────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────┤
+ │ 1   │ Domain (entidades + máquinas de estado)                      │ dotnet build                                        │
+ ├─────┼──────────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────┤
+ │ 2   │ Configurations + DbSets + repos + migración AddTalentoHumano │ database update; índices filtrados en BD            │
+ ├─────┼──────────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────┤
+ │ 3   │ Seeder (catálogos + matriz de roles)                         │ arranque: catálogos poblados; menú filtrado por rol │
+ ├─────┼──────────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────┤
+ │ 4   │ Application (servicios + DTOs)                               │ dotnet build                                        │
+ ├─────┼──────────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────┤
+ │ 5   │ Web (6 controladores + ~18 vistas)                           │ smoke por rol                                       │
+ ├─────┼──────────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────┤
+ │ 6   │ Tests xUnit + cierre                                         │ dotnet test verde                                   │
+ └─────┴──────────────────────────────────────────────────────────────┴─────────────────────────────────────────────────────┘
+
+ 6. Tests xUnit
+
+ - SolicitudAusenciaStateTests: flujo completo 2 pasos, rechazo con motivo, cancelación solo desde Borrador/Pendiente, no saltar pasos, terminales
+ - EmpleadoEstadoTests / ContratoTests: transiciones, vigencias con fechas límite
+ - SaldoVacacionesTests: empleado antiguo año completo, proporción con floor, usado solo Aprobadas del año actual, exceder saldo falla, caso exacto al saldo ok
+ - IDOR: jefatura no aprueba fuera de su equipo, empleado no edita/cancela solicitudes ajenas, MisSolicitudes nunca devuelve de otro usuario
+
+ 7. Riesgos/decisiones
+
+ - Vinculación de usuario al crear empleado: solo vincular usuario existente (select de usuarios sin empleado); crear usuario con password temporal queda para después
+ - Saldo simple documentado (días calendario incluyen fines de semana; sin carry-over)
+ - Estado Vencido de contrato persistido de forma lazy al consultar alertas (el filtro real usa la función derivable)
+ - Export TH pospuesto (permiso definido, implementación después)
+
+ Verificación final E2E
+
+ 1. Build + tests verde; migración aplicada; catálogos sembrados
+ 2. Crear empleado EMP-0001 vinculado a usuario; jefe con subordinado
+ 3. Flujo completo: empleado crea solicitud de vacaciones → jefatura aprueba → RRHH controla → Aprobada; saldo descontado; exceder saldo bloqueado; solapamiento bloqueado
+ 4. IDOR: jefatura de otro equipo no ve/aprueba; empleado no cancela Aprobada
+ 5. Alertas: contrato por vencer y documento vencido aparecen
+ 6. RBAC: Empleado solo ve su ficha/Mis solicitudes; Jefatura ve Aprobaciones; sin permisos → 403

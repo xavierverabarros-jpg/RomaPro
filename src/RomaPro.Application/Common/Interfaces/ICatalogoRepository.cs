@@ -1,5 +1,5 @@
 using System.Linq.Expressions;
-using RomaPro.Domain.Entities.Asociados;
+using RomaPro.Domain.Common;
 
 namespace RomaPro.Application.Common.Interfaces;
 

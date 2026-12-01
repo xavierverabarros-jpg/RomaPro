@@ -1,0 +1,65 @@
+@model RomaPro.Application.Modules.TalentoHumano.Dtos.SaldoVacacionesDto?
+@{
+    ViewData["Title"] = "Mi saldo de vacaciones";
+    var sinExpediente = (bool)ViewBag.SinExpediente!;
+}
+<h1 class="h3 mb-3">Mi saldo de vacaciones</h1>
+
+@if (sinExpediente || Model is null)
+{
+    <div class="alert alert-info">Su usuario aún no está vinculado a un expediente de empleado.</div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    <span class="bi bi-award display-6 text-muted"></span>
+                    <h2 class="mb-0">@Model.DiasPorAno</h2>
+                    <p class="text-muted small mb-0">días por año</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    <span class="bi bi-plus-circle display-6 text-primary"></span>
+                    <h2 class="mb-0">@Model.Devengado</h2>
+                    <p class="text-muted small mb-0">devengados</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    <span class="bi bi-check2-circle display-6 text-danger"></span>
+                    <h2 class="mb-0">@Model.Usado</h2>
+                    <p class="text-muted small mb-0">aprobados este año</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center border-success">
+                <div class="card-body">
+                    <span class="bi bi-piggy-bank display-6 text-success"></span>
+                    <h2 class="mb-0 text-success">@Model.Disponible</h2>
+                    <p class="text-muted small mb-0">disponibles</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    @if (Model.PendientesAprobacion > 0)
+    {
+        <div class="alert alert-warning mt-3">
+            <span class="bi bi-hourglass-split"></span>
+            Tiene <strong>@Model.PendientesAprobacion día(s)</strong> de vacaciones en trámite (pendientes de aprobación),
+            que no están incluidos en el saldo disponible hasta su aprobación definitiva.
+        </div>
+    }
+    <p class="text-muted small mt-3">
+        <span class="bi bi-info-circle"></span>
+        El saldo se calcula como días por año de servicio (con proporción en el año de ingreso) menos los ya aprobados en el año calendario actual.
+        Los días solicitados son días calendario (incluyen fines de semana).
+    </p>
+}

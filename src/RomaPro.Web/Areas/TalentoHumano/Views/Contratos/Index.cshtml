@@ -1,0 +1,105 @@
+@model IReadOnlyList<RomaPro.Application.Modules.TalentoHumano.Dtos.ContratoDto>
+@{
+    var empleado = (RomaPro.Application.Modules.TalentoHumano.Dtos.EmpleadoDto)ViewBag.Empleado!;
+    ViewData["Title"] = "Contratos — " + empleado.NombreCompleto;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-0">Contratos</h1>
+        <p class="text-muted mb-0">@empleado.Codigo · @empleado.NombreCompleto</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-area="TalentoHumano" asp-controller="Empleados"
+       asp-action="Detalle" asp-route-id="@empleado.Id"><span class="bi bi-arrow-left"></span> Volver</a>
+</div>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold">Nuevo contrato</div>
+    <div class="card-body">
+        <form method="post" asp-action="Crear" enctype="multipart/form-data" class="row g-2">
+            <input type="hidden" name="empleadoId" value="@empleado.Id" />
+            <div class="col-md-2">
+                <select class="form-select" name="TipoContratoId" asp-items="ViewBag.TiposContrato" required></select>
+            </div>
+            <div class="col-md-2"><input class="form-control" type="date" name="FechaInicio" required title="Inicio" /></div>
+            <div class="col-md-2"><input class="form-control" type="date" name="FechaFin" title="Fin (vacío = indefinido)" /></div>
+            <div class="col-md-2"><input class="form-control" type="number" step="0.01" min="0" name="Salario" placeholder="Salario" required /></div>
+            <div class="col-md-3">
+                <input class="form-control" type="file" name="archivo" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" title="Adjunto opcional (PDF/DOCX… máx 10 MB)" />
+            </div>
+            <div class="col-md-1">
+                <button class="btn btn-primary w-100" type="submit"><span class="bi bi-plus-lg"></span></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Tipo</th><th>Inicio</th><th>Fin</th><th>Salario</th><th>Estado</th><th>Adjunto</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td>@c.TipoContrato</td>
+                    <td>@c.FechaInicio.ToString("dd/MM/yyyy")</td>
+                    <td>@(c.FechaFin?.ToString("dd/MM/yyyy") ?? "Indefinido")</td>
+                    <td>@c.Salario.ToString("N2")</td>
+                    <td>
+                        @if (c.EstaVencido)
+                        {
+                            <span class="badge badge-vencido">Vencido</span>
+                        }
+                        else if (c.PorVencer)
+                        {
+                            <span class="badge badge-porvencer">Por vencer</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-activo">@c.Estado</span>
+                        }
+                    </td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(c.NombreArchivo))
+                        {
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Descargar" asp-route-id="@c.Id" title="Descargar">
+                                <span class="bi bi-download"></span> @c.NombreArchivo
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="text-muted small">—</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (c.Estado == "Vigente")
+                        {
+                            <form method="post" asp-action="Finalizar" class="d-inline">
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <input type="hidden" name="empleadoId" value="@empleado.Id" />
+                                <button class="btn btn-sm btn-outline-success" title="Finalizar"><span class="bi bi-check2-all"></span></button>
+                            </form>
+                            <form method="post" asp-action="Anular" class="d-inline">
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <input type="hidden" name="empleadoId" value="@empleado.Id" />
+                                <button class="btn btn-sm btn-outline-danger" title="Anular"><span class="bi bi-x-circle"></span></button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Sin contratos registrados.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

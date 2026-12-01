@@ -4,7 +4,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using RomaPro.Application.Modules;
 using RomaPro.Application.Modules.Core;
+using RomaPro.Application.Modules.TalentoHumano;
+using THP = RomaPro.Application.Modules.TalentoHumano.TalentoHumanoPermissions;
 using RomaPro.Domain.Entities.Asociados;
+using RomaPro.Domain.Entities.TalentoHumano;
 using RomaPro.Domain.Entities.Core;
 using RomaPro.Infrastructure.Persistence;
 
@@ -35,6 +38,7 @@ public class DbSeeder(
         await SembrarAdminAsync();
         await SincronizarMenuAsync();
         await SembrarCatalogosAsociadosAsync();
+        await SembrarCatalogosTalentoHumanoAsync();
 
         logger.LogInformation("Seeder completado.");
     }
@@ -91,14 +95,20 @@ public class DbSeeder(
             .Where(p => p.Pantalla != "Homologacion")
             .Select(p => p.Id));
 
-        // Jefatura: módulo Asociados completo + Auditoría Ver
+        // Jefatura: módulos Asociados y TalentoHumano completos + Auditoría Ver
         await AsignarAsync(jefatura!, todos
-            .Where(p => p.Modulo == "Asociados" || p.Codigo == CorePermissions.AuditoriaVer)
+            .Where(p => p.Modulo is "Asociados" or "TalentoHumano" || p.Codigo == CorePermissions.AuditoriaVer)
             .Select(p => p.Id));
 
-        // Empleado: Ver en Asociados + Acceder
+        // Empleado: autoservicio (Ver en Asociados + TH self-service)
+        var codigosEmpleado = new HashSet<string>
+        {
+            THP.Acceder, THP.EmpleadoVer, THP.DocumentoVer,
+            THP.AusenciaVer, THP.AusenciaCrear, THP.SaldoVer
+        };
         await AsignarAsync(empleado!, todos
-            .Where(p => p.Modulo == "Asociados" && p.Accion is "Ver" or "Acceder")
+            .Where(p => (p.Modulo == "Asociados" && p.Accion is "Ver" or "Acceder")
+                        || codigosEmpleado.Contains(p.Codigo))
             .Select(p => p.Id));
     }
 
@@ -227,6 +237,85 @@ public class DbSeeder(
                 plantilla.Items.Add(new ChecklistPlantillaItem { Descripcion = "Referencias comerciales", Obligatorio = false, Orden = 6, TipoDocumentoId = documentos["Referencias comerciales"].Id });
                 db.ChecklistPlantillas.Add(plantilla);
             }
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private async Task SembrarCatalogosTalentoHumanoAsync()
+    {
+        // Áreas
+        if (!await db.Areas.AnyAsync())
+        {
+            db.Areas.AddRange(
+                new Area { Nombre = "Recursos Humanos" },
+                new Area { Nombre = "Administración" },
+                new Area { Nombre = "Operaciones" },
+                new Area { Nombre = "Comercial" });
+            await db.SaveChangesAsync();
+        }
+
+        // Cargos
+        if (!await db.Cargos.AnyAsync())
+        {
+            db.Cargos.AddRange(
+                new Cargo { Nombre = "Asistente" },
+                new Cargo { Nombre = "Analista" },
+                new Cargo { Nombre = "Coordinador" },
+                new Cargo { Nombre = "Jefe de Área" },
+                new Cargo { Nombre = "Gerente" },
+                new Cargo { Nombre = "Operario" });
+            await db.SaveChangesAsync();
+        }
+
+        // Tipos de contrato
+        if (!await db.TiposContrato.AnyAsync())
+        {
+            db.TiposContrato.AddRange(
+                new TipoContrato { Nombre = "Indefinido", EsIndefinido = true },
+                new TipoContrato { Nombre = "Plazo fijo" },
+                new TipoContrato { Nombre = "Aprendizaje" },
+                new TipoContrato { Nombre = "Consultoría" },
+                new TipoContrato { Nombre = "Tiempo parcial" });
+            await db.SaveChangesAsync();
+        }
+
+        // Tipos de documento del expediente
+        if (!await db.TiposDocumentoEmpleado.AnyAsync())
+        {
+            db.TiposDocumentoEmpleado.AddRange(
+                new TipoDocumentoEmpleado { Nombre = "Cédula/Pasaporte" },
+                new TipoDocumentoEmpleado { Nombre = "Título universitario" },
+                new TipoDocumentoEmpleado { Nombre = "Antecedentes penales" },
+                new TipoDocumentoEmpleado { Nombre = "Certificado médico", ExigeVencimiento = true, VigenciaMesesDefecto = 12 },
+                new TipoDocumentoEmpleado { Nombre = "Contrato firmado" },
+                new TipoDocumentoEmpleado { Nombre = "Acuerdo de confidencialidad" },
+                new TipoDocumentoEmpleado { Nombre = "Constancia de empleo anterior" });
+            await db.SaveChangesAsync();
+        }
+
+        // Tipos de ausencia
+        if (!await db.TiposAusencia.AnyAsync())
+        {
+            db.TiposAusencia.AddRange(
+                new TipoAusencia { Nombre = "Vacaciones", DescuentaVacaciones = true, RequiereAprobacionJefatura = true },
+                new TipoAusencia { Nombre = "Permiso con sueldo", RequiereAprobacionJefatura = true },
+                new TipoAusencia { Nombre = "Permiso sin sueldo", RequiereAprobacionJefatura = true },
+                new TipoAusencia { Nombre = "Licencia médica", RequiereAprobacionJefatura = true, RequiereDocumentoSoporte = true },
+                new TipoAusencia { Nombre = "Licencia maternal/paterna", RequiereAprobacionJefatura = true },
+                new TipoAusencia { Nombre = "Enfermedad", RequiereAprobacionJefatura = true },
+                new TipoAusencia { Nombre = "Asuntos propios", RequiereAprobacionJefatura = true });
+            await db.SaveChangesAsync();
+        }
+
+        // Configuración del módulo
+        if (!await db.ConfiguracionesTalento.AnyAsync())
+        {
+            db.ConfiguracionesTalento.Add(new ConfiguracionTalento
+            {
+                Nombre = "Default",
+                DiasVacacionesPorAno = 15,
+                DiasAlertaVencimiento = 30
+            });
             await db.SaveChangesAsync();
         }
     }

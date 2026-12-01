@@ -1,0 +1,55 @@
+@using RomaPro.Domain.Entities.TalentoHumano
+@model RomaPro.Application.Modules.TalentoHumano.Dtos.SolicitudAusenciaInput
+@{
+    ViewData["Title"] = "Nueva solicitud de ausencia";
+    var tipos = (IReadOnlyList<RomaPro.Domain.Entities.TalentoHumano.TipoAusencia>)ViewBag.TiposAusencia!;
+}
+<h1 class="h3 mb-3">Nueva solicitud de ausencia</h1>
+<div class="row"><div class="col-lg-7">
+<div class="card shadow-sm"><div class="card-body">
+<form method="post" asp-action="Crear">
+    <input type="hidden" name="enviarDirecto" value="true" />
+    <div class="row g-3">
+        <div class="col-md-12">
+            <label class="form-label">Tipo de ausencia *</label>
+            <select class="form-select" asp-for="TipoAusenciaId" required>
+                <option value="">— Seleccione —</option>
+                @foreach (var t in tipos.Where(t => !t.Anulado))
+                {
+                    <option value="@t.Id">@t.Nombre
+                        @(t.DescuentaVacaciones ? "(descuenta vacaciones)" : "")
+                        @(t.RequiereDocumentoSoporte ? "(requiere justificación)" : "")
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Desde *</label>
+            <input class="form-control" type="date" asp-for="FechaInicio" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Hasta *</label>
+            <input class="form-control" type="date" asp-for="FechaFin" required />
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Motivo</label>
+            <textarea class="form-control" asp-for="Motivo" rows="3" maxlength="500"
+                      placeholder="Detalle el motivo (obligatorio para licencias)"></textarea>
+        </div>
+        <div class="col-12">
+            <div class="form-text">
+                El flujo es: usted envía → su jefatura aprueba → RRHH controla y aprueba definitivo.
+                Las vacaciones descuentan su saldo anual. Los días calendario incluyen fines de semana.
+            </div>
+        </div>
+    </div>
+    <div asp-validation-summary="All" class="text-danger small mt-3"></div>
+    <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">
+            <span class="bi bi-send"></span> Enviar a aprobación
+        </button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+    </div>
+</form>
+</div></div>
+</div></div>

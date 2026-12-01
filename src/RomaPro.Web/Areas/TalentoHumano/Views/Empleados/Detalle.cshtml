@@ -1,0 +1,98 @@
+@using RomaPro.Domain.Entities.TalentoHumano
+@model RomaPro.Application.Modules.TalentoHumano.Dtos.EmpleadoDto
+@{
+    ViewData["Title"] = Model.Codigo + " — " + Model.NombreCompleto;
+    var areas = (IReadOnlyList<RomaPro.Domain.Entities.TalentoHumano.Area>)ViewBag.Areas;
+    var cargos = (IReadOnlyList<RomaPro.Domain.Entities.TalentoHumano.Cargo>)ViewBag.Cargos;
+}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-1">@Model.NombreCompleto</h1>
+        <p class="text-muted mb-0">
+            <span class="badge badge-@(Model.Estado.ToLowerInvariant()) me-2">@Model.Estado</span>
+            <strong>@Model.Codigo</strong> · @Model.DocumentoIdentidad · @Model.Area · @Model.Cargo
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-action="Editar" asp-route-id="@Model.Id">
+            <span class="bi bi-pencil"></span> Editar
+        </a>
+        <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
+    </div>
+</div>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Ficha</div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5">Documento</dt><dd class="col-7">@Model.DocumentoIdentidad</dd>
+                    <dt class="col-5">Nacimiento</dt><dd class="col-7">@Model.FechaNacimiento.ToString("dd/MM/yyyy")</dd>
+                    <dt class="col-5">Ingreso</dt><dd class="col-7">@Model.FechaIngreso.ToString("dd/MM/yyyy")</dd>
+                    <dt class="col-5">Jefe</dt><dd class="col-7">@(Model.JefeNombre ?? "—")</dd>
+                    <dt class="col-5">Teléfono</dt><dd class="col-7">@(Model.Telefono ?? "—")</dd>
+                    <dt class="col-5">Notas</dt><dd class="col-7">@(Model.Notas ?? "—")</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white fw-semibold">Ciclo de vida</div>
+            <div class="card-body">
+                <form method="post" asp-action="CambiarEstado" class="d-flex gap-2 align-items-end">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="flex-grow-1">
+                        <label class="form-label small mb-1">Cambiar estado a</label>
+                        <select class="form-select form-select-sm" name="estado">
+                            @foreach (var e in Enum.GetValues<EstadoEmpleado>())
+                            {
+                                if (e.ToString() != Model.Estado)
+                                {
+                                    <option value="@e">@e</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary" type="submit">Aplicar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabContratos" type="button">Contratos</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabDocs" type="button">Documentos</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabAusencias" type="button">Ausencias</button></li>
+        </ul>
+        <div class="tab-content border border-top-0 rounded-bottom p-3 bg-white">
+            <div class="tab-pane fade show active" id="tabContratos">
+                <a class="btn btn-sm btn-outline-primary mb-2"
+                   asp-area="TalentoHumano" asp-controller="Contratos" asp-action="Index" asp-route-empleadoId="@Model.Id">
+                    <span class="bi bi-file-earmark-text"></span> Administrar contratos
+                </a>
+            </div>
+            <div class="tab-pane fade" id="tabDocs">
+                <a class="btn btn-sm btn-outline-primary"
+                   asp-area="TalentoHumano" asp-controller="Documentos" asp-action="Index" asp-route-empleadoId="@Model.Id">
+                    <span class="bi bi-folder2-open"></span> Expediente de documentos
+                </a>
+            </div>
+            <div class="tab-pane fade" id="tabAusencias">
+                <a class="btn btn-sm btn-outline-primary"
+                   asp-area="TalentoHumano" asp-controller="Aprobaciones" asp-action="Historial" asp-route-empleadoId="@Model.Id">
+                    <span class="bi bi-card-checklist"></span> Historial de ausencias
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

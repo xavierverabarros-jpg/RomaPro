@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using RomaPro.Application.Common.Interfaces;
-using RomaPro.Domain.Entities.Asociados;
+using RomaPro.Domain.Common;
 
 namespace RomaPro.Infrastructure.Persistence.Repositories;
 

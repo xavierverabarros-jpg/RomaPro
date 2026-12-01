@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using RomaPro.Domain.Entities.Asociados;
+using RomaPro.Domain.Entities.TalentoHumano;
 using RomaPro.Domain.Entities.Core;
 
 namespace RomaPro.Infrastructure.Persistence;
@@ -27,6 +28,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChang
     public DbSet<ContactoAsociado> ContactosAsociado => Set<ContactoAsociado>();
     public DbSet<Interaccion> Interacciones => Set<Interaccion>();
     public DbSet<EvaluacionProveedor> EvaluacionesProveedor => Set<EvaluacionProveedor>();
+
+    // Talento Humano
+    public DbSet<Empleado> Empleados => Set<Empleado>();
+    public DbSet<Area> Areas => Set<Area>();
+    public DbSet<Cargo> Cargos => Set<Cargo>();
+    public DbSet<TipoContrato> TiposContrato => Set<TipoContrato>();
+    public DbSet<TipoDocumentoEmpleado> TiposDocumentoEmpleado => Set<TipoDocumentoEmpleado>();
+    public DbSet<TipoAusencia> TiposAusencia => Set<TipoAusencia>();
+    public DbSet<ConfiguracionTalento> ConfiguracionesTalento => Set<ConfiguracionTalento>();
+    public DbSet<Contrato> Contratos => Set<Contrato>();
+    public DbSet<DocumentoEmpleado> DocumentosEmpleado => Set<DocumentoEmpleado>();
+    public DbSet<SolicitudAusencia> SolicitudesAusencia => Set<SolicitudAusencia>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.AddInterceptors(auditoria);

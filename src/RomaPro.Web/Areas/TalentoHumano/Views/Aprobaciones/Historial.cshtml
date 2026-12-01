@@ -1,0 +1,45 @@
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.TalentoHumano.Dtos.SolicitudAusenciaDto>
+@{
+    ViewData["Title"] = "Historial de ausencias";
+    var empleadoId = (Guid?)ViewBag.EmpleadoId;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Historial de ausencias</h1>
+    <a class="btn btn-outline-secondary" asp-area="TalentoHumano" asp-controller="Empleados" asp-action="Index">
+        <span class="bi bi-arrow-left"></span> Empleados
+    </a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Días</th><th>Estado</th><th>Rechazo</th></tr></thead>
+        <tbody>
+            @foreach (var s in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold">@s.EmpleadoNombre</td>
+                    <td>@s.TipoAusencia</td>
+                    <td>@s.FechaInicio.ToString("dd/MM/yyyy")</td>
+                    <td>@s.FechaFin.ToString("dd/MM/yyyy")</td>
+                    <td>@s.DiasCalendario</td>
+                    <td>
+                        <span class="badge badge-@(s.Estado.ToLowerInvariant() switch {
+                            "aprobada" => "activo",
+                            "pendiente" => "porvencer",
+                            "aprobadaporjefatura" => "enhomologacion",
+                            "rechazada" => "retirado",
+                            "cancelada" => "potencial",
+                            _ => "potencial" })">@s.Estado</span>
+                    </td>
+                    <td class="small text-danger">@(s.MotivoRechazo ?? "—")</td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Sin registros.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@await Html.PartialAsync("_Paginador", Model)

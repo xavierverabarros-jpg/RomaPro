@@ -1,0 +1,85 @@
+@model IReadOnlyList<RomaPro.Application.Modules.TalentoHumano.Dtos.DocumentoEmpleadoDto>
+@{
+    var empleado = (RomaPro.Application.Modules.TalentoHumano.Dtos.EmpleadoDto)ViewBag.Empleado!;
+    ViewData["Title"] = "Expediente — " + empleado.NombreCompleto;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-0">Expediente de documentos</h1>
+        <p class="text-muted mb-0">@empleado.Codigo · @empleado.NombreCompleto</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-area="TalentoHumano" asp-controller="Empleados"
+       asp-action="Detalle" asp-route-id="@empleado.Id"><span class="bi bi-arrow-left"></span> Volver</a>
+</div>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold">Cargar documento</div>
+    <div class="card-body">
+        <form method="post" asp-action="Subir" enctype="multipart/form-data" class="row g-2">
+            <input type="hidden" name="empleadoId" value="@empleado.Id" />
+            <div class="col-md-3">
+                <select class="form-select" name="tipoDocumentoId" asp-items="ViewBag.TiposDocumento" required></select>
+            </div>
+            <div class="col-md-3">
+                <input class="form-control" type="file" name="archivo" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" required />
+                <div class="form-text">PDF, PNG, JPG, DOCX, XLSX · máx 10 MB</div>
+            </div>
+            <div class="col-md-2"><input class="form-control" type="date" name="fechaEmision" title="Emisión" /></div>
+            <div class="col-md-2"><input class="form-control" type="date" name="fechaVencimiento" title="Vencimiento" /></div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" type="submit"><span class="bi bi-upload"></span> Cargar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Tipo</th><th>Archivo</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var d in Model)
+            {
+                <tr>
+                    <td>@d.TipoDocumento</td>
+                    <td><span class="bi bi-file-earmark-text"></span> @d.NombreArchivo</td>
+                    <td>@(d.FechaVencimiento?.ToString("dd/MM/yyyy") ?? "—")</td>
+                    <td>
+                        @if (d.EstaVencido)
+                        {
+                            <span class="badge badge-vencido">Vencido</span>
+                        }
+                        else if (d.PorVencer)
+                        {
+                            <span class="badge badge-porvencer">Por vencer</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-activo">Vigente</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Descargar" asp-route-id="@d.Id"><span class="bi bi-download"></span></a>
+                        <form method="post" asp-action="Eliminar" class="d-inline">
+                            <input type="hidden" name="id" value="@d.Id" />
+                            <input type="hidden" name="empleadoId" value="@empleado.Id" />
+                            <button class="btn btn-sm btn-outline-danger"><span class="bi bi-trash"></span></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-muted py-4">Sin documentos cargados.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

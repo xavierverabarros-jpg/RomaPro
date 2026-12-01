@@ -1,0 +1,72 @@
+@model IReadOnlyList<RomaPro.Application.Modules.TalentoHumano.Dtos.AlertaDto>
+@{
+    ViewData["Title"] = "Alertas de Talento Humano";
+    var diasUsados = (int)ViewBag.DiasUsados!;
+}
+<h1 class="h3 mb-1">Alertas de Talento Humano</h1>
+<p class="text-muted">Contratos y documentos vencidos o por vencer en los próximos @diasUsados días.</p>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <select class="form-select" name="dias">
+            @foreach (var d in new[] { 7, 15, 30, 60, 90 })
+            {
+                if (d == diasUsados)
+                {
+                    <option value="@d" selected="selected">Próximos @d días</option>
+                }
+                else
+                {
+                    <option value="@d">Próximos @d días</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Aplicar</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Tipo</th><th>Empleado</th><th>Detalle</th><th>Vence</th><th>Situación</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var a in Model)
+            {
+                <tr>
+                    <td>
+                        @if (a.Tipo == "Contrato")
+                        {
+                            <text><span class="bi bi-file-earmark-text"></span> Contrato</text>
+                        }
+                        else
+                        {
+                            <text><span class="bi bi-folder2"></span> Documento</text>
+                        }
+                    </td>
+                    <td class="fw-semibold">@a.EmpleadoNombre</td>
+                    <td>@a.Titulo</td>
+                    <td>@(a.FechaVence?.ToString("dd/MM/yyyy") ?? "—")</td>
+                    <td>
+                        @if (a.Vencido)
+                        {
+                            <span class="badge badge-vencido">Vencido</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-porvencer">En @a.DiasRestantes día(s)</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-area="TalentoHumano" asp-controller="Empleados"
+                           asp-action="Detalle" asp-route-id="@a.EmpleadoId" title="Ver ficha">
+                            <span class="bi bi-box-arrow-up-right"></span>
+                        </a>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">Sin alertas de vencimiento. 🎉</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

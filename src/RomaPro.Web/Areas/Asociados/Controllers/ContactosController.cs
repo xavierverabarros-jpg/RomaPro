@@ -21,7 +21,7 @@ public class ContactosController(
         var asociado = await asociados.ObtenerAsync(asociadoId);
         if (asociado is null) return NotFound();
         ViewBag.Asociado = asociado;
-        ViewBag.Contactos = new SelectList(await contactos.ListarPorAsociadoAsync(asociadoId), "Id", "Nombre");
+        ViewBag.Contactos = await contactos.ListarPorAsociadoAsync(asociadoId);
         return View(await contactos.ListarInteraccionesAsync(asociadoId));
     }
 

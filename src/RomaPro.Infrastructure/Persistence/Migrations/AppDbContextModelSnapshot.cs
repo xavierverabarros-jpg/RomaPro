@@ -1017,6 +1017,9 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Property<int>("NivelActual")
                         .HasColumnType("int");
 
+                    b.Property<int>("NivelFinal")
+                        .HasColumnType("int");
+
                     b.Property<string>("NombreArchivo")
                         .HasMaxLength(260)
                         .HasColumnType("nvarchar(260)");

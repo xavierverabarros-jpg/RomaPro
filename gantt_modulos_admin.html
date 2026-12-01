@@ -1,0 +1,622 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Cronograma Módulos Administrativos</title>
+<style>
+  :root {
+    /* Paleta corporativa Versoftec/B&S: azul profundo como ancla, neutros fríos */
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --ink: #17233b;
+    --muted: #5c6d87;
+    --line: #dde5ef;
+    --line-strong: #b9c6d8;
+    --accent: #1f4e79;
+    --accent-soft: #eaf1f8;
+    --diamond: #c2571b;
+    /* Colores por módulo */
+    --c-nucleo: #5b6d84;
+    --c-asociados: #0d8a7a;
+    --c-talento: #2569c4;
+    --c-compras: #a05a12;
+    --c-inventarios: #47701d;
+    --c-mantenimiento: #8a4bb5;
+    --c-notificaciones: #b5486e;
+    --c-oficios: #2f7fa3;
+    --c-cierre: #8a5a2b;
+    --font-display: "Space Grotesk", "Segoe UI", sans-serif;
+    --font-body: "Inter", "Segoe UI", sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101827;
+      --surface: #182236;
+      --ink: #e7edf7;
+      --muted: #96a5bd;
+      --line: #2b3a55;
+      --line-strong: #42557a;
+      --accent: #8db8e4;
+      --accent-soft: #1d2c44;
+      --diamond: #e8823d;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101827;
+    --surface: #182236;
+    --ink: #e7edf7;
+    --muted: #96a5bd;
+    --line: #2b3a55;
+    --line-strong: #42557a;
+    --accent: #8db8e4;
+    --accent-soft: #1d2c44;
+    --diamond: #e8823d;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.55;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  header.page {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding-block: 28px 8px;
+  }
+  .kicker {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 0 0 6px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0 0 8px;
+    text-wrap: balance;
+  }
+  .intro { color: var(--muted); max-width: 68ch; margin: 0; }
+
+  /* Conmutador de escenario */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    max-width: 1060px;
+    margin: 20px auto 0;
+  }
+  .tab {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  main { max-width: 1060px; margin: 0 auto; padding-block: 16px 40px; }
+
+  /* Resumen del escenario */
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0 18px;
+  }
+  .card {
+    flex: 1 1 150px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .card .lbl {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .card .val {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Contenedor del Gantt (scroll horizontal en móvil) */
+  .chart-scroll {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 6px 10px 12px;
+  }
+  .chart { min-width: 780px; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 218px 1fr;
+    align-items: stretch;
+    border-bottom: 1px solid var(--line);
+  }
+  .row:last-of-type { border-bottom: none; }
+  .row .name {
+    padding: 9px 10px 9px 2px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+  .lane-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .track {
+    position: relative;
+    min-width: 0;
+  }
+  .track.grid36 { background-image: linear-gradient(90deg, var(--line) 0 1px, transparent 1px); background-size: calc(100%/36) 100%; }
+  .track.grid16 { background-image: linear-gradient(90deg, var(--line) 0 1px, transparent 1px); background-size: calc(100%/16) 100%; }
+
+  .bar {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 22px;
+    border-radius: 5px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    white-space: nowrap;
+    cursor: default;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Cabecera de meses */
+  .months {
+    display: grid;
+    grid-template-columns: 218px 1fr;
+    border-bottom: 2px solid var(--line-strong);
+  }
+  .months .corner {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 8px 10px 6px 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .months .strip { position: relative; height: 34px; }
+  .month-lbl {
+    position: absolute;
+    top: 8px;
+    height: 18px;
+    border-left: 1px solid var(--line-strong);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    padding-left: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Pista de hitos */
+  .miles-track { position: relative; height: 74px; }
+  .mile {
+    position: absolute;
+    top: 18px;
+    width: 11px;
+    height: 11px;
+    background: var(--diamond);
+    transform: translateX(-50%) rotate(45deg);
+    border-radius: 2px;
+  }
+  .mile-lbl {
+    position: absolute;
+    width: 110px;
+    transform: translateX(-50%);
+    font-size: 10.5px;
+    line-height: 1.3;
+    color: var(--muted);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .mile-lbl b { color: var(--ink); display: block; font-size: 10.5px; }
+  .mile-lbl.up { top: 0; }
+  .mile-lbl.dn { top: 34px; }
+
+  /* Tooltip */
+  #tip {
+    position: fixed;
+    z-index: 50;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    pointer-events: none;
+    max-width: 260px;
+    display: none;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  }
+  #tip b { font-variant-numeric: tabular-nums; }
+
+  /* Entregas */
+  .deliveries { margin-top: 26px; }
+  .deliveries h2 {
+    font-family: var(--font-display);
+    font-size: 16px;
+    margin: 0 0 10px;
+  }
+  .dlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .dlist li {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 14px;
+  }
+  .ddate {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--accent);
+    flex: 0 0 108px;
+    font-variant-numeric: tabular-nums;
+  }
+  .dname { font-weight: 600; }
+  .dnote { color: var(--muted); font-size: 12.5px; }
+
+  .footnote {
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: 12.5px;
+    max-width: 78ch;
+  }
+  .footnote b { color: var(--ink); }
+</style>
+
+<header class="page">
+  <p class="kicker">Versoftec · B&amp;S Logistics</p>
+  <h1>Cronograma de Módulos Administrativos</h1>
+  <p class="intro">Diagrama de Gantt del desarrollo de los siete módulos administrativos sobre el núcleo transversal de la plataforma. Inicio: <b>1 de diciembre de 2026</b>. Compare los dos escenarios de ejecución.</p>
+  <div class="tabs" role="tablist" aria-label="Escenario de ejecución">
+    <button class="tab" role="tab" id="tab1" aria-selected="true" aria-controls="view1">1 desarrollador · 36 semanas</button>
+    <button class="tab" role="tab" id="tab2" aria-selected="false" aria-controls="view2">2 desarrolladores · 16 semanas</button>
+  </div>
+</header>
+
+<main>
+  <section id="view1" role="tabpanel" aria-labelledby="tab1"></section>
+  <section id="view2" role="tabpanel" aria-labelledby="tab2" hidden></section>
+  <div id="tip" role="tooltip"></div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var START = new Date(2026, 11, 1); // 1 dic 2026
+  var MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+
+  var MOD = {
+    nucleo:        { name: "Núcleo transversal (seguridad, RBAC, auditoría)", color: "var(--c-nucleo)" },
+    asociados:     { name: "Gestión de Asociados de Negocio", color: "var(--c-asociados)" },
+    talento:       { name: "Talento Humano", color: "var(--c-talento)" },
+    compras:       { name: "Compras", color: "var(--c-compras)" },
+    inventarios:   { name: "Inventarios", color: "var(--c-inventarios)" },
+    mantenimiento: { name: "Mantenimiento", color: "var(--c-mantenimiento)" },
+    notificaciones:{ name: "Notificaciones", color: "var(--c-notificaciones)" },
+    oficios:       { name: "Control de Oficios", color: "var(--c-oficios)" },
+    cierre:        { name: "Cierre: pruebas integrales, UAT, despliegue y capacitación", color: "var(--c-cierre)" }
+  };
+
+  var ESC1 = {
+    total: 36,
+    meses: "8 – 9 meses",
+    lanes: [
+      { tag: "Desarrollo", tasks: [
+        { m: "nucleo", w1: 1, w2: 3 },
+        { m: "asociados", w1: 4, w2: 6 },
+        { m: "talento", w1: 7, w2: 11 },
+        { m: "compras", w1: 12, w2: 16 },
+        { m: "inventarios", w1: 17, w2: 22 },
+        { m: "mantenimiento", w1: 23, w2: 26 },
+        { m: "notificaciones", w1: 27, w2: 29 },
+        { m: "oficios", w1: 30, w2: 32 },
+        { m: "cierre", w1: 33, w2: 36 }
+      ]}
+    ],
+    hitos: [
+      { w: 3,  t: "Núcleo listo", up: true },
+      { w: 6,  t: "1.er módulo de negocio", up: false },
+      { w: 22, t: "Núcleo logístico (Inventarios)", up: true },
+      { w: 32, t: "Último módulo", up: false },
+      { w: 36, t: "Producción completa", up: true }
+    ],
+    entregas: [
+      { m: "nucleo", note: "Plataforma base con usuarios, roles y auditoría" },
+      { m: "asociados", note: "Maestro único de terceros, consumible por Compras y Mantenimiento" },
+      { m: "talento", note: "Expedientes, vacaciones y aprobaciones operativos" },
+      { m: "compras", note: "Requisición → aprobación → orden → recepción" },
+      { m: "inventarios", note: "Kardex valorizado y movimientos multi-bodega" },
+      { m: "mantenimiento", note: "Planes preventivos y órdenes de trabajo" },
+      { m: "notificaciones", note: "Motor de alertas correo/WhatsApp operativo" },
+      { m: "oficios", note: "Radicación y seguimiento con alertas" },
+      { m: "cierre", note: "UAT global, despliegue y capacitación — fin del proyecto" }
+    ]
+  };
+
+  var ESC2 = {
+    total: 16,
+    meses: "4 – 4.5 meses",
+    lanes: [
+      { tag: "Equipo A+B", tasks: [
+        { m: "nucleo", w1: 1, w2: 2 },
+        { m: "cierre", w1: 14, w2: 16 }
+      ]},
+      { tag: "Desarrollador A", tasks: [
+        { m: "talento", w1: 3, w2: 6 },
+        { m: "compras", w1: 7, w2: 10 },
+        { m: "mantenimiento", w1: 11, w2: 13 }
+      ]},
+      { tag: "Desarrollador B", tasks: [
+        { m: "asociados", w1: 3, w2: 4 },
+        { m: "notificaciones", w1: 5, w2: 6 },
+        { m: "inventarios", w1: 7, w2: 11 },
+        { m: "oficios", w1: 12, w2: 13 }
+      ]}
+    ],
+    hitos: [
+      { w: 2,  t: "Núcleo listo", up: true },
+      { w: 4,  t: "1.er módulo de negocio", up: false },
+      { w: 13, t: "Último módulo", up: true },
+      { w: 16, t: "Producción completa", up: false }
+    ],
+    entregas: [
+      { m: "nucleo", note: "Construcción conjunta A+B — plataforma base segura" },
+      { m: "asociados", note: "Frente B — maestro único temprano" },
+      { m: "notificaciones", note: "Frente B — motor de alertas antes de los módulos restantes" },
+      { m: "talento", note: "Frente A" },
+      { m: "compras", note: "Frente A — integrado con Asociados e Inventarios" },
+      { m: "inventarios", note: "Frente B — integrado con Compras" },
+      { m: "mantenimiento", note: "Frente A — descarga repuestos de Inventarios" },
+      { m: "oficios", note: "Frente B" },
+      { m: "cierre", note: "UAT global, despliegue y capacitación — fin del proyecto" }
+    ]
+  };
+
+  function weekStart(w) { var d = new Date(START); d.setDate(d.getDate() + (w - 1) * 7); return d; }
+  function weekEnd(w)   { var d = weekStart(w); d.setDate(d.getDate() + 6); return d; }
+  function fmt(d) { return d.getDate() + " " + MES[d.getMonth()] + " " + d.getFullYear(); }
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+  function monthSegments(totalWeeks) {
+    var totalDays = totalWeeks * 7;
+    var startMs = START.getTime();
+    var endMs = startMs + (totalDays - 1) * 86400000;
+    var segs = [];
+    var cur = new Date(START.getFullYear(), START.getMonth(), 1);
+    while (cur.getTime() <= endMs) {
+      var next = new Date(cur.getFullYear(), cur.getMonth() + 1, 1);
+      var s = Math.max(cur.getTime(), startMs);
+      var e = Math.min(next.getTime() - 1, endMs);
+      segs.push({
+        label: MES[cur.getMonth()] + " " + String(cur.getFullYear()).slice(2),
+        left: ((s - startMs) / totalDays) * 100,
+        width: ((e - s + 1) / totalDays) * 100
+      });
+      cur = next;
+    }
+    return segs;
+  }
+
+  var tip = document.getElementById("tip");
+
+  function buildEsc(esc) {
+    var root = document.createElement("div");
+    var endAll = weekEnd(esc.total);
+
+    // Tarjetas resumen
+    var cards = document.createElement("div");
+    cards.className = "cards";
+    [["Duración total", esc.meses + " (" + esc.total + " sem)"],
+     ["Inicio", fmt(START)],
+     ["Fin estimado", fmt(endAll)],
+     ["Entregas validadas", esc.entregas.length + " hitos"]
+    ].forEach(function (c) {
+      var el = document.createElement("div");
+      el.className = "card";
+      el.innerHTML = '<div class="lbl">' + c[0] + '</div><div class="val">' + c[1] + '</div>';
+      cards.appendChild(el);
+    });
+    root.appendChild(cards);
+
+    var wrap = document.createElement("div");
+    wrap.className = "chart-scroll";
+    var chart = document.createElement("div");
+    chart.className = "chart";
+    wrap.appendChild(chart);
+    root.appendChild(wrap);
+
+    // Cabecera de meses
+    var months = document.createElement("div");
+    months.className = "months";
+    var corner = document.createElement("div");
+    corner.className = "corner";
+    corner.textContent = "Módulo / Frente";
+    var strip = document.createElement("div");
+    strip.className = "strip";
+    monthSegments(esc.total).forEach(function (s) {
+      var el = document.createElement("div");
+      el.className = "month-lbl";
+      el.style.left = s.left + "%";
+      el.style.width = s.width + "%";
+      el.textContent = s.label;
+      strip.appendChild(el);
+    });
+    months.appendChild(corner);
+    months.appendChild(strip);
+    chart.appendChild(months);
+
+    // Filas de tareas
+    esc.lanes.forEach(function (lane) {
+      lane.tasks.forEach(function (t) {
+        var mod = MOD[t.m];
+        var row = document.createElement("div");
+        row.className = "row";
+        var name = document.createElement("div");
+        name.className = "name";
+        name.innerHTML = '<span class="swatch" style="background:' + mod.color + '"></span><span>' + esc(mod.name) + "</span>";
+        if (lane.tag) {
+          var tg = document.createElement("span");
+          tg.className = "lane-tag";
+          tg.textContent = lane.tag;
+          name.appendChild(tg);
+        }
+        var track = document.createElement("div");
+        track.className = "track grid" + esc.total;
+        var bar = document.createElement("div");
+        bar.className = "bar";
+        bar.tabIndex = 0;
+        bar.style.background = mod.color;
+        bar.style.left = ((t.w1 - 1) / esc.total * 100) + "%";
+        bar.style.width = ((t.w2 - t.w1 + 1) / esc.total * 100) + "%";
+        var label = (t.w2 - t.w1 + 1) + " sem";
+        var estPx = ((t.w2 - t.w1 + 1) / esc.total) * 560; // ancho estimado del área de barras
+        if (estPx > 64) bar.textContent = label;
+        bar.setAttribute("aria-label", mod.name + ": " + fmt(weekStart(t.w1)) + " a " + fmt(weekEnd(t.w2)));
+        bar.dataset.tip = "<b>" + esc(mod.name) + "</b><br>" + fmt(weekStart(t.w1)) + " — " + fmt(weekEnd(t.w2)) + "<br>" + label;
+        track.appendChild(bar);
+        row.appendChild(name);
+        row.appendChild(track);
+        chart.appendChild(row);
+      });
+    });
+
+    // Pista de hitos
+    var mrow = document.createElement("div");
+    mrow.className = "row";
+    var mname = document.createElement("div");
+    mname.className = "name";
+    mname.innerHTML = '<span class="swatch" style="background:var(--diamond)"></span><span>Hitos de validación</span>';
+    var mtrack = document.createElement("div");
+    mtrack.className = "miles-track";
+    esc.hitos.forEach(function (h) {
+      var pct = h.w / esc.total * 100;
+      var d = document.createElement("div");
+      d.className = "mile";
+      d.style.left = pct + "%";
+      d.dataset.tip = "<b>" + esc(h.t) + "</b><br>Semana " + h.w + " · " + fmt(weekEnd(h.w));
+      var l = document.createElement("div");
+      l.className = "mile-lbl " + (h.up ? "up" : "dn");
+      l.style.left = Math.min(pct, 95.5) + "%";
+      l.innerHTML = "<b>S" + h.w + "</b>" + esc(h.t);
+      mtrack.appendChild(d);
+      mtrack.appendChild(l);
+    });
+    mrow.appendChild(mname);
+    mrow.appendChild(mtrack);
+    chart.appendChild(mrow);
+
+    // Entregas
+    var del = document.createElement("div");
+    del.className = "deliveries";
+    del.innerHTML = "<h2>Entregas validadas del escenario</h2>";
+    var ul = document.createElement("ul");
+    ul.className = "dlist";
+    esc.entregas.forEach(function (e) {
+      var endW = null;
+      esc.lanes.forEach(function (lane) {
+        lane.tasks.forEach(function (t) { if (t.m === e.m) endW = Math.max(endW || 0, t.w2); });
+      });
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="ddate">' + fmt(weekEnd(endW)) + '</span><span class="dname">' + esc(MOD[e.m].name) + '</span><span class="dnote">' + esc(e.note) + "</span>";
+      ul.appendChild(li);
+    });
+    del.appendChild(ul);
+    root.appendChild(del);
+
+    var fn = document.createElement("p");
+    fn.className = "footnote";
+    fn.innerHTML = "<b>Supuestos:</b> dedicación exclusiva del equipo, inicio el 1 de diciembre de 2026, demos quincenales de avance funcional y una ronda de ajustes por módulo tras su UAT. La duración calendario incorpora la productividad del desarrollo asistido por automatización. Cada entrega se valida formalmente con B&amp;S antes de iniciar el módulo siguiente.";
+    root.appendChild(fn);
+    return root;
+  }
+
+  var views = { view1: buildEsc(ESC1), view2: buildEsc(ESC2) };
+  document.getElementById("view1").appendChild(views.view1);
+  document.getElementById("view2").appendChild(views.view2);
+
+  function show(which) {
+    ["view1", "view2"].forEach(function (id) {
+      document.getElementById(id).hidden = id !== which;
+    });
+    document.getElementById("tab1").setAttribute("aria-selected", which === "view1" ? "true" : "false");
+    document.getElementById("tab2").setAttribute("aria-selected", which === "view2" ? "true" : "false");
+    if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which);
+  }
+  document.getElementById("tab1").addEventListener("click", function () { show("view1"); });
+  document.getElementById("tab2").addEventListener("click", function () { show("view2"); });
+  if (location.hash === "#view2") show("view2");
+
+  // Tooltip
+  function moveTip(ev, el) {
+    tip.innerHTML = el.dataset.tip;
+    tip.style.display = "block";
+    var x = ev.clientX + 14, y = ev.clientY + 16;
+    var r = tip.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 8) x = ev.clientX - r.width - 12;
+    if (y + r.height > window.innerHeight - 8) y = ev.clientY - r.height - 12;
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+  document.addEventListener("mousemove", function (ev) {
+    var el = ev.target.closest ? ev.target.closest("[data-tip]") : null;
+    if (el) moveTip(ev, el); else tip.style.display = "none";
+  });
+  document.addEventListener("focusin", function (ev) {
+    var el = ev.target.closest ? ev.target.closest("[data-tip]") : null;
+    if (el) {
+      var r = el.getBoundingClientRect();
+      moveTip({ clientX: r.left, clientY: r.top }, el);
+    } else tip.style.display = "none";
+  });
+})();
+</script>

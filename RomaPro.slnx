@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RomaPro.Application/RomaPro.Application.csproj" />
+    <Project Path="src/RomaPro.Domain/RomaPro.Domain.csproj" />
+    <Project Path="src/RomaPro.Infrastructure/RomaPro.Infrastructure.csproj" />
+    <Project Path="src/RomaPro.Web/RomaPro.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RomaPro.UnitTests/RomaPro.UnitTests.csproj" />
+  </Folder>
+</Solution>

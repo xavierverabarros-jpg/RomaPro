@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+App_Data/
+secrets.json
+*.pfx
+*.key

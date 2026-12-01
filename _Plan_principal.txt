@@ -1,0 +1,320 @@
+ Plan: Plataforma Administrativa RomaPro — Núcleo + Módulo Piloto (Asociados)
+
+ Contexto
+
+ Greenfield en C:\Verax\Personales\RomaPro (solo documentos de propuesta; sin código). Plataforma administrativa web para B&S con 7 módulos según la propuesta Versoftec; el gantt 
+confirma el orden: Núcleo → Asociados → Talento Humano → Compras → Inventarios → Mantenimiento → Notificaciones → Oficios. Esta iteración construye el núcleo transversal + el módulo 
+piloto de Asociados de Negocio, dejando el patrón de trabajo listo para los módulos futuros.
+
+ Decisiones confirmadas: .NET 10 LTS (SDK ya instalado; la propuesta pedía .NET 8 que no está en la máquina), ASP.NET Core MVC + Bootstrap 5 (sin Blazor), EF Core 10 + SQL Server 
+Express (localhost\SQLEXPRESS, auth Windows, BD RomaProDb), solución en src\ con git init, /security-review al cierre.
+
+ 1. Solución
+
+ C:\Verax\Personales\RomaPro\
+ ├── .gitignore, README.md, RomaPro.sln
+ ├── src\
+ │   ├── RomaPro.Domain\          # entidades, enums, lógica pura — cero dependencias
+ │   ├── RomaPro.Application\     # interfaces, DTOs, servicios (refs Domain)
+ │   ├── RomaPro.Infrastructure\  # EF Core, Identity, interceptor, seeder (refs Application)
+ │   └── RomaPro.Web\             # MVC, Areas por módulo (refs Application + Infrastructure)
+ └── tests\RomaPro.UnitTests\     # xUnit
+
+ Paquetes: EF Core SqlServer/Design + Identity.EntityFrameworkCore 10.0.x; ClosedXML 0.105.x (Excel); QuestPDF 2025.x con LicenseType.Community (PDF). Connection string con 
+Trusted_Connection=True;TrustServerCertificate=True.
+
+ 2. Núcleo
+
+ Permisos (RBAC): catálogo estático en código (PermissionDefinition) + tabla Permiso(Codigo "Modulo.Pantalla.Accion" UNIQUE, Modulo, Pantalla, Accion) + RolPermiso. La UI edita solo 
+ asignaciones; el seeder sincroniza el catálogo (insert-if-missing).
+
+ public interface IModuloRegistro {   // extensibilidad: agregar un módulo = 1 clase + registro en DI
+   string Codigo { get; }
+   PermissionDefinition[] Permisos { get; }
+   MenuItemSeed[] ItemsMenu { get; }
+   void Configurar(ModelBuilder mb);
+   Task SembrarDatosAsync(AppDbContext db);
+ }
+
+ Identity: ApplicationUser : IdentityUser (+NombreCompleto, Activo, FechaCreacion, CreadoPor), ApplicationRole : IdentityRole (+Descripcion).
+
+ Auditoría: IBaseEntity/EntityBase (CreadoPor, FechaCreacion, ModificadoPor, FechaModificacion, Anulado, AnuladoPor, FechaAnulacion). Soft-delete con query filter global !Anulado. 
+AuditSaveChangesInterceptor (scoped, ICurrentUserService + TimeProvider) escribe AuditLog(FechaUtc, Usuario, Ip, Entidad, EntidadId, Accion Crear|Modificar|Anular|Eliminar, 
+ValoresAntes JSON,
+ ValoresDespues JSON) en la misma transacción; en Modify serializa solo propiedades cambiadas.
+
+ Menú dinámico: tabla MenuItem(Modulo, Titulo, Area, Controlador, Accion, IconoCss, Orden, PermisoRequerido, PadreId); MenuService filtra por IPermissionChecker (cache ~5 min, 
+invalidada al cambiar permisos/roles) y arma el árbol para el shell.
+
+ Autorización: policy-based con IAuthorizationPolicyProvider dinámico:
+ - HasPermissionAttribute : AuthorizeAttribute → policy "perm:" + codigo
+ - PermissionPolicyProvider + PermissionAuthorizationHandler consultan IPermissionChecker. Sin permisos en la cookie (quedan obsoletos).
+
+ 3. Módulo piloto — Asociados
+
+ Entidades (Domain/Entities/Asociados/, todas heredan EntityBase):
+ - TipoAsociado (catálogo: Proveedor, Cliente, Aliado, Transportista, Contratista; RequiereHomologacion) + AsociadoTipo M:N explícita
+ - Asociado: Codigo correlativo "ASO-0001", RazonSocial, IdentificacionFiscal UNIQUE filtrado WHERE Anulado=0, Estado, dirección/contacto. CambiarEstado() con reglas: 
+   Potencial→EnHomologación→Activo (orquestado por HomologacionService); Suspendido/Retirado solo desde Activo; Retirado terminal
+ - TipoDocumento (ExigeVencimiento, VigenciaMesesDefecto) + DocumentoAsociado (archivo fuera de wwwroot en App_Data/documentos/{asociadoId}/{guid}.ext, FechaVencimiento, 
+EstaVencido/PorVencer)
+ - ChecklistPlantilla + items por tipo de asociado → instancia Homologacion + HomologacionItem (Cumplido, DocumentoAsociadoId opcional); aprobar exige obligatorios cumplidos 
+y activa al asociado
+ - ContactoAsociado + Interaccion (Llamada/Email/Reunión/Visita/Otro)
+ - EvaluacionProveedor (AsociadoId, Año, Mes) UNIQUE; Cumplimiento/Calidad/Plazos 0–100; Promedio calculado
+ - Vista /Asociados/Documentos/PorVencer?dias=30 para alertas (lista para el futuro módulo Notificaciones)
+
+ Patrón por módulo (servicios por agregado, sin CQRS/MediatR): IRepository<T> genérico + interfaces específicas solo cuando el query lo pide (IAsociadoRepository), IUnitOfWork, ICurrentUserService, IFileStorage, IPermissionChecker, IMenuService; servicios por agregado (IAsociadoService, IHomologacionService, IDocumentoService, IContactoService, IEvaluacionService) 
+ con DTOs y mapeo manual.
+
+ Uploader seguro: whitelist pdf/png/jpg/jpeg/docx/xlsx, máx 10 MB, nombre GUID, servido solo vía DocumentosController.Descargar con permiso.
+
+ 4. Web
+
+ Web/Authorization/   HasPermissionAttribute, PermissionPolicyProvider, Handler
+ Web/Services/        CurrentUserService
+ Web/Areas/Core/      Account (login propio, sin scaffold), Usuarios, Roles (matriz de permisos), Auditoria (diff JSON)
+ Web/Areas/Asociados/ Asociados, Documentos, Homologacion, Contactos, Evaluaciones
+ Views/Shared/        _Layout (shell), _SidebarMenu, _Paginador, _EstadoBadge
+
+ Program.cs: DbContext+interceptor → Identity (cookie Secure/HttpOnly/SameSite=Lax, lockout 5 intentos/5 min, password mín. 8 con dígito+mayúscula) → autorización → RateLimiter (10 req/min sobre Login) → DI → antiforgery global → migrate+seed ("Semilla:Ejecutar").
+
+ Seeder idempotente: roles (Administrador, Gerencia, Jefatura, Empleado) → sincroniza permisos de todos los IModuloRegistro → asigna (Admin=todo; Gerencia=Ver; Jefatura=Asociados 
+ completo+Auditoría; Empleado=solo Ver) → usuario admin@romapro.local (password en user-secrets, nunca committed) → MenuItems → catálogos de Asociados. Nunca borra datos de negocio.
+
+ Migración: una sola InitialCreate al terminar fases 1–4, con índices únicos filtrados, enums como int, FK Restrict.
+
+ 5. Fases de implementación (commit por fase)
+
+ ┌─────┬───────────────────────────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────────┐
+ │  #  │                                   Contenido                                   │                             Verificación                             │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 0   │ git init + sln + 5 proyectos + refs + paquetes                                │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 1   │ Domain (entidades + reglas de estado/vencimientos)                            │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 2   │ Application (Result, interfaces, permisos, DTOs, servicios)                   │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 3   │ Infrastructure 1: DbContext, configuraciones, interceptor, repos, FileStorage │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 4   │ Infrastructure 2: PermissionChecker, MenuService, Seeder, Export              │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 5   │ Migración InitialCreate + database update                                     │ tablas en SQLEXPRESS                                                 │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 6   │ Web base: Program.cs, login, shell con menú dinámico                          │ login OK; lockout tras 5 fallos                                      │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 7   │ RBAC + admin de Usuarios/Roles con matriz de permisos                         │ rol limitado → 403 en URLs ajenas                                    │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 8   │ Auditoría UI con diff JSON                                                    │ editar asociado deja fila visible                                    │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 9   │ Asociados CRUD + ficha con tabs + cambios de estado                           │ ASO-0001 Potencial; salto de estado → error de dominio               │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 10  │ Documentos + Homologación + PorVencer                                         │ vencido aparece en alertas; obligatorio pendiente bloquea aprobación │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 11  │ Contactos + Evaluaciones                                                      │ 80/90/70 → promedio 80.0                                             │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 12  │ Exportación Excel/PDF                                                         │ descargas válidas                                                    │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 13  │ Tests + hardening OWASP + README + /security-review                           │ dotnet test verde                                                    │
+ └─────┴───────────────────────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────────┘
+
+ 6. Tests (xUnit; SQLite in-memory para Application/Infrastructure)
+
+ - Domain: transiciones de estado válidas/inválidas; vencimientos (casos límite); promedio de evaluación
+ - Application: correlativo y estado inicial; RFC duplicado → Failure; aprobar homologación exige obligatorios; evaluación fuera de rango → Failure
+ - Infrastructure: interceptor de auditoría (crear/modificar-solo-cambios/anular con usuario e IP); PermissionChecker (roles múltiples, invalidación de cache); MenuService (filtrado, 
+orden, jerarquía)
+
+ 7. Seguridad OWASP desde el inicio
+
+ Antiforgery global; Razor encodea por defecto (sin Html.Raw con input de usuario); solo LINQ/EF parametrizado; cookies Secure/HttpOnly/SameSite=Lax; rate limiting + lockout en login; 
+uploads con whitelist/límite/GUID/fuera de wwwroot/servido con permiso; error handler sin detalles + HSTS; user-secrets para la contraseña admin. Cierre de iteración con /security-review 
+sobre todo el diff.
+
+ Verificación final end-to-end
+
+ 1. dotnet build + dotnet test en verde
+ 2. dotnet ef database update contra SQLEXPRESS; arrancar RomaPro.Web
+ 3. Login como admin → menú completo; crear rol "Consulta" solo con permisos Ver → login con usuario de ese rol → menú reducido y 403 en /Core/Usuarios
+ 4. Crear asociado ASO-0001, subir PDF vencido → aparece en PorVencer; intentar aprobar homologación sin ítem obligatorio → bloqueo; aprobar con todo → estado Activo
+ 5. Editar y anular registros → AuditLog muestra quién/cuándo/qué cambió
+ 6. Exportar listado a Excel y ficha a PDF
+ 7. /security-review sin hallazgos críticos (o remediados)
+
+
+ Plan: Plataforma Administrativa RomaPro — Núcleo + Módulo Piloto (Asociados)
+
+ Stack y superficie de ataque (endpoints/flujos más expuestos)
+
+ Stack: C# / .NET 10 LTS · ASP.NET Core MVC (Razor) · EF Core 10 + SQL Server Express (auth Windows) · ASP.NET Identity (cookies) · Bootstrap 5 · ClosedXML/QuestPDF para exportación.
+
+ Endpoints/flujos más expuestos (prioridad de blindaje):
+ 1. POST /Core/Account/Login — credenciales → fuerza bruta, credential stuffing, user enumeration
+ 2. GET/POST /Core/Account/RecuperarContrasena — tokens de reset → replay, enumeración, account takeover
+ 3. POST /Asociados/Documentos/Subir — upload de archivos → path traversal, webshell, tipo real falsificado
+ 4. GET /Asociados/Documentos/Descargar/{id} — descarga con permiso → IDOR sobre archivos de terceros
+ 5. POST /Core/Roles/AsignarPermisos — escalada vertical (auto-elevarse permisos)
+ 6. GET|POST /Asociados/* CRUD con id por URL → IDOR horizontal
+ 6. GET|POST /Asociados/* CRUD con id por URL → IDOR horizontal
+ 7. GET /Core/Auditoria — exposición de datos sensibles en diffs JSON
+ 8. GET /Asociados/Exportar (Excel/PDF) — exportación masiva → abuso/raspado
+
+ Contexto
+
+ Greenfield en C:\Verax\Personales\RomaPro (solo documentos de propuesta; sin código). Plataforma administrativa web para B&S con 7 módulos según la propuesta Versoftec; el gantt confirma el orden: Núcleo → Asociados → Talento Humano → Compras → Inventarios → Mantenimiento → Notificaciones → Oficios. Esta iteración construye el núcleo transversal + el módulo piloto de Asociados de Negocio, dejando el patrón de trabajo listo para los módulos futuros.
+
+ Decisiones confirmadas: .NET 10 LTS (SDK ya instalado; la propuesta pedía .NET 8 que no está en la máquina), ASP.NET Core MVC + Bootstrap 5 (sin Blazor), EF Core 10 + SQL Server Express 
+ (localhost\SQLEXPRESS, auth Windows, BD RomaProDb), solución en src\ con git init, /security-review al cierre.
+
+ 1. Solución
+
+ C:\Verax\Personales\RomaPro\
+ ├── .gitignore, README.md, RomaPro.sln
+ ├── src\
+ │   ├── RomaPro.Domain\          # entidades, enums, lógica pura — cero dependencias
+ │   ├── RomaPro.Application\     # interfaces, DTOs, servicios (refs Domain)
+ │   ├── RomaPro.Infrastructure\  # EF Core, Identity, interceptor, seeder (refs Application)
+ │   └── RomaPro.Web\             # MVC, Areas por módulo (refs Application + Infrastructure)
+ └── tests\RomaPro.UnitTests\     # xUnit
+
+ Paquetes: EF Core SqlServer/Design + Identity.EntityFrameworkCore 10.0.x; ClosedXML 0.105.x (Excel); QuestPDF 2025.x con LicenseType.Community (PDF). Connection string con 
+ Trusted_Connection=True;TrustServerCertificate=True.
+
+ 2. Núcleo
+
+ Permisos (RBAC): catálogo estático en código (PermissionDefinition) + tabla Permiso(Codigo "Modulo.Pantalla.Accion" UNIQUE, Modulo, Pantalla, Accion) + RolPermiso. La UI edita solo asignaciones; el seeder sincroniza el catálogo (insert-if-missing).
+
+ public interface IModuloRegistro {   // extensibilidad: agregar un módulo = 1 clase + registro en DI
+   string Codigo { get; }
+   PermissionDefinition[] Permisos { get; }
+   MenuItemSeed[] ItemsMenu { get; }
+   void Configurar(ModelBuilder mb);
+   Task SembrarDatosAsync(AppDbContext db);
+ }
+
+ Identity: ApplicationUser : IdentityUser (+NombreCompleto, Activo, FechaCreacion, CreadoPor), ApplicationRole : IdentityRole (+Descripcion).
+
+
+ Identity: ApplicationUser : IdentityUser (+NombreCompleto, Activo, FechaCreacion, CreadoPor), ApplicationRole : IdentityRole (+Descripcion).
+
+ Auditoría: IBaseEntity/EntityBase (CreadoPor, FechaCreacion, ModificadoPor, FechaModificacion, Anulado, AnuladoPor, FechaAnulacion). Soft-delete con query filter global !Anulado. AuditSaveChangesInterceptor (scoped, ICurrentUserService + TimeProvider) escribe AuditLog(FechaUtc, Usuario, Ip, Entidad, EntidadId, Accion Crear|Modificar|Anular|Eliminar, ValoresAntes JSON, ValoresDespues JSON) en la misma transacción; en Modify serializa solo propiedades cambiadas.
+
+ Menú dinámico: tabla MenuItem(Modulo, Titulo, Area, Controlador, Accion, IconoCss, Orden, PermisoRequerido, PadreId); MenuService filtra por IPermissionChecker (cache ~5 min, invalidada al 
+ cambiar permisos/roles) y arma el árbol para el shell.
+
+ Autorización: policy-based con IAuthorizationPolicyProvider dinámico:
+ - HasPermissionAttribute : AuthorizeAttribute → policy "perm:" + codigo
+ - PermissionPolicyProvider + PermissionAuthorizationHandler consultan IPermissionChecker. Sin permisos en la cookie (quedan obsoletos).
+
+ 3. Módulo piloto — Asociados
+
+ Entidades (Domain/Entities/Asociados/, todas heredan EntityBase):
+ - TipoAsociado (catálogo: Proveedor, Cliente, Aliado, Transportista, Contratista; RequiereHomologacion) + AsociadoTipo M:N explícita
+ - Asociado: Codigo correlativo "ASO-0001", RazonSocial, IdentificacionFiscal UNIQUE filtrado WHERE Anulado=0, Estado, dirección/contacto. CambiarEstado() con reglas: Potencial→EnHomologación→Activo (orquestado por HomologacionService); Suspendido/Retirado solo desde Activo; Retirado terminal
+ - TipoDocumento (ExigeVencimiento, VigenciaMesesDefecto) + DocumentoAsociado (archivo fuera de wwwroot en App_Data/documentos/{asociadoId}/{guid}.ext, FechaVencimiento, EstaVencido/PorVencer)
+ - ChecklistPlantilla + items por tipo de asociado → instancia Homologacion + HomologacionItem (Cumplido, DocumentoAsociadoId opcional); aprobar exige obligatorios cumplidos y activa al 
+   asociado
+ - ContactoAsociado + Interaccion (Llamada/Email/Reunión/Visita/Otro)
+ - EvaluacionProveedor (AsociadoId, Año, Mes) UNIQUE; Cumplimiento/Calidad/Plazos 0–100; Promedio calculado
+ - Vista /Asociados/Documentos/PorVencer?dias=30 para alertas (lista para el futuro módulo Notificaciones)
+
+ Patrón por módulo (servicios por agregado, sin CQRS/MediatR): IRepository<T> genérico + interfaces específicas solo cuando el query lo pide (IAsociadoRepository), IUnitOfWork, ICurrentUserService, IFileStorage, IPermissionChecker, IMenuService; servicios por agregado (IAsociadoService, IHomologacionService, IDocumentoService, IContactoService, IEvaluacionService) con DTOs y mapeo manual.
+
+ Uploader seguro: whitelist pdf/png/jpg/jpeg/docx/xlsx, máx 10 MB, nombre GUID, servido solo vía DocumentosController.Descargar con permiso.
+
+ 4. Web
+
+ Web/Authorization/   HasPermissionAttribute, PermissionPolicyProvider, Handler
+ Web/Services/        CurrentUserService
+ Web/Areas/Core/      Account (login propio, sin scaffold), Usuarios, Roles (matriz de permisos), Auditoria (diff JSON)
+ Web/Areas/Asociados/ Asociados, Documentos, Homologacion, Contactos, Evaluaciones
+ Views/Shared/        _Layout (shell), _SidebarMenu, _Paginador, _EstadoBadge
+
+ Program.cs: DbContext+interceptor → Identity (cookie Secure/HttpOnly/SameSite=Lax, lockout 5 intentos/5 min, password mín. 8 con dígito+mayúscula) → autorización → RateLimiter (10 req/min sobre Login) → DI → antiforgery global → migrate+seed ("Semilla:Ejecutar").
+
+ Seeder idempotente: roles (Administrador, Gerencia, Jefatura, Empleado) → sincroniza permisos de todos los IModuloRegistro → asigna (Admin=todo; Gerencia=Ver; Jefatura=Asociados 
+ completo+Auditoría; Empleado=solo Ver) → usuario admin@romapro.local (password en user-secrets, nunca committed) → MenuItems → catálogos de Asociados. Nunca borra datos de negocio.
+
+ Migración: una sola InitialCreate al terminar fases 1–4, con índices únicos filtrados, enums como int, FK Restrict.
+
+ 5. Fases de implementación (commit por fase)
+
+
+ 5. Fases de implementación (commit por fase)
+
+ ┌─────┬───────────────────────────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────────┐
+ │  #  │                                   Contenido                                   │                             Verificación                             │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 0   │ git init + sln + 5 proyectos + refs + paquetes                                │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 1   │ Domain (entidades + reglas de estado/vencimientos)                            │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 2   │ Application (Result, interfaces, permisos, DTOs, servicios)                   │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 3   │ Infrastructure 1: DbContext, configuraciones, interceptor, repos, FileStorage │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 4   │ Infrastructure 2: PermissionChecker, MenuService, Seeder, Export              │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 3   │ Infrastructure 1: DbContext, configuraciones, interceptor, repos, FileStorage │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 4   │ Infrastructure 2: PermissionChecker, MenuService, Seeder, Export              │ dotnet build                                                         │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 5   │ Migración InitialCreate + database update                                     │ tablas en SQLEXPRESS                                                 │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 6   │ Web base: Program.cs, login, shell con menú dinámico                          │ login OK; lockout tras 5 fallos                                      │
+ │ 5   │ Migración InitialCreate + database update                                     │ tablas en SQLEXPRESS                                                 │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 6   │ Web base: Program.cs, login, shell con menú dinámico                          │ login OK; lockout tras 5 fallos                                      │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 7   │ RBAC + admin de Usuarios/Roles con matriz de permisos                         │ rol limitado → 403 en URLs ajenas                                    │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 8   │ Auditoría UI con diff JSON                                                    │ editar asociado deja fila visible                                    │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 9   │ Asociados CRUD + ficha con tabs + cambios de estado                           │ ASO-0001 Potencial; salto de estado → error de dominio               │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 10  │ Documentos + Homologación + PorVencer                                         │ vencido aparece en alertas; obligatorio pendiente bloquea aprobación │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 11  │ Contactos + Evaluaciones                                                      │ 80/90/70 → promedio 80.0                                             │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 12  │ Exportación Excel/PDF                                                         │ descargas válidas                                                    │
+ ├─────┼───────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────────────────┤
+ │ 13  │ Tests + hardening OWASP + README + /security-review                           │ dotnet test verde                                                    │
+ └─────┴───────────────────────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────────┘
+
+ 6. Tests (xUnit; SQLite in-memory para Application/Infrastructure)
+
+ - Domain: transiciones de estado válidas/inválidas; vencimientos (casos límite); promedio de evaluación
+ - Application: correlativo y estado inicial; RFC duplicado → Failure; aprobar homologación exige obligatorios; evaluación fuera de rango → Failure
+ - Infrastructure: interceptor de auditoría (crear/modificar-solo-cambios/anular con usuario e IP); PermissionChecker (roles múltiples, invalidación de cache); MenuService 
+(filtrado, orden, jerarquía)
+
+ 7. Seguridad Zero Trust / Defense in Depth (OWASP Top 10 + ASVS)
+
+ Estándar transversal obligatorio (guardado en memoria del proyecto):
+
+ - Autenticación: hashing con salt por usuario (el hasher por defecto de Identity es PBKDF2 configurado; se sube el iter count; no se usan MD5/SHA planos); lockout progresivo en 
+login (5 → bloqueo temporal creciente); rate limiting por IP en login/recuperación (10 req/min); mensajes genéricos anti-enumeración en login y reset; MFA/TOTP disponible para 
+cuentas con rol Administrador (AspNetCore Identity TOTP authenticator); cookies HttpOnly+Secure+SameSite=Lax; tokens de reset de un solo uso con expiración corta (Identity lo 
+provee: validar y regenerar) e invalidación de sesiones al cambiar contraseña (ActualizarSecurityStamp + cookie revalidada)
+ - Autorización (IDOR/BOLA): verificación server-side en cada petición vía policy provider dinámico; los controladores de Asociados validan existencia + estado no anulado del recurso 
+y el permiso específico por acción (Ver/Editar/Anular/Descargar); sin tenant multi-inquilino en esta iteración, pero el patrón IRepository permite filtrar por tenant cuando llegue
+ - Validación/inyecciones: DTOs con validación allowlist (DataAnnotations + validación manual de campos permitidos); solo LINQ/EF parametrizado (prohibido FromSqlRaw con concatenación); 
+Razor encodea por defecto (sin Html.Raw con input); antiforgery global; uploads con validación de magic bytes (no solo extensión/Content-Type), whitelist pdf/png/jpg/jpeg/docx/xlsx, 10 MB 
+máx, nombre GUID fuera de wwwroot; paths construidos solo con GUID (sin input de usuario en rutas)
+ - Cabeceras/red: HSTS, X-Content-Type-Options: nosniff, CSP restrictiva (con nonces para los assets propios; sin unsafe-eval), Referrer-Policy, X-Frame-Options: DENY; sin CORS abierto 
+(misma origen; si el futuro lo pide, orígenes explícitos sin credenciales wildcard)
+ - Secretos: connection string y password admin en user-secrets/appsettings por entorno (nunca committed); sin ASPNETCORE_ENVIRONMENT=Development behaviors en producción; error handler 
+sin stack traces
+ - Logging de seguridad: SecurityLog (o reuso de AuditLog con categoría) para fallos de login, cambios de rol/permisos, accesos denegados repetidos y operaciones de alto impacto, con timestamp/usuario/IP/acción/resultado; nunca contraseñas/tokens en logs
+ - Cierre de iteración: /security-review sobre todo el diff con diagnóstico por severidad (Crítica/Alta/Media/Baja), remediación y casos de prueba de regresión
+
+ Verificación final end-to-end
+
+ 1. dotnet build + dotnet test en verde
+ 2. dotnet ef database update contra SQLEXPRESS; arrancar RomaPro.Web
+ 3. Login como admin → menú completo; crear rol "Consulta" solo con permisos Ver → login con usuario de ese rol → menú reducido y 403 en /Core/Usuarios
+ 4. Casos de ataque (regresión de seguridad): 5 logins fallidos → lockout temporal; subir un .exe renombrado a .pdf → rechazado por magic bytes; GET /Asociados/Documentos/Descargar/{id} sin permiso → 403; exportación sin permiso Exportar → 403; payload de login sin token antiforgery → rechazado
+ 5. Crear asociado ASO-0001, subir PDF vencido → aparece en PorVencer; intentar aprobar homologación sin ítem obligatorio → bloqueo; aprobar con todo → estado Activo
+ 6. Editar y anular registros → AuditLog muestra quién/cuándo/qué cambió
+ 7. Exportar listado a Excel y ficha a PDF
+ 8. /security-review sin hallazgos críticos (o remediados)

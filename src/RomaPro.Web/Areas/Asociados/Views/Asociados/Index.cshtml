@@ -6,9 +6,14 @@
 }
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h1 class="h3 mb-0">Directorio de Asociados</h1>
-    <a class="btn btn-primary" asp-action="Crear">
-        <span class="bi bi-plus-lg"></span> Nuevo asociado
-    </a>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-success" asp-action="ExportarExcel" asp-route-texto="@texto" asp-route-tipoId="@tipoId" asp-route-estado="@estado">
+            <span class="bi bi-file-earmark-excel"></span> Excel
+        </a>
+        <a class="btn btn-primary" asp-action="Crear">
+            <span class="bi bi-plus-lg"></span> Nuevo asociado
+        </a>
+    </div>
 </div>
 
 <form method="get" class="row g-2 mb-3">
@@ -69,8 +74,11 @@
                     <td><small>@string.Join(", ", a.Tipos)</small></td>
                     <td><span class="badge badge-@(a.Estado.ToLowerInvariant())">@a.Estado</span></td>
                     <td class="text-end">
-                        <a class="btn btn-sm btn-outline-primary" asp-action="Detalle" asp-route-id="@a.Id">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Detalle" asp-route-id="@a.Id" title="Ver ficha">
                             <span class="bi bi-box-arrow-up-right"></span>
+                        </a>
+                        <a class="btn btn-sm btn-outline-danger" asp-action="FichaPdf" asp-route-id="@a.Id" title="Descargar PDF">
+                            <span class="bi bi-file-earmark-pdf"></span>
                         </a>
                     </td>
                 </tr>

@@ -16,6 +16,7 @@ public class AsociadosController(
     ICatalogoRepository<TipoAsociado> tipos,
     ICatalogoRepository<TipoDocumento> tiposDocumento,
     IHomologacionService homologacion,
+    RomaPro.Infrastructure.Export.IExportService exportService,
     ICurrentUserService currentUser) : Controller
 {
     [HasPermission(AsociadosPermissions.AsociadoVer)]
@@ -117,6 +118,22 @@ public class AsociadosController(
         TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito
             ? "Homologación iniciada." : resultado.Error;
         return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HasPermission(AsociadosPermissions.Exportar)]
+    public async Task<IActionResult> ExportarExcel(string? texto, int? tipoId, EstadoAsociado? estado)
+    {
+        var bytes = await exportService.DirectorioExcelAsync(new AsociadoFiltro(texto, tipoId, estado));
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"asociados-{DateTime.Now:yyyyMMdd-HHmm}.xlsx");
+    }
+
+    [HasPermission(AsociadosPermissions.Exportar)]
+    public async Task<IActionResult> FichaPdf(Guid id)
+    {
+        var bytes = await exportService.FichaPdfAsync(id);
+        if (bytes is null) return NotFound();
+        return File(bytes, "application/pdf", $"ficha-{DateTime.Now:yyyyMMdd-HHmm}.pdf");
     }
 
     private async Task CargarTiposAsync() =>

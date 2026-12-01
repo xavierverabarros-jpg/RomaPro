@@ -17,6 +17,8 @@ using RomaPro.Web.Authorization;
 using RomaPro.Web.Services;
 using System.Threading.RateLimiting;
 
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ─── Persistencia ───────────────────────────────────────────────────────────
@@ -99,6 +101,7 @@ builder.Services.AddScoped<IDocumentoService, DocumentoService>();
 builder.Services.AddScoped<IHomologacionService, HomologacionService>();
 builder.Services.AddScoped<IContactoService, ContactoService>();
 builder.Services.AddScoped<IEvaluacionService, EvaluacionService>();
+builder.Services.AddScoped<RomaPro.Infrastructure.Export.IExportService, RomaPro.Infrastructure.Export.ExportService>();
 
 // Storage de archivos fuera de wwwroot
 builder.Services.AddSingleton<IFileStorage>(_ =>

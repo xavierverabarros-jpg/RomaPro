@@ -1,0 +1,38 @@
+@model List<(RomaPro.Infrastructure.Persistence.ApplicationRole Rol, int Usuarios, int Permisos)>
+@{
+    ViewData["Title"] = "Roles y permisos";
+}
+<h1 class="h3 mb-3">Roles y permisos</h1>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold">Crear rol</div>
+    <div class="card-body">
+        <form method="post" asp-action="Crear" class="row g-2">
+            <div class="col-md-4"><input class="form-control" name="nombre" placeholder="Nombre del rol *" required maxlength="50" /></div>
+            <div class="col-md-5"><input class="form-control" name="descripcion" placeholder="Descripción" maxlength="200" /></div>
+            <div class="col-md-3"><button class="btn btn-primary w-100" type="submit">Crear</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Rol</th><th>Descripción</th><th>Usuarios</th><th>Permisos</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var (rol, usuarios, permisos) in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@rol.Name</td>
+                    <td>@(rol.Descripcion ?? "—")</td>
+                    <td>@usuarios</td>
+                    <td>@permisos</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Permisos" asp-route-id="@rol.Id">
+                            <span class="bi bi-shield-lock"></span> Permisos
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

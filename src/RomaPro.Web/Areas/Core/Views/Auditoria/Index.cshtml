@@ -1,0 +1,70 @@
+@model RomaPro.Web.Areas.Core.Controllers.AuditoriaController.PagedViewModel
+@{
+    ViewData["Title"] = "Auditoría";
+    var (entidad, usuario, desde, hasta) = ((string?, string?, DateTime?, DateTime?))ViewBag.Filtro!;
+}
+<h1 class="h3 mb-3">Bitácora de auditoría</h1>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <select class="form-select" name="entidad" asp-items="ViewBag.Entidades">
+            <option value="">Todas las entidades</option>
+        </select>
+    </div>
+    <div class="col-md-3"><input class="form-control" name="usuario" value="@usuario" placeholder="Usuario…" /></div>
+    <div class="col-md-2"><input class="form-control" type="date" name="desde" value="@desde?.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-md-2"><input class="form-control" type="date" name="hasta" value="@hasta?.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr><th>Fecha</th><th>Usuario</th><th>Entidad</th><th>Acción</th><th>Cambios</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Registros)
+            {
+                <tr>
+                    <td class="text-nowrap">@r.FechaUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                    <td>
+                        @r.UsuarioNombre
+                        @if (!string.IsNullOrEmpty(r.Ip))
+                        {
+                            <div class="text-muted small">@r.Ip</div>
+                        }
+                    </td>
+                    <td>@r.Entidad <div class="text-muted small">@r.EntidadId</div></td>
+                    <td>
+                        <span class="badge @(r.Accion switch {
+                            "Crear" => "badge-activo",
+                            "Anular" => "badge-retirado",
+                            "Eliminar" => "badge-retirado",
+                            _ => "badge-porvencer" })">@r.Accion</span>
+                    </td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(r.ValoresAntes))
+                        {
+                            <details>
+                                <summary class="text-primary small">Ver diff</summary>
+                                <pre class="small bg-light p-2 mt-1 rounded">Antes: @r.ValoresAntes
+Después: @r.ValoresDespues</pre>
+                            </details>
+                        }
+                        else
+                        {
+                            <details>
+                                <summary class="text-primary small">Ver valores</summary>
+                                <pre class="small bg-light p-2 mt-1 rounded">@r.ValoresDespues</pre>
+                            </details>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Registros.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-muted py-4">Sin registros.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

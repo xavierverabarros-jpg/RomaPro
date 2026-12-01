@@ -1,0 +1,110 @@
+@model IReadOnlyList<RomaPro.Application.Modules.Asociados.Dtos.DocumentoDto>
+@{
+    var asociado = (RomaPro.Application.Modules.Asociados.Dtos.AsociadoDto)ViewBag.Asociado;
+    ViewData["Title"] = "Documentos — " + asociado.RazonSocial;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-0">Documentos</h1>
+        <p class="text-muted mb-0">@asociado.Codigo · @asociado.RazonSocial</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-area="Asociados" asp-controller="Asociados"
+       asp-action="Detalle" asp-route-id="@asociado.Id">
+        <span class="bi bi-arrow-left"></span> Volver
+    </a>
+</div>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold">Cargar documento</div>
+    <div class="card-body">
+        <form method="post" asp-action="Subir" enctype="multipart/form-data" class="row g-2">
+            <input type="hidden" name="asociadoId" value="@asociado.Id" />
+            <div class="col-md-3">
+                <select class="form-select" name="tipoDocumentoId" asp-items="ViewBag.TiposDocumento" required></select>
+            </div>
+            <div class="col-md-3">
+                <input class="form-control" type="file" name="archivo"
+                       accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" required />
+                <div class="form-text">PDF, PNG, JPG, DOCX o XLSX · máx. 10 MB</div>
+            </div>
+            <div class="col-md-2"><input class="form-control" type="date" name="fechaEmision" title="Fecha de emisión" /></div>
+            <div class="col-md-2"><input class="form-control" type="date" name="fechaVencimiento" title="Fecha de vencimiento" /></div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" type="submit">
+                    <span class="bi bi-upload"></span> Cargar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr><th>Tipo</th><th>Archivo</th><th>Vence</th><th>Estado</th><th>Verificado</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Model)
+            {
+                <tr>
+                    <td>@d.TipoDocumento</td>
+                    <td>
+                        <span class="bi bi-file-earmark-text"></span> @d.NombreArchivo
+                        <div class="text-muted small">@((d.TamanoBytes / 1024.0).ToString("N0")) KB</div>
+                    </td>
+                    <td>@(d.FechaVencimiento?.ToString("dd/MM/yyyy") ?? "—")</td>
+                    <td>
+                        @if (d.EstaVencido)
+                        {
+                            <span class="badge badge-vencido">Vencido</span>
+                        }
+                        else if (d.PorVencer)
+                        {
+                            <span class="badge badge-porvencer">Por vencer</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-activo">Vigente</span>
+                        }
+                    </td>
+                    <td>@(d.Verificado ? "Sí" : "No")</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Descargar" asp-route-id="@d.Id" title="Descargar">
+                            <span class="bi bi-download"></span>
+                        </a>
+                        @if (!d.Verificado)
+                        {
+                            <form method="post" asp-action="Verificar" class="d-inline">
+                                <input type="hidden" name="id" value="@d.Id" />
+                                <input type="hidden" name="asociadoId" value="@asociado.Id" />
+                                <button class="btn btn-sm btn-outline-success" title="Marcar verificado">
+                                    <span class="bi bi-check2-circle"></span>
+                                </button>
+                            </form>
+                        }
+                        <form method="post" asp-action="Eliminar" class="d-inline">
+                            <input type="hidden" name="id" value="@d.Id" />
+                            <input type="hidden" name="asociadoId" value="@asociado.Id" />
+                            <button class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                <span class="bi bi-trash"></span>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">Sin documentos cargados.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,8 +1,11 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Inicio";
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="text-center py-5">
+    <span class="bi bi-shield-shaded display-3 text-primary"></span>
+    <h1 class="display-6 mt-3">Bienvenido a RomaPro</h1>
+    <p class="text-muted">Plataforma administrativa — módulo piloto: Gestión de Asociados de Negocio.</p>
+    <a class="btn btn-primary" asp-area="Asociados" asp-controller="Asociados" asp-action="Index">
+        <span class="bi bi-people"></span> Ir al Directorio de Asociados
+    </a>
 </div>

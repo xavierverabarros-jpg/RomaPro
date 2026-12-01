@@ -1,0 +1,114 @@
+@using RomaPro.Domain.Entities.Asociados
+@model RomaPro.Application.Modules.Asociados.Dtos.AsociadoDto
+@{
+    ViewData["Title"] = Model.Codigo + " — " + Model.RazonSocial;
+}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-1">@Model.RazonSocial</h1>
+        <p class="text-muted mb-0">
+            <span class="badge badge-@(Model.Estado.ToLowerInvariant()) me-2">@Model.Estado</span>
+            <strong>@Model.Codigo</strong> · @Model.IdentificacionFiscal ·
+            @string.Join(", ", Model.Tipos)
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-action="Editar" asp-route-id="@Model.Id">
+            <span class="bi bi-pencil"></span> Editar
+        </a>
+        <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
+    </div>
+</div>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok
+        <button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err
+        <button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Ficha</div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5">Nombre comercial</dt><dd class="col-7">@(Model.NombreComercial ?? "—")</dd>
+                    <dt class="col-5">Tipo de persona</dt><dd class="col-7">@Model.TipoPersona</dd>
+                    <dt class="col-5">Teléfono</dt><dd class="col-7">@(Model.Telefono ?? "—")</dd>
+                    <dt class="col-5">Correo</dt><dd class="col-7">@(Model.Email ?? "—")</dd>
+                    <dt class="col-5">Dirección</dt><dd class="col-7">@(Model.Direccion ?? "—")</dd>
+                    <dt class="col-5">Ciudad / País</dt><dd class="col-7">@(Model.Ciudad ?? "—") / @(Model.Pais ?? "—")</dd>
+                    <dt class="col-5">Registrado</dt><dd class="col-7">@Model.FechaRegistro.ToLocalTime().ToString("dd/MM/yyyy")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white fw-semibold">Ciclo de vida</div>
+            <div class="card-body">
+                <form method="post" asp-action="CambiarEstado" class="d-flex gap-2 align-items-end">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="flex-grow-1">
+                        <label class="form-label small mb-1">Cambiar estado a</label>
+                        <select class="form-select form-select-sm" name="estado">
+                            @foreach (var e in Enum.GetValues<EstadoAsociado>())
+                            {
+                                if (e.ToString() != Model.Estado)
+                                {
+                                    <option value="@e">@e</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary" type="submit">Aplicar</button>
+                </form>
+                @if (Model.Estado == "Potencial")
+                {
+                    <form method="post" asp-action="IniciarHomologacion" class="mt-2">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button class="btn btn-sm btn-primary w-100" type="submit">
+                            <span class="bi bi-clipboard-check"></span> Iniciar homologación
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDocs" type="button">Documentos</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabContactos" type="button">Contactos</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabEvaluaciones" type="button">Evaluaciones</button></li>
+        </ul>
+        <div class="tab-content border border-top-0 rounded-bottom p-3 bg-white">
+            <div class="tab-pane fade show active" id="tabDocs">
+                <a class="btn btn-sm btn-outline-primary mb-2"
+                   asp-area="Asociados" asp-controller="Documentos" asp-action="Index" asp-route-asociadoId="@Model.Id">
+                    <span class="bi bi-folder2-open"></span> Administrar documentos
+                </a>
+                <a class="btn btn-sm btn-outline-warning mb-2 ms-2"
+                   asp-area="Asociados" asp-controller="Documentos" asp-action="PorVencer">
+                    <span class="bi bi-calendar-alert"></span> Por vencer
+                </a>
+            </div>
+            <div class="tab-pane fade" id="tabContactos">
+                <a class="btn btn-sm btn-outline-primary"
+                   asp-area="Asociados" asp-controller="Contactos" asp-action="Index" asp-route-asociadoId="@Model.Id">
+                    <span class="bi bi-people"></span> Contactos e interacciones
+                </a>
+            </div>
+            <div class="tab-pane fade" id="tabEvaluaciones">
+                <a class="btn btn-sm btn-outline-primary"
+                   asp-area="Asociados" asp-controller="Evaluaciones" asp-action="Index" asp-route-asociadoId="@Model.Id">
+                    <span class="bi bi-star"></span> Evaluaciones de desempeño
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

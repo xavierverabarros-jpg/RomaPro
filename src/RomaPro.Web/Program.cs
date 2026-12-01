@@ -1,29 +1,157 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using RomaPro.Application.Common.Interfaces;
+using RomaPro.Application.Modules;
+using RomaPro.Application.Modules.Asociados;
+using RomaPro.Application.Modules.Asociados.Interfaces;
+using RomaPro.Application.Modules.Asociados.Services;
+using RomaPro.Application.Modules.Core;
+using RomaPro.Infrastructure.Auth;
+using RomaPro.Infrastructure.Persistence;
+using RomaPro.Infrastructure.Persistence.Repositories;
+using RomaPro.Infrastructure.Seeder;
+using RomaPro.Infrastructure.Storage;
+using RomaPro.Web.Authorization;
+using RomaPro.Web.Services;
+using System.Threading.RateLimiting;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// ─── Persistencia ───────────────────────────────────────────────────────────
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("RomaPro")));
+
+// ─── Identity (PBKDF2 con iteraciones elevadas; cookies endurecidas) ────────
+builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
+    {
+        // Contraseñas: mín. 10, dígito + mayúscula (hasher PBKDF2 de Identity con salt por usuario)
+        options.Password.RequiredLength = 10;
+        options.Password.RequireDigit = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+
+        // Anti-fuerza bruta: lockout progresivo
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.AllowedForNewUsers = true;
+
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+    {
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
+        options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
+        options.SlidingExpiration = true;
+        options.LoginPath = "/Core/Account/Login";
+        options.AccessDeniedPath = "/Core/Account/AccesoDenegado";
+    });
+
+// Revalidación del SecurityStamp: al cambiar contraseña/roles, la cookie se invalida rápido
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
+
+// ─── Autorización RBAC dinámica ─────────────────────────────────────────────
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
+// ─── Rate limiting: login y recuperación (anti credential stuffing) ─────────
+builder.Services.AddRateLimiter(options =>
+    {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.AddPolicy("login", context =>
+            context.Connection.RemoteIpAddress is { } ip
+                ? RateLimitPartition.GetFixedWindowLimiter(ip.ToString(), _ =>
+                    new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) })
+                : RateLimitPartition.GetNoLimiter("sin-ip"));
+    });
+
+// ─── Application / Infrastructure ───────────────────────────────────────────
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<IPermissionChecker, PermissionChecker>();
+builder.Services.AddScoped<IMenuService, MenuService>();
+builder.Services.AddScoped<AuditSaveChangesInterceptor>();
+
+// Repositorios
+builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped(typeof(ICatalogoRepository<>), typeof(CatalogoRepository<>));
+builder.Services.AddScoped<IAsociadoRepository, AsociadoRepository>();
+builder.Services.AddScoped<IDocumentoAsociadoRepository, DocumentoAsociadoRepository>();
+builder.Services.AddScoped<IHomologacionRepository, HomologacionRepository>();
+
+// Servicios de módulo
+builder.Services.AddScoped<IAsociadoService, AsociadoService>();
+builder.Services.AddScoped<IDocumentoService, DocumentoService>();
+builder.Services.AddScoped<IHomologacionService, HomologacionService>();
+builder.Services.AddScoped<IContactoService, ContactoService>();
+builder.Services.AddScoped<IEvaluacionService, EvaluacionService>();
+
+// Storage de archivos fuera de wwwroot
+builder.Services.AddSingleton<IFileStorage>(_ =>
+    new FileStorage(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "documentos")));
+
+// Registro de módulos (extensibilidad: módulo nuevo = clase + esta línea)
+builder.Services.AddScoped<IModuloRegistro, ModuloCore>();
+builder.Services.AddScoped<IModuloRegistro, ModuloAsociados>();
+
+// ─── MVC + antiforgery global ───────────────────────────────────────────────
 builder.Services.AddControllersWithViews();
+builder.Services.AddAntiforgery(options =>
+    {
+        options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Strict;
+    });
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// ─── Migración + seed ───────────────────────────────────────────────────────
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = scope.ServiceProvider.GetRequiredService<DbSeeder>();
+    await seeder.EjecutarAsync();
+}
+
+// ─── Pipeline (orden Zero Trust) ────────────────────────────────────────────
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseRouting();
 
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+// Cabeceras de seguridad (Defense in Depth)
+app.Use(async (context, next) =>
+    {
+        context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
+        context.Response.Headers.Append("X-Frame-Options", "DENY");
+        context.Response.Headers.Append("Referrer-Policy", "no-referrer");
+        await next();
+    });
 
 app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
+app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
-
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

@@ -1,0 +1,58 @@
+@model IReadOnlyList<RomaPro.Application.Modules.Asociados.Dtos.DocumentoDto>
+@{
+    ViewData["Title"] = "Documentos por vencer";
+    var dias = (int)ViewBag.Dias;
+}
+<h1 class="h3 mb-1">Documentos por vencer</h1>
+<p class="text-muted">Vencidos o con vencimiento en los próximos @dias días.</p>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <select class="form-select" name="dias">
+            @foreach (var d in new[] { 7, 15, 30, 60, 90 })
+            {
+                if (d == dias)
+                {
+                    <option value="@d" selected="selected">Próximos @d días</option>
+                }
+                else
+                {
+                    <option value="@d">Próximos @d días</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Aplicar</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr><th>Asociado</th><th>Tipo</th><th>Archivo</th><th>Vence</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Model)
+            {
+                <tr>
+                    <td>@d.TipoDocumento</td>
+                    <td>@d.NombreArchivo</td>
+                    <td>@(d.FechaVencimiento?.ToString("dd/MM/yyyy") ?? "—")</td>
+                    <td>
+                        @if (d.EstaVencido)
+                        {
+                            <span class="badge badge-vencido">Vencido</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-porvencer">Por vencer</span>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-muted py-4">Sin alertas de vencimiento. 🎉</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

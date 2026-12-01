@@ -1,0 +1,33 @@
+@model RomaPro.Application.Common.PagedResult<object>
+@{
+    var pagina = Model.Pagina;
+    var total = Model.TotalPaginas;
+    string? UrlPara(int p)
+    {
+        var query = Context.Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString());
+        query["pagina"] = p.ToString();
+        return "?" + string.Join("&", query.Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value)}"));
+    }
+}
+@if (total > 1)
+{
+    var desde = Math.Max(1, pagina - 2);
+    var hasta = Math.Min(total, pagina + 2);
+    <nav aria-label="Paginación">
+        <ul class="pagination pagination-sm">
+            <li class="page-item @(pagina == 1 ? "disabled" : "")">
+                <a class="page-link" href="@UrlPara(pagina - 1)">&laquo;</a>
+            </li>
+            @for (var p = desde; p <= hasta; p++)
+            {
+                <li class="page-item @(p == pagina ? "active" : "")">
+                    <a class="page-link" href="@UrlPara(p)">@p</a>
+                </li>
+            }
+            <li class="page-item @(pagina == total ? "disabled" : "")">
+                <a class="page-link" href="@UrlPara(pagina + 1)">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-muted small">@Model.TotalRegistros registro(s)</p>
+}

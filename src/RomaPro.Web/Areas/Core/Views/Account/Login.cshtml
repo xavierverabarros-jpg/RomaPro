@@ -1,0 +1,29 @@
+@model string?
+@{
+    ViewData["Title"] = "Iniciar sesión";
+    Layout = "_LayoutAuth";
+}
+<div class="auth-card">
+    <div class="auth-brand mb-4 text-center">
+        <span class="bi bi-shield-lock display-5 text-primary"></span>
+        <h1 class="h4 mt-2 mb-0">RomaPro</h1>
+        <p class="text-muted small mb-0">Plataforma administrativa</p>
+    </div>
+    <form method="post" asp-area="Core" asp-controller="Account" asp-action="Login"
+          asp-route-returnUrl="@ViewData["ReturnUrl"]">
+        <div class="mb-3">
+            <label class="form-label" for="email">Correo electrónico</label>
+            <input class="form-control" type="email" id="email" name="email" required autofocus
+                   autocomplete="username" maxlength="150" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="password">Contraseña</label>
+            <input class="form-control" type="password" id="password" name="password" required
+                   autocomplete="current-password" maxlength="128" />
+        </div>
+        <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+        <button type="submit" class="btn btn-primary w-100">
+            <span class="bi bi-box-arrow-in-right"></span> Iniciar sesión
+        </button>
+    </form>
+</div>

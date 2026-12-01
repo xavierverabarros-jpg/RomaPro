@@ -1,0 +1,71 @@
+@using RomaPro.Domain.Entities.Asociados
+@model RomaPro.Application.Modules.Asociados.Dtos.AsociadoInput
+@{
+    ViewData["Title"] = "Nuevo asociado";
+    var tipos = (List<RomaPro.Domain.Entities.Asociados.TipoAsociado>)ViewBag.Tipos;
+}
+<h1 class="h3 mb-3">Nuevo asociado</h1>
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form method="post" asp-action="Crear">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Razón social *</label>
+                            <input class="form-control" asp-for="RazonSocial" maxlength="200" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre comercial</label>
+                            <input class="form-control" asp-for="NombreComercial" maxlength="200" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Identificación fiscal *</label>
+                            <input class="form-control" asp-for="IdentificacionFiscal" maxlength="30" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de persona *</label>
+                            <select class="form-select" asp-for="TipoPersona" asp-items="Html.GetEnumSelectList<TipoPersona>()"></select>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Tipos de asociado *</label>
+                            <div class="d-flex flex-wrap gap-3">
+                                @foreach (var t in tipos.Where(t => !t.Anulado))
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="TiposAsociadoIds"
+                                               value="@t.Id" id="tipo@(t.Id)" />
+                                        <label class="form-check-label" for="tipo@(t.Id)">
+                                            @t.Nombre
+                                            @if (t.RequiereHomologacion)
+                                            {
+                                                <span class="badge bg-secondary ms-1" title="Requiere homologación">homologación</span>
+                                            }
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-4"><label class="form-label">Teléfono</label>
+                            <input class="form-control" asp-for="Telefono" maxlength="30" /></div>
+                        <div class="col-md-4"><label class="form-label">Correo</label>
+                            <input class="form-control" type="email" asp-for="Email" maxlength="150" /></div>
+                        <div class="col-md-4"><label class="form-label">Ciudad</label>
+                            <input class="form-control" asp-for="Ciudad" maxlength="80" /></div>
+                        <div class="col-md-8"><label class="form-label">Dirección</label>
+                            <input class="form-control" asp-for="Direccion" maxlength="250" /></div>
+                        <div class="col-md-4"><label class="form-label">País</label>
+                            <input class="form-control" asp-for="Pais" maxlength="80" /></div>
+                        <div class="col-md-12"><label class="form-label">Notas</label>
+                            <textarea class="form-control" asp-for="Notas" rows="2" maxlength="1000"></textarea></div>
+                    </div>
+                    <div asp-validation-summary="All" class="text-danger small mt-3"></div>
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-primary" type="submit">Guardar</button>
+                        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

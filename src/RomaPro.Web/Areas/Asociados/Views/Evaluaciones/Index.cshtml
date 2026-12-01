@@ -1,0 +1,68 @@
+@model IReadOnlyList<RomaPro.Application.Modules.Asociados.Dtos.EvaluacionDto>
+@{
+    var asociado = (RomaPro.Application.Modules.Asociados.Dtos.AsociadoDto)ViewBag.Asociado;
+    ViewData["Title"] = "Evaluaciones — " + asociado.RazonSocial;
+    var promedioGeneral = Model.Count > 0 ? Math.Round(Model.Average(e => e.Promedio), 1) : 0;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-0">Evaluaciones de desempeño</h1>
+        <p class="text-muted mb-0">@asociado.Codigo · @asociado.RazonSocial · promedio general: <strong>@promedioGeneral</strong></p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-area="Asociados" asp-controller="Asociados"
+       asp-action="Detalle" asp-route-id="@asociado.Id"><span class="bi bi-arrow-left"></span> Volver</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Nueva evaluación</div>
+            <div class="card-body">
+                <form method="post" asp-action="Crear" class="row g-2">
+                    <input type="hidden" name="asociadoId" value="@asociado.Id" />
+                    <div class="col-6"><label class="form-label small">Año *</label>
+                        <input class="form-control" type="number" name="Anio" min="2000" max="2100" value="2026" required /></div>
+                    <div class="col-6"><label class="form-label small">Mes *</label>
+                        <input class="form-control" type="number" name="Mes" min="1" max="12" value="12" required /></div>
+                    <div class="col-4"><label class="form-label small">Cumplimiento *</label>
+                        <input class="form-control" type="number" name="Cumplimiento" min="0" max="100" required /></div>
+                    <div class="col-4"><label class="form-label small">Calidad *</label>
+                        <input class="form-control" type="number" name="Calidad" min="0" max="100" required /></div>
+                    <div class="col-4"><label class="form-label small">Plazos *</label>
+                        <input class="form-control" type="number" name="Plazos" min="0" max="100" required /></div>
+                    <div class="col-12"><label class="form-label small">Comentarios</label>
+                        <textarea class="form-control" name="Comentarios" rows="2" maxlength="1000"></textarea></div>
+                    <div class="col-12">
+                        <button class="btn btn-sm btn-primary" type="submit">Registrar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr><th>Período</th><th>Cumpl.</th><th>Calidad</th><th>Plazos</th><th>Promedio</th><th>Evaluó</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model)
+                    {
+                        <tr>
+                            <td>@e.Mes.ToString("00")/@e.Anio</td>
+                            <td>@e.Cumplimiento</td>
+                            <td>@e.Calidad</td>
+                            <td>@e.Plazos</td>
+                            <td><strong>@e.Promedio</strong></td>
+                            <td class="small">@e.EvaluadoPor</td>
+                        </tr>
+                    }
+                    @if (Model.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">Sin evaluaciones.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

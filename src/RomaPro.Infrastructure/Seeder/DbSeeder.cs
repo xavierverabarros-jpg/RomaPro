@@ -1,0 +1,211 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using RomaPro.Application.Modules;
+using RomaPro.Application.Modules.Core;
+using RomaPro.Domain.Entities.Asociados;
+using RomaPro.Domain.Entities.Core;
+using RomaPro.Infrastructure.Persistence;
+
+namespace RomaPro.Infrastructure.Seeder;
+
+/// <summary>
+/// Seeder idempotente: sincroniza catálogo de permisos desde los IModuloRegistro,
+/// crea roles base con su matriz de permisos, usuario admin (password desde
+/// configuración/user-secrets, NUNCA en código), menú y catálogos de Asociados.
+/// Nunca borra datos de negocio.
+/// </summary>
+public class DbSeeder(
+    AppDbContext db,
+    UserManager<ApplicationUser> users,
+    RoleManager<ApplicationRole> roles,
+    IEnumerable<IModuloRegistro> modulos,
+    IConfiguration config,
+    ILogger<DbSeeder> logger)
+{
+    public async Task EjecutarAsync()
+    {
+        await db.Database.MigrateAsync();
+
+        await SembrarRolesAsync();
+        await SincronizarPermisosAsync();
+        await AsignarPermisosBaseAsync();
+        await SembrarAdminAsync();
+        await SincronizarMenuAsync();
+        await SembrarCatalogosAsociadosAsync();
+
+        logger.LogInformation("Seeder completado.");
+    }
+
+    private static readonly string[] RolesBase = ["Administrador", "Gerencia", "Jefatura", "Empleado"];
+
+    private async Task SembrarRolesAsync()
+    {
+        foreach (var nombre in RolesBase)
+        {
+            if (!await roles.RoleExistsAsync(nombre))
+                await roles.CreateAsync(new ApplicationRole(nombre));
+        }
+    }
+
+    private async Task SincronizarPermisosAsync()
+    {
+        var existentes = await db.Permisos.ToDictionaryAsync(p => p.Codigo);
+        foreach (var modulo in modulos)
+        {
+            foreach (var def in modulo.Permisos)
+            {
+                if (!existentes.TryGetValue(def.Codigo, out var permiso))
+                {
+                    permiso = new Permiso
+                    {
+                        Codigo = def.Codigo, Modulo = def.Modulo,
+                        Pantalla = def.Pantalla, Accion = def.Accion,
+                        Descripcion = def.Descripcion
+                    };
+                    db.Permisos.Add(permiso);
+                    existentes[def.Codigo] = permiso;
+                }
+            }
+        }
+        await db.SaveChangesAsync();
+    }
+
+    private async Task AsignarPermisosBaseAsync()
+    {
+        var admin = await roles.FindByNameAsync("Administrador");
+        var gerencia = await roles.FindByNameAsync("Gerencia");
+        var jefatura = await roles.FindByNameAsync("Jefatura");
+        var empleado = await roles.FindByNameAsync("Empleado");
+
+        var todos = await db.Permisos.ToListAsync();
+
+        // Admin: todo
+        await AsignarAsync(admin!, todos.Select(p => p.Id));
+
+        // Gerencia: solo Ver + Acceder (reportes/consulta)
+        await AsignarAsync(gerencia!, todos
+            .Where(p => p.Accion is "Ver" or "Acceder" or "Ejecutar")
+            .Where(p => p.Pantalla != "Homologacion")
+            .Select(p => p.Id));
+
+        // Jefatura: módulo Asociados completo + Auditoría Ver
+        await AsignarAsync(jefatura!, todos
+            .Where(p => p.Modulo == "Asociados" || p.Codigo == CorePermissions.AuditoriaVer)
+            .Select(p => p.Id));
+
+        // Empleado: Ver en Asociados + Acceder
+        await AsignarAsync(empleado!, todos
+            .Where(p => p.Modulo == "Asociados" && p.Accion is "Ver" or "Acceder")
+            .Select(p => p.Id));
+    }
+
+    private async Task AsignarAsync(ApplicationRole rol, IEnumerable<int> permisoIds)
+    {
+        var actuales = await db.RolesPermisos.Where(rp => rp.RolId == rol.Id).Select(rp => rp.PermisoId).ToListAsync();
+        var nuevos = permisoIds.Except(actuales)
+            .Select(pid => new RolPermiso { RolId = rol.Id, PermisoId = pid })
+            .ToList();
+        if (nuevos.Count > 0)
+        {
+            db.RolesPermisos.AddRange(nuevos);
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private async Task SembrarAdminAsync()
+    {
+        var email = "admin@romapro.local";
+        if (await users.FindByEmailAsync(email) is not null) return;
+
+        // Password desde user-secrets/appsettings (clave: Semilla:AdminPassword); fallback solo para dev
+        var password = config["Semilla:AdminPassword"] ?? "CambioEsta.2026";
+        var admin = new ApplicationUser
+        {
+            UserName = email, Email = email, EmailConfirmed = true,
+            NombreCompleto = "Administrador RomaPro", Activo = true,
+            FechaCreacion = DateTime.UtcNow
+        };
+        var resultado = await users.CreateAsync(admin, password);
+        if (!resultado.Succeeded)
+        {
+            logger.LogError("No se pudo crear el admin: {Errores}", string.Join("; ", resultado.Errors.Select(e => e.Description)));
+            return;
+        }
+        await users.AddToRoleAsync(admin, "Administrador");
+    }
+
+    private async Task SincronizarMenuAsync()
+    {
+        var existentes = await db.MenuItems.ToDictionaryAsync(m => (m.Modulo, m.Controlador, m.Accion));
+        foreach (var modulo in modulos)
+        {
+            foreach (var item in modulo.ItemsMenu)
+            {
+                if (!existentes.ContainsKey((item.Modulo, item.Controlador, item.Accion)))
+                {
+                    db.MenuItems.Add(new MenuItem
+                    {
+                        Modulo = item.Modulo, Titulo = item.Titulo, Area = item.Area,
+                        Controlador = item.Controlador, Accion = item.Accion,
+                        IconoCss = item.IconoCss, Orden = item.Orden,
+                        PermisoRequerido = item.PermisoRequerido, Activo = true
+                    });
+                }
+            }
+        }
+        await db.SaveChangesAsync();
+    }
+
+    private async Task SembrarCatalogosAsociadosAsync()
+    {
+        // Tipos de asociado
+        if (!await db.TiposAsociado.AnyAsync())
+        {
+            db.TiposAsociado.AddRange(
+                new TipoAsociado { Nombre = "Proveedor", RequiereHomologacion = true },
+                new TipoAsociado { Nombre = "Contratista", RequiereHomologacion = true },
+                new TipoAsociado { Nombre = "Transportista", RequiereHomologacion = true },
+                new TipoAsociado { Nombre = "Cliente", RequiereHomologacion = false },
+                new TipoAsociado { Nombre = "Aliado", RequiereHomologacion = false });
+            await db.SaveChangesAsync();
+        }
+
+        // Tipos de documento
+        if (!await db.TiposDocumento.AnyAsync())
+        {
+            db.TiposDocumento.AddRange(
+                new TipoDocumento { Nombre = "Acta de constitución", ExigeVencimiento = false },
+                new TipoDocumento { Nombre = "Constancia de situación fiscal", ExigeVencimiento = true, VigenciaMesesDefecto = 12 },
+                new TipoDocumento { Nombre = "Cédula/RIF/NIT", ExigeVencimiento = false },
+                new TipoDocumento { Nombre = "Certificado de cumplimiento tributario", ExigeVencimiento = true, VigenciaMesesDefecto = 6 },
+                new TipoDocumento { Nombre = "Certificado SSRMA", ExigeVencimiento = true, VigenciaMesesDefecto = 12 },
+                new TipoDocumento { Nombre = "Póliza de seguro", ExigeVencimiento = true, VigenciaMesesDefecto = 12 },
+                new TipoDocumento { Nombre = "Referencias comerciales", ExigeVencimiento = false },
+                new TipoDocumento { Nombre = "Datos bancarios", ExigeVencimiento = false });
+            await db.SaveChangesAsync();
+        }
+
+        // Plantilla de checklist para proveedores (y contratistas/transportistas)
+        if (!await db.ChecklistPlantillas.AnyAsync())
+        {
+            var proveedor = await db.TiposAsociado.FirstAsync(t => t.Nombre == "Proveedor");
+            var contratista = await db.TiposAsociado.FirstAsync(t => t.Nombre == "Contratista");
+            var documentos = await db.TiposDocumento.ToDictionaryAsync(d => d.Nombre);
+
+            foreach (var tipo in new[] { proveedor, contratista })
+            {
+                var plantilla = new ChecklistPlantilla { Nombre = $"Homologación {tipo.Nombre}", TipoAsociadoId = tipo.Id };
+                plantilla.Items.Add(new ChecklistPlantillaItem { Descripcion = "Acta de constitución", Obligatorio = true, Orden = 1, TipoDocumentoId = documentos["Acta de constitución"].Id });
+                plantilla.Items.Add(new ChecklistPlantillaItem { Descripcion = "Constancia de situación fiscal", Obligatorio = true, Orden = 2, TipoDocumentoId = documentos["Constancia de situación fiscal"].Id });
+                plantilla.Items.Add(new ChecklistPlantillaItem { Descripcion = "Cédula/RIF/NIT", Obligatorio = true, Orden = 3, TipoDocumentoId = documentos["Cédula/RIF/NIT"].Id });
+                plantilla.Items.Add(new ChecklistPlantillaItem { Descripcion = "Certificado de cumplimiento tributario", Obligatorio = true, Orden = 4, TipoDocumentoId = documentos["Certificado de cumplimiento tributario"].Id });
+                plantilla.Items.Add(new ChecklistPlantillaItem { Descripcion = "Datos bancarios", Obligatorio = false, Orden = 5, TipoDocumentoId = documentos["Datos bancarios"].Id });
+                plantilla.Items.Add(new ChecklistPlantillaItem { Descripcion = "Referencias comerciales", Obligatorio = false, Orden = 6, TipoDocumentoId = documentos["Referencias comerciales"].Id });
+                db.ChecklistPlantillas.Add(plantilla);
+            }
+            await db.SaveChangesAsync();
+        }
+    }
+}

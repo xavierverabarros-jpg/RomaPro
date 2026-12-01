@@ -15,7 +15,7 @@ public class PermisoConfiguration : IEntityTypeConfiguration<Permiso>
         b.Property(p => p.Accion).HasMaxLength(50).IsRequired();
         b.Property(p => p.Descripcion).HasMaxLength(200);
 
-        b.HasMany(p => p.Roles).WithOne().HasForeignKey(r => r.PermisoId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(p => p.Roles).WithOne(rp => rp.Permiso).HasForeignKey(r => r.PermisoId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -23,7 +23,9 @@ public class RolPermisoConfiguration : IEntityTypeConfiguration<RolPermiso>
 {
     public void Configure(EntityTypeBuilder<RolPermiso> b)
     {
+        b.ToTable("RolesPermisos");
         b.HasKey(r => new { r.RolId, r.PermisoId });
+        b.HasOne<Microsoft.AspNetCore.Identity.IdentityRole>().WithMany().HasForeignKey(r => r.RolId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

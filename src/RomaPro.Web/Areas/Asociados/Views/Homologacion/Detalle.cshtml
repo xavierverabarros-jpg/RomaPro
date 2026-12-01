@@ -1,0 +1,64 @@
+@model RomaPro.Application.Modules.Asociados.Dtos.HomologacionDto
+@{
+    ViewData["Title"] = "Homologación";
+}
+<h1 class="h3 mb-1">Homologación</h1>
+<p class="text-muted">
+    Checklist: <strong>@Model.Plantilla</strong> · Estado:
+    <span class="badge @(Model.Estado == "Aprobada" ? "badge-activo" : Model.Estado == "Rechazada" ? "badge-retirado" : "badge-enhomologacion")">@Model.Estado</span>
+    · Iniciada @Model.FechaInicio.ToLocalTime().ToString("dd/MM/yyyy")
+    @if (Model.FechaCierre.HasValue)
+    {
+        <span>· Cerrada @Model.FechaCierre.Value.ToLocalTime().ToString("dd/MM/yyyy")</span>
+    }
+</p>
+
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-white fw-semibold">Checklist documental</div>
+    <div class="card-body">
+        <table class="table align-middle">
+            <thead><tr><th>Ítem</th><th>Obligatorio</th><th>Cumplido</th><th>Observaciones</th></tr></thead>
+            <tbody>
+                @foreach (var i in Model.Items)
+                {
+                    <tr>
+                        <td>@i.Descripcion</td>
+                        <td>@(i.Obligatorio ? "Sí" : "No")</td>
+                        <td>
+                            <span class="badge @(i.Cumplido ? "badge-activo" : "badge-potencial")">
+                                @(i.Cumplido ? "Cumplido" : "Pendiente")
+                            </span>
+                        </td>
+                        <td class="small">@(i.Observaciones ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.Estado == "EnProceso")
+{
+    <div class="d-flex gap-2">
+        <form method="post" asp-action="Aprobar">
+            <input type="hidden" name="homologacionId" value="@Model.Id" />
+            <button class="btn btn-success" type="submit">
+                <span class="bi bi-check2-circle"></span> Aprobar y activar
+            </button>
+        </form>
+        <form method="post" asp-action="Rechazar" class="d-flex gap-1">
+            <input type="hidden" name="homologacionId" value="@Model.Id" />
+            <input class="form-control" name="observaciones" placeholder="Motivo del rechazo" maxlength="1000" />
+            <button class="btn btn-danger" type="submit">Rechazar</button>
+        </form>
+        <form method="post" asp-action="Desechar">
+            <input type="hidden" name="homologacionId" value="@Model.Id" />
+            <button class="btn btn-outline-secondary" type="submit">Desechar (volver a Potencial)</button>
+        </form>
+    </div>
+}

@@ -1,0 +1,51 @@
+@using RomaPro.Application.Common.Interfaces
+@using RomaPro.Application.Common
+@inject IMenuService Menu
+@{
+    var items = await Menu.ObtenerMenuAsync();
+}
+@* Sidebar de escritorio *@
+<nav class="sidebar d-none d-lg-block" aria-label="Menú principal">
+    <div class="sidebar-brand px-3 py-3">
+        <span class="bi bi-shield-shaded text-primary fs-4"></span>
+        <span class="fw-bold ms-2">RomaPro</span>
+    </div>
+    <ul class="nav flex-column px-2 gap-1">
+        @foreach (var item in items)
+        {
+            <li class="nav-item">
+                <a class="nav-link text-truncate" href="@Url.Action(item.Accion, item.Controlador, new { area = item.Area })">
+                    @if (!string.IsNullOrEmpty(item.IconoCss))
+                    {
+                        <i class="bi @item.IconoCss me-2"></i>
+                    }
+                    @item.Titulo
+                </a>
+            </li>
+        }
+    </ul>
+</nav>
+
+@* Offcanvas para móvil *@
+<div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="menuLateral" aria-label="Menú">
+    <div class="offcanvas-header border-bottom">
+        <span class="fw-bold"><span class="bi bi-shield-shaded text-primary"></span> RomaPro</span>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+    </div>
+    <div class="offcanvas-body">
+        <ul class="nav flex-column gap-1">
+            @foreach (var item in items)
+            {
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action(item.Accion, item.Controlador, new { area = item.Area })">
+                        @if (!string.IsNullOrEmpty(item.IconoCss))
+                        {
+                            <i class="bi @item.IconoCss me-2"></i>
+                        }
+                        @item.Titulo
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+</div>

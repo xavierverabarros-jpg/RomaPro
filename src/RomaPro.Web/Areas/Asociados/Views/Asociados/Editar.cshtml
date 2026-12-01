@@ -1,0 +1,65 @@
+@using RomaPro.Domain.Entities.Asociados
+@model RomaPro.Application.Modules.Asociados.Dtos.AsociadoDto
+@{
+    ViewData["Title"] = "Editar " + Model.Codigo;
+    var tipos = (List<RomaPro.Domain.Entities.Asociados.TipoAsociado>)ViewBag.Tipos!;
+}
+<h1 class="h3 mb-3">Editar @Model.Codigo</h1>
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form method="post" asp-action="Editar">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Razón social *</label>
+                            <input class="form-control" name="RazonSocial" value="@Model.RazonSocial" maxlength="200" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre comercial</label>
+                            <input class="form-control" name="NombreComercial" value="@Model.NombreComercial" maxlength="200" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Identificación fiscal *</label>
+                            <input class="form-control" name="IdentificacionFiscal" value="@Model.IdentificacionFiscal" maxlength="30" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de persona *</label>
+                            <select class="form-select" name="TipoPersona" asp-items="Html.GetEnumSelectList<TipoPersona>()" value="@Model.TipoPersona"></select>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Tipos de asociado *</label>
+                            <div class="d-flex flex-wrap gap-3">
+                                @foreach (var t in tipos.Where(t => !t.Anulado))
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="TiposAsociadoIds"
+                                               value="@t.Id" id="tipo@(t.Id)"
+                                               @(Model.Tipos.Contains(t.Nombre) ? "checked" : "") />
+                                        <label class="form-check-label" for="tipo@(t.Id)">@t.Nombre</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-4"><label class="form-label">Teléfono</label>
+                            <input class="form-control" name="Telefono" value="@Model.Telefono" maxlength="30" /></div>
+                        <div class="col-md-4"><label class="form-label">Correo</label>
+                            <input class="form-control" type="email" name="Email" value="@Model.Email" maxlength="150" /></div>
+                        <div class="col-md-4"><label class="form-label">Ciudad</label>
+                            <input class="form-control" name="Ciudad" value="@Model.Ciudad" maxlength="80" /></div>
+                        <div class="col-md-8"><label class="form-label">Dirección</label>
+                            <input class="form-control" name="Direccion" value="@Model.Direccion" maxlength="250" /></div>
+                        <div class="col-md-4"><label class="form-label">País</label>
+                            <input class="form-control" name="Pais" value="@Model.Pais" maxlength="80" /></div>
+                    </div>
+                    <div asp-validation-summary="All" class="text-danger small mt-3"></div>
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-primary" type="submit">Guardar</button>
+                        <a class="btn btn-outline-secondary" asp-action="Detalle" asp-route-id="@Model.Id">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

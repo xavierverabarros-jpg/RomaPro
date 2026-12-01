@@ -11,10 +11,17 @@
         <span class="fw-bold ms-2">RomaPro</span>
     </div>
     <ul class="nav flex-column px-2 gap-1">
+        @{
+            var controladorActual = ViewContext.RouteData.Values["controller"]?.ToString();
+            var areaActual = ViewContext.RouteData.Values["area"]?.ToString();
+        }
         @foreach (var item in items)
         {
+            var esActivo = string.Equals(controladorActual, item.Controlador, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(areaActual ?? "", item.Area ?? "", StringComparison.OrdinalIgnoreCase);
             <li class="nav-item">
-                <a class="nav-link text-truncate" href="@Url.Action(item.Accion, item.Controlador, new { area = item.Area })">
+                <a class="nav-link text-truncate @(esActivo ? "active" : "")" href="@Url.Action(item.Accion, item.Controlador, new { area = item.Area })"
+                   aria-current="@(esActivo ? "page" : null)">
                     @if (!string.IsNullOrEmpty(item.IconoCss))
                     {
                         <i class="bi @item.IconoCss me-2"></i>
@@ -36,8 +43,10 @@
         <ul class="nav flex-column gap-1">
             @foreach (var item in items)
             {
+                var esActivo = string.Equals(controladorActual, item.Controlador, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(areaActual ?? "", item.Area ?? "", StringComparison.OrdinalIgnoreCase);
                 <li class="nav-item">
-                    <a class="nav-link" href="@Url.Action(item.Accion, item.Controlador, new { area = item.Area })">
+                    <a class="nav-link @(esActivo ? "active" : "")" href="@Url.Action(item.Accion, item.Controlador, new { area = item.Area })">
                         @if (!string.IsNullOrEmpty(item.IconoCss))
                         {
                             <i class="bi @item.IconoCss me-2"></i>

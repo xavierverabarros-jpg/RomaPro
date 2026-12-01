@@ -9,6 +9,9 @@ using RomaPro.Application.Modules.Asociados.Interfaces;
 using RomaPro.Application.Modules.TalentoHumano;
 using RomaPro.Application.Modules.TalentoHumano.Interfaces;
 using RomaPro.Application.Modules.TalentoHumano.Services;
+using RomaPro.Application.Modules.Compras;
+using RomaPro.Application.Modules.Compras.Interfaces;
+using RomaPro.Application.Modules.Compras.Services;
 using RomaPro.Application.Modules.Asociados.Services;
 using RomaPro.Application.Modules.Core;
 using RomaPro.Infrastructure.Auth;
@@ -99,6 +102,8 @@ builder.Services.AddScoped<IHomologacionRepository, HomologacionRepository>();
 builder.Services.AddScoped<IEmpleadoRepository, EmpleadoRepository>();
 builder.Services.AddScoped<IDocumentoEmpleadoRepository, DocumentoEmpleadoRepository>();
 builder.Services.AddScoped<ISolicitudAusenciaRepository, SolicitudAusenciaRepository>();
+builder.Services.AddScoped<IRequisicionRepository, RequisicionRepository>();
+builder.Services.AddScoped<IOrdenDeCompraRepository, OrdenDeCompraRepository>();
 builder.Services.AddScoped<IChecklistPlantillaRepository, ChecklistPlantillaRepository>();
 
 // Servicios de módulo
@@ -112,6 +117,9 @@ builder.Services.AddScoped<IContratoService, ContratoService>();
 builder.Services.AddScoped<IDocumentoEmpleadoService, DocumentoEmpleadoService>();
 builder.Services.AddScoped<ISolicitudAusenciaService, SolicitudAusenciaService>();
 builder.Services.AddScoped<IAlertaTalentoService, AlertaTalentoService>();
+builder.Services.AddScoped<IRequisicionService, RequisicionService>();
+builder.Services.AddScoped<IOrdenCompraService, OrdenCompraService>();
+builder.Services.AddScoped<IComprasSelectorService, ComprasSelectorService>();
 builder.Services.AddScoped<RomaPro.Infrastructure.Export.IExportService, RomaPro.Infrastructure.Export.ExportService>();
 
 // Storage de archivos fuera de wwwroot
@@ -123,6 +131,7 @@ builder.Services.AddSingleton<IFileStorage>(_ =>
 builder.Services.AddScoped<IModuloRegistro, ModuloCore>();
 builder.Services.AddScoped<IModuloRegistro, ModuloAsociados>();
 builder.Services.AddScoped<IModuloRegistro, ModuloTalentoHumano>();
+builder.Services.AddScoped<IModuloRegistro, ModuloCompras>();
 
 // ─── MVC + antiforgery global ───────────────────────────────────────────────
 builder.Services.AddControllersWithViews();

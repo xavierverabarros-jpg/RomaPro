@@ -1,0 +1,60 @@
+@using RomaPro.Domain.Entities.Compras
+@model System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Compras.Dtos.OrdenCompraDto>?
+@{
+    ViewData["Title"] = "Reportes de Compras";
+    var resumen = (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Compras.Dtos.OrdenPorEstadoDto>)ViewBag.Resumen!;
+    var ordenes = Model ?? System.Array.Empty<RomaPro.Application.Modules.Compras.Dtos.OrdenCompraDto>();
+    var estadoFiltro = (EstadoOrdenCompra?)ViewBag.EstadoFiltro;
+}
+<h1 class="h3 mb-3">Reportes de Compras</h1>
+
+<div class="row g-3 mb-4">
+    @foreach (var r in resumen)
+    {
+        <div class="col-md-2">
+            <div class="card shadow-sm text-center">
+                <div class="card-body py-3">
+                    <h3 class="mb-0">@r.Cantidad</h3>
+                    <p class="text-muted small mb-0">@r.Estado</p>
+                    <p class="text-muted small mb-0">@r.MontoAcumulado.ToString("N2")</p>
+                </div>
+            </div>
+        </div>
+    }
+    @if (resumen.Count == 0)
+    {
+        <div class="col-12"><div class="alert alert-info">Aún no hay órdenes de compra.</div></div>
+    }
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <select class="form-select" name="estado" asp-items="ViewBag.Estados">
+            <option value="">Todos los estados</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Código</th><th>Requisición</th><th>Proveedor</th><th>Fecha</th><th>Monto</th><th>Estado</th></tr></thead>
+        <tbody>
+            @foreach (var o in ordenes)
+            {
+                <tr>
+                    <td>@o.Codigo</td>
+                    <td>@o.RequisicionCodigo</td>
+                    <td>@o.ProveedorNombre</td>
+                    <td>@o.FechaOrden.ToString("dd/MM/yyyy")</td>
+                    <td>@o.MontoTotal.ToString("N2")</td>
+                    <td>@o.Estado</td>
+                </tr>
+            }
+            @if (ordenes.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">Sin órdenes para el filtro.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

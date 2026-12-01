@@ -1,0 +1,61 @@
+@model RomaPro.Application.Modules.Compras.Dtos.OrdenCompraInput
+@{
+    ViewData["Title"] = "Emitir orden de compra";
+    var requisiciones = (IReadOnlyList<(Guid Id, string Codigo, decimal MontoTotal)>)ViewBag.RequisicionesAprobadas!;
+    var proveedores = (IReadOnlyList<(Guid Id, string RazonSocial)>)ViewBag.Proveedores!;
+    var (nivel1, nivel2) = ((decimal, decimal))ViewBag.Config!;
+}
+<h1 class="h3 mb-3">Emitir orden de compra</h1>
+
+@if (requisiciones.Count == 0)
+{
+    <div class="alert alert-info">No hay requisiciones Aprobadas pendientes de orden.</div>
+}
+else
+{
+    <div class="row"><div class="col-lg-7">
+    <div class="card shadow-sm"><div class="card-body">
+    <form method="post" asp-action="Emitir">
+        <div class="row g-3">
+            <div class="col-md-12">
+                <label class="form-label">Requisición aprobada *</label>
+                <select class="form-select" asp-for="RequisicionId" required>
+                    <option value="">— Seleccione —</option>
+                    @foreach (var r in requisiciones)
+                    {
+                        <option value="@r.Id">@r.Codigo · @r.MontoTotal.ToString("N2")</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Proveedor *</label>
+                <select class="form-select" asp-for="AsociadoId" required>
+                    <option value="">— Seleccione un proveedor activo —</option>
+                    @foreach (var p in proveedores)
+                    {
+                        <option value="@p.Id">@p.RazonSocial</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Fecha de la orden *</label>
+                <input class="form-control" type="date" asp-for="FechaOrden" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Observaciones</label>
+                <textarea class="form-control" asp-for="Observaciones" rows="2" maxlength="500"></textarea>
+            </div>
+        </div>
+        <div asp-validation-summary="All" class="text-danger small mt-3"></div>
+        <div class="mt-3 d-flex gap-2">
+            <button class="btn btn-primary" type="submit"><span class="bi bi-receipt"></span> Emitir orden</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+        </div>
+    </form>
+    </div></div>
+    </div></div>
+    <p class="text-muted small mt-2">
+        <span class="bi bi-info-circle"></span>
+        Niveles de aprobación configurados: nivel 1 hasta @nivel1.ToString("N2"), nivel 2 hasta @nivel2.ToString("N2"), nivel 3 (Administrador) montos superiores.
+    </p>
+}

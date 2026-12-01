@@ -1,0 +1,115 @@
+@model RomaPro.Application.Modules.Compras.Dtos.OrdenCompraDto
+@{
+    ViewData["Title"] = Model.Codigo + " — Orden de compra";
+}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-1">@Model.Codigo</h1>
+        <p class="text-muted mb-0">
+            <span class="badge badge-@(Model.Estado.ToLowerInvariant() switch {
+                "recibida" => "activo",
+                "enviada" or "recibidaparcial" => "porvencer",
+                "anulada" => "retirado",
+                _ => "potencial" })">@Model.Estado</span>
+            · @Model.ProveedorNombre · Monto: <strong>@Model.MontoTotal.ToString("N2")</strong>
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
+</div>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (!string.IsNullOrEmpty(Model.MotivoAnulacion))
+{
+    <div class="alert alert-danger"><strong>Anulada:</strong> @Model.MotivoAnulacion</div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Datos</div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5">Requisición origen</dt><dd class="col-7">@Model.RequisicionCodigo</dd>
+                    <dt class="col-5">Proveedor</dt><dd class="col-7">@Model.ProveedorNombre</dd>
+                    <dt class="col-5">Fecha de orden</dt><dd class="col-7">@Model.FechaOrden.ToString("dd/MM/yyyy")</dd>
+                    <dt class="col-5">Monto total</dt><dd class="col-7">@Model.MontoTotal.ToString("N2")</dd>
+                    <dt class="col-5">Observaciones</dt><dd class="col-7">@(Model.Observaciones ?? "—")</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white fw-semibold">Trazabilidad</div>
+            <div class="card-body small">
+                <dl class="row mb-0">
+                    <dt class="col-5">Enviada</dt>
+                    <dd class="col-7">@(Model.EnviadaPor != null ? $"{Model.EnviadaPor} — {Model.EnviadaFecha?.ToLocalTime():dd/MM/yyyy HH:mm}" : "—")</dd>
+                    <dt class="col-5">Recibida</dt>
+                    <dd class="col-7">@(Model.RecibidaPor != null ? $"{Model.RecibidaPor} — {Model.RecibidaFecha?.ToLocalTime():dd/MM/yyyy HH:mm}" : "—")</dd>
+                    <dt class="col-5">Anulada</dt>
+                    <dd class="col-7">@(Model.AnuladaPor != null ? $"{Model.AnuladaPor} — {Model.MotivoAnulacion}" : "—")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Acciones</div>
+            <div class="card-body">
+                @if (Model.Estado == "Emitida")
+                {
+                    <form method="post" asp-action="MarcarEnviada" class="mb-2">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button class="btn btn-outline-primary"><span class="bi bi-send"></span> Marcar como enviada al proveedor</button>
+                    </form>
+                    <form method="post" asp-action="Anular" class="d-flex gap-1">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input class="form-control form-control-sm" name="motivo" placeholder="Motivo de anulación" maxlength="500" required />
+                        <button class="btn btn-sm btn-outline-danger">Anular</button>
+                    </form>
+                }
+                else if (Model.Estado == "Enviada")
+                {
+                    <form method="post" asp-action="MarcarRecibida" class="mb-2">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="parcial" value="false" />
+                        <button class="btn btn-success"><span class="bi bi-check2-all"></span> Recibida completa</button>
+                    </form>
+                    <form method="post" asp-action="MarcarRecibida" class="mb-2">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="parcial" value="true" />
+                        <button class="btn btn-outline-warning"><span class="bi bi-box-seam"></span> Recepción parcial</button>
+                    </form>
+                    <form method="post" asp-action="Anular" class="d-flex gap-1">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input class="form-control form-control-sm" name="motivo" placeholder="Motivo de anulación" maxlength="500" required />
+                        <button class="btn btn-sm btn-outline-danger">Anular</button>
+                    </form>
+                }
+                else if (Model.Estado == "RecibidaParcial")
+                {
+                    <form method="post" asp-action="MarcarRecibida" class="mb-2">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="parcial" value="false" />
+                        <button class="btn btn-success"><span class="bi bi-check2-all"></span> Completar recepción</button>
+                    </form>
+                    <form method="post" asp-action="Anular" class="d-flex gap-1">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input class="form-control form-control-sm" name="motivo" placeholder="Motivo de anulación" maxlength="500" required />
+                        <button class="btn btn-sm btn-outline-danger">Anular</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">La orden está en estado terminal (@Model.Estado); no admite más cambios.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

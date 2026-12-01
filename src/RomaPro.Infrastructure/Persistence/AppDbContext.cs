@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using RomaPro.Domain.Entities.Asociados;
 using RomaPro.Domain.Entities.TalentoHumano;
+using RomaPro.Domain.Entities.Compras;
 using RomaPro.Domain.Entities.Core;
 
 namespace RomaPro.Infrastructure.Persistence;
@@ -40,6 +41,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChang
     public DbSet<Contrato> Contratos => Set<Contrato>();
     public DbSet<DocumentoEmpleado> DocumentosEmpleado => Set<DocumentoEmpleado>();
     public DbSet<SolicitudAusencia> SolicitudesAusencia => Set<SolicitudAusencia>();
+
+    // Compras
+    public DbSet<ConfiguracionCompras> ConfiguracionesCompras => Set<ConfiguracionCompras>();
+    public DbSet<Requisicion> Requisiciones => Set<Requisicion>();
+    public DbSet<RequisicionItem> RequisicionesItems => Set<RequisicionItem>();
+    public DbSet<OrdenDeCompra> OrdenesCompra => Set<OrdenDeCompra>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.AddInterceptors(auditoria);

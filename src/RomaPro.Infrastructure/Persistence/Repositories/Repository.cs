@@ -58,6 +58,8 @@ public class Repository<TEntity>(AppDbContext db) : IRepository<TEntity> where T
         Db.Set<TEntity>().Update(entidad);
     }
 
+    public void EliminarFisico(TEntity entidad) => Db.Set<TEntity>().Remove(entidad);
+
     public async Task GuardarCambiosAsync() => await Db.SaveChangesAsync();
 }
 

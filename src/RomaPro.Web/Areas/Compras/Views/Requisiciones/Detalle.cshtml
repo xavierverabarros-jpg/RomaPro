@@ -1,0 +1,102 @@
+@model RomaPro.Application.Modules.Compras.Dtos.RequisicionDto
+@{
+    ViewData["Title"] = Model.Codigo + " — Requisición";
+}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-1">@Model.Codigo</h1>
+        <p class="text-muted mb-0">
+            <span class="badge badge-@(Model.Estado.ToLowerInvariant() switch {
+                "aprobada" or "aprobadapornivel1" or "aprobadapornivel2" => "activo",
+                "pendiente" or "aprobadapornivel3" => "porvencer",
+                "rechazada" => "retirado",
+                _ => "potencial" })">@Model.Estado</span>
+            · @Model.Area · @Model.SolicitantePor · Monto: <strong>@Model.MontoTotal.ToString("N2")</strong>
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.MotivoRechazo))
+{
+    <div class="alert alert-danger">
+        <strong>Rechazada en nivel @(Model.RechazadaEnNivel):</strong> @Model.MotivoRechazo
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Datos</div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5">Área solicitante</dt><dd class="col-7">@Model.Area</dd>
+                    <dt class="col-5">Solicitante</dt><dd class="col-7">@Model.SolicitantePor</dd>
+                    <dt class="col-5">Fecha requerida</dt><dd class="col-7">@Model.FechaRequerida.ToString("dd/MM/yyyy")</dd>
+                    <dt class="col-5">Proveedor sugerido</dt><dd class="col-7">@(Model.ProveedorNombre ?? "—")</dd>
+                    <dt class="col-5">Nivel actual</dt><dd class="col-7">@Model.NivelActual</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white fw-semibold">Justificación</div>
+            <div class="card-body small">@Model.Justificacion</div>
+        </div>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white fw-semibold">Aprobaciones</div>
+            <div class="card-body small">
+                <dl class="row mb-0">
+                    <dt class="col-5">Nivel 1 (Jefatura)</dt>
+                    <dd class="col-7">@(Model.AprobadaPorNivel1Por ?? "Pendiente")@(Model.AprobadaPorNivel1Fecha.HasValue ? $" — {Model.AprobadaPorNivel1Fecha.Value.ToLocalTime():dd/MM/yyyy HH:mm}" : "")</dd>
+                    <dt class="col-5">Nivel 2 (Gerencia)</dt>
+                    <dd class="col-7">@(Model.AprobadaPorNivel2Por ?? "Pendiente")@(Model.AprobadaPorNivel2Fecha.HasValue ? $" — {Model.AprobadaPorNivel2Fecha.Value.ToLocalTime():dd/MM/yyyy HH:mm}" : "")</dd>
+                    <dt class="col-5">Nivel 3 (Admin)</dt>
+                    <dd class="col-7">@(Model.AprobadaPorNivel3Por ?? "Pendiente")@(Model.AprobadaPorNivel3Fecha.HasValue ? $" — {Model.AprobadaPorNivel3Fecha.Value.ToLocalTime():dd/MM/yyyy HH:mm}" : "")</dd>
+                </dl>
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.NombreArchivo))
+        {
+            <div class="card shadow-sm mt-3">
+                <div class="card-header bg-white fw-semibold">Adjunto</div>
+                <div class="card-body">
+                    <a class="btn btn-sm btn-outline-primary" asp-action="DescargarAdjunto" asp-route-id="@Model.Id">
+                        <span class="bi bi-download"></span> @Model.NombreArchivo
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Ítems solicitados</div>
+            <div class="card-body">
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>#</th><th>Descripción</th><th>Cantidad</th><th>Precio est.</th><th>Subtotal</th></tr></thead>
+                    <tbody>
+                        @foreach (var i in Model.Items)
+                        {
+                            <tr>
+                                <td>@i.Orden</td>
+                                <td>@i.Descripcion</td>
+                                <td>@i.Cantidad.ToString("N2")</td>
+                                <td>@i.PrecioUnitarioEstimado.ToString("N2")</td>
+                                <td>@i.Subtotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4" class="text-end fw-semibold">Monto total</td>
+                            <td class="fw-bold">@Model.MontoTotal.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <a class="btn btn-sm btn-outline-primary" asp-area="Compras" asp-controller="Ordenes" asp-action="Emitir">
+                    <span class="bi bi-receipt"></span> Órdenes de compra
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

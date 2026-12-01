@@ -1,0 +1,94 @@
+ Plan: Módulo Compras — RomaPro
+
+ Contexto
+
+ Iteración 3 del cronograma (núcleo ✅ → asociados ✅ → talento humano ✅ → compras → inventarios → …). El ciclo esencial: Requisición (con ítems) → Aprobación multinivel por montos configurable → Orden de compra simple. Proveedores desde el maestro de Asociados (Activos tipo Proveedor). Sin cotizaciones/comparativo, sin recepción detallada a Inventarios (futura), sin facturas.
+
+ Plan: Módulo Compras — RomaPro
+
+ Contexto
+
+ Iteración 3 del cronograma (núcleo ✅ → asociados ✅ → talento humano ✅ → compras → inventarios → …). El ciclo esencial: Requisición (con ítems) → Aprobación multinivel por montos configurable → Orden de compra simple. Proveedores desde el maestro de Asociados (Activos tipo Proveedor). Sin cotizaciones/comparativo, sin recepción detallada a Inventarios (futura), sin facturas.
+
+ 1. Domain — Entities/Compras/
+
+ - ConfiguracionCompras (CatalogoBase, fila "Default"): Nivel1HastaMonto, Nivel2HastaMonto (decimal 18,2). Nivel 3 = todo lo demás. Nombres de nivel fijos: 1=Jefatura, 2=Gerencia, 3=Administrador.
+ - Requisicion (EntityBase): Codigo "REQ-000N" único, AreaId (del empleado solicitante — IDOR por diseño), AsociadoId opcional (proveedor sugerido), SolicitantePor/SolicitanteUsuarioId (dueño), FechaRequerida, Justificacion (min 20 chars), MontoTotal (privado, RecalcularMonto() suma líneas), adjunto opcional (IFileStorage). Trazabilidad: NivelActual (1..3), campos AprobadaPorNivel{1,2,3}Por/Fecha, RechazadaEnNivel, MotivoRechazo.
+   - Máquina de estado: Borrador → Pendiente (Enviar(nivelInicial)) → AprobarNivel(n) [n == NivelActual; <3 → AprobadaPorNivel{n}, NivelActual++; =3 → Aprobada terminal] → Rechazar(nivel, motivo obligatorio) → Cancelar (solo Borrador/Pendiente)
+   - Nivel inicial lo calcula el servicio con config: ≤ N1 → 1, ≤ N2 → 2, > N2 → 3. AprobadaPorNivel{N} solo existe tras aprobar el nivel N (no se salta nadie).
+ - RequisicionItem (EntityBase, líneas hijas): Descripcion max 250, Cantidad > 0, PrecioUnitarioEstimado ≥ 0, Orden; Subtotal calculado. Borrado físico al editar (líneas sin valor de auditoría propio; la cabecera queda auditada).
+ - OrdenDeCompra (EntityBase): Codigo "OC-000N" único, RequisicionId (1:1, requisición Aprobada, índice único filtrado Anulado=0 — permite re-emitir tras anular OC), AsociadoId obligatorio, FechaOrden, MontoTotal copiado, trazabilidad EnviadaPor/RecibidaPor/AnuladaPor+fechas+MotivoAnulacion.
+   - Máquina de estado: Emitida→Enviada→RecibidaParcial→Recibida (terminales: Recibida, Anulada), Anular(motivo obligatorio) desde Emitida/Enviada/RecibidaParcial.
+FechaOrden, MontoTotal copiado, trazabilidad EnviadaPor/RecibidaPor/AnuladaPor+fechas+MotivoAnulacion.
+   - Máquina de estado: Emitida→Enviada→RecibidaParcial→Recibida (terminales: Recibida, Anulada), Anular(motivo obligatorio) desde Emitida/Enviada/RecibidaParcial.
+
+ 2. Application — Modules/Compras/
+
+ Permisos (ComprasPermissions): Acceder, Requisicion.Ver/Crear/Editar/Anular, Requisicion.AprobarNivel1/2/3 (dedicados por nivel), Orden.Ver/Crear/Editar, Exportar. Menú: Requisiciones, Mis solicitudes, Aprobaciones pendientes, Órdenes de compra, Reportes Compras.
+
+ IRequisicionService: Buscar/Obtener/MisSolicitudes (por SolicitanteUsuarioId)/Crear (empleado del usuario vía ObtenerPorUsuarioAsync; sin expediente → bloquear como TH; AreaId siempre del empleado)/Editar (dueño + Borrador)/Enviar (calcula nivel con config)/Cancelar (dueño)/Adjuntar/EliminarAdjunto/DescargarAdjunto. Multinivel con IDOR: PendientesDeMisNivelesAsync (une colas 
+ de niveles donde el actor tiene permiso), AprobarAsync (valida via IPermissionChecker que el actor tiene AprobarNivel{NivelActual} — sin revelar estructura), RechazarAsync (mismo check + motivo).
+ IOrdenCompraService: Buscar/Obtener/Emitir (requisición Aprobada + sin OC viva + proveedor activo tipo Proveedor validado server-side)/MarcarEnviada/MarcarRecibida(parcial)/Anular(motivo)/PorEstado.
+
+ Helpers compartidos: CalcularNivel(monto, config), ValidarProveedorActivoAsync (resuelve TipoAsociadoId "Proveedor" por Nombre, valida Estado=Activo y tipo).
+
+ 3. Infrastructure
+ Helpers compartidos: CalcularNivel(monto, config), ValidarProveedorActivoAsync (resuelve TipoAsociadoId "Proveedor" por Nombre, valida Estado=Activo y tipo).
+
+ 3. Infrastructure
+ solicitudes, Aprobaciones pendientes, Órdenes de compra, Reportes Compras.
+
+ IRequisicionService: Buscar/Obtener/MisSolicitudes (por SolicitanteUsuarioId)/Crear (empleado del usuario vía ObtenerPorUsuarioAsync; sin expediente → bloquear como TH; AreaId siempre del empleado)/Editar (dueño + Borrador)/Enviar (calcula nivel con config)/Cancelar (dueño)/Adjuntar/EliminarAdjunto/DescargarAdjunto. Multinivel con IDOR: PendientesDeMisNivelesAsync (une colas de niveles donde el actor tiene permiso), AprobarAsync (valida via IPermissionChecker que el actor tiene AprobarNivel{NivelActual} — sin revelar estructura), RechazarAsync (mismo check + motivo).empleado)/Editar (dueño + Borrador)/Enviar (calcula nivel con config)/Cancelar (dueño)/Adjuntar/EliminarAdjunto/DescargarAdjunto. Multinivel con IDOR: PendientesDeMisNivelesAsync (une colas de niveles donde el actor tiene permiso), AprobarAsync (valida via IPermissionChecker que el actor tiene AprobarNivel{NivelActual} — sin revelar estructura), RechazarAsync (mismo check + motivo).IOrdenCompraService: Buscar/Obtener/Emitir (requisición Aprobada + sin OC viva + proveedor activo tipo Proveedor validado server-side)/MarcarEnviada/MarcarRecibida(parcial)/Anular(motivo)/PorEstado.
+
+ Helpers compartidos: CalcularNivel(monto, config), ValidarProveedorActivoAsync (resuelve TipoAsociadoId "Proveedor" por Nombre, valida Estado=Activo y tipo).
+
+ 3. Infrastructure
+
+ - ComprasConfigurations.cs: decimales decimal(18,2); códigos únicos absolutos; b.Ignore(i => i.Subtotal); índices (Estado, NivelActual) (colas), (SolicitanteUsuarioId, Estado), (RequisicionId, Orden), (AsociadoId, Estado), (Estado, FechaOrden); FK Restrict a Area/Asociado/Requisicion; índice único RequisicionId filtrado Anulado=0 en OrdenesCompra.
+ - DbSets en AppDbContext (ConfiguracionesCompras, Requisiciones, RequisicionesItems, OrdenesCompra).
+ - Seeder: SembrarCatalogosComprasAsync() (fila Default: Nivel1=1000, Nivel2=5000). Matriz: Jefatura → HashSet estricto de Compras con solo AprobarNivel1 (sin AprobarNivel2/3); Gerencia → HashSet {Acceder, Requisicion.Ver, Orden.Ver, AprobarNivel2, Exportar}; Empleado → {Acceder, Requisicion.Ver, Requisicion.Crear}; Admin ya cubierto.
+ - Migración AddCompras.
+
+ 4. Web — Areas/Compras/
+
+ 4 controladores + _ViewImports/_ViewStart:
+ - RequisicionesController: Index (filtros+paginador), Detalle, ExportarExcel
+ - MisRequisicionesController (IDOR-safe, sin empleadoId por query): Index/Crear (ítems dinámicos JS + adjunto + enviarDirecto)/Editar/Enviar/Cancelar
+ - AprobacionesController: Pendientes() (cola unida por niveles del actor; ViewData flags PuedeNivel1/2/3)/Aprobar(id)/Rechazar(id, motivo)
+ - OrdenesController: Index (filtros), Detalle, Emitir GET (selector requisiciones Aprobadas sin OC — nuevo repo AprobadasSinOrdenAsync() — + proveedores activos Proveedor)/Emitir POST, MarcarEnviada/MarcarRecibida(parcial)/Anular(motivo)
+ - ReportesController: Index (órdenes por estado + historial requisiciones con filtros)
+
+ ~14 vistas siguiendo el patrón establecido.
+
+ 5. Fases
+
+ ┌─────┬─────────────────────────────────────────────────────────┬──────────────────────────────────────────────┐
+ │  #  │                        Contenido                        │                 Verificación                 │
+ ├─────┼─────────────────────────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 1   │ Domain (entidades + máquinas de estado)                 │ dotnet build                                 │
+ ├─────┼─────────────────────────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 2   │ Permissions + ModuloCompras + interfaces + DTOs         │ dotnet build                                 │
+ ├─────┼─────────────────────────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 3   │ Configurations + DbSets + seeder + migración AddCompras │ database update; tablas + fila Default en BD │
+ ├─────┼─────────────────────────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 4   │ Repos + servicios (multinivel + IDOR)                   │ dotnet build                                 │
+ ├─────┼─────────────────────────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 5   │ Web (4 controladores + ~14 vistas) + DI                 │ smoke por rol                                │
+ ├─────┼─────────────────────────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 6   │ Tests xUnit + E2E + commit                              │ dotnet test verde                            │
+ └─────┴─────────────────────────────────────────────────────────┴──────────────────────────────────────────────┘
+
+ 6. Tests xUnit
+
+ - RequisicionStateTests: flujo 3 niveles completo; inicio nivel 2 (nadie aprueba nivel 1); nivel incorrecto lanza; fuera de secuencia lanza; rechazo sin motivo lanza; cancelar solo Borrador/Pendiente; RecalcularMonto con redondeo y sin ítems lanza
+ - OrdenCompraStateTests: ciclo completo; Emitida→Recibida directo lanza; RecibidaParcial→Recibida ok; recíproco lanza; anular sin motivo lanza; terminales
+ - ComprasServiceTests (fakes): CalcularNivel con límites 999/1000/1000.01/5000/5000.01; aprobador con permiso de otro nivel falla; OC sobre requisición no aprobada falla; OC duplicada falla; proveedor inactivo/sin tipo falla; crear sin expediente falla; AreaId siempre del empleado; editar por no dueño falla
+
+ 7. Verificación final E2E
+
+ 1. Build + tests verde; migración aplicada; config Default sembrada
+ 2. Crear requisición como empleado (Maria/EMP-0001): ítems, justificación, adjunto PDF, enviar
+ 3. Aprobación por niveles según monto: ≤1000 solo Jefatura; 1000-5000 Jefatura→Gerencia; >5000 los tres niveles; aprobador con permiso de otro nivel → rechazado
+ 4. Emitir OC desde requisición Aprobada con proveedor Proveedor Activo de Asociados; transiciones de estado OC
+ 5. IDOR: empleado no edita/evalúa ajenas; aprobador de nivel distinto no aprueba
+ 6. Reportes y menú filtrado por rol

@@ -1,0 +1,60 @@
+@using RomaPro.Domain.Entities.Compras
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Compras.Dtos.OrdenCompraDto>
+@{
+    ViewData["Title"] = "Órdenes de compra";
+    var (texto, asociadoId, estado) = ((string?, Guid?, EstadoOrdenCompra?))ViewBag.Filtro!;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Órdenes de compra</h1>
+    <a class="btn btn-primary" asp-action="Emitir"><span class="bi bi-receipt"></span> Emitir orden</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Código u observaciones…" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="estado" asp-items="ViewBag.Estados">
+            <option value="">Todos los estados</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span> Filtrar</button>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Código</th><th>Requisición</th><th>Proveedor</th><th>Fecha</th><th>Monto</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var o in Model.Items)
+            {
+                <tr>
+                    <td class="text-nowrap">@o.Codigo</td>
+                    <td>@o.RequisicionCodigo</td>
+                    <td>@o.ProveedorNombre</td>
+                    <td>@o.FechaOrden.ToString("dd/MM/yyyy")</td>
+                    <td>@o.MontoTotal.ToString("N2")</td>
+                    <td>
+                        <span class="badge badge-@(o.Estado.ToLowerInvariant() switch {
+                            "recibida" => "activo",
+                            "enviada" or "recibidaparcial" => "porvencer",
+                            "anulada" => "retirado",
+                            _ => "potencial" })">@o.Estado</span>
+                    </td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Detalle" asp-route-id="@o.Id">
+                            <span class="bi bi-box-arrow-up-right"></span>
+                        </a>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Sin órdenes de compra.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@await Html.PartialAsync("_Paginador", Model)

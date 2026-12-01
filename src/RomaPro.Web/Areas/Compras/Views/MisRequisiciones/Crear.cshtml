@@ -1,0 +1,79 @@
+@model RomaPro.Application.Modules.Compras.Dtos.RequisicionInput
+@{
+    ViewData["Title"] = "Nueva requisición";
+}
+<h1 class="h3 mb-3">Nueva requisición de compra</h1>
+<div class="row"><div class="col-lg-8">
+<div class="card shadow-sm"><div class="card-body">
+<form method="post" asp-action="Crear" enctype="multipart/form-data">
+    <input type="hidden" name="enviarDirecto" value="true" />
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Fecha requerida *</label>
+            <input class="form-control" type="date" asp-for="FechaRequerida" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Proveedor sugerido (opcional)</label>
+            <select class="form-select" asp-for="AsociadoId">
+                <option value="">Sin proveedor sugerido</option>
+            </select>
+            <div class="form-text">La lista de proveedores activos se carga al emitir la orden.</div>
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Justificación * (mín. 20 caracteres)</label>
+            <textarea class="form-control" asp-for="Justificacion" rows="3" maxlength="1000" required minlength="20"></textarea>
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Adjunto (opcional)</label>
+            <input class="form-control" type="file" name="adjunto" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" />
+            <div class="form-text">PDF, DOCX, imagen · máx 10 MB</div>
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Ítems *</label>
+            <table class="table table-sm" id="tablaItems">
+                <thead><tr><th>Descripción *</th><th style="width:110px">Cantidad *</th><th style="width:140px">Precio est. *</th><th style="width:60px"></th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.Items.Count; i++)
+                {
+                    <tr>
+                        <td><input class="form-control form-control-sm" name="Items[@i].Descripcion" value="@Model.Items[i].Descripcion" maxlength="250" required /></td>
+                        <td><input class="form-control form-control-sm" type="number" step="0.01" min="0.01" name="Items[@i].Cantidad" value="@Model.Items[i].Cantidad" required /></td>
+                        <td><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="Items[@i].PrecioUnitarioEstimado" value="@Model.Items[i].PrecioUnitarioEstimado" required /></td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger btn-quitar" title="Quitar"><span class="bi bi-x"></span></button></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btnAgregarItem">
+                <span class="bi bi-plus-lg"></span> Agregar ítem
+            </button>
+        </div>
+    </div>
+    <div asp-validation-summary="All" class="text-danger small mt-3"></div>
+    <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><span class="bi bi-send"></span> Enviar a aprobación</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+    </div>
+</form>
+</div></div>
+</div></div>
+
+@section Scripts {
+<script>
+    // Ítems dinámicos: agrega filas reindexando el name[] para model binding
+    document.getElementById('btnAgregarItem').addEventListener('click', function () {
+        const tbody = document.querySelector('#tablaItems tbody');
+        const idx = tbody.querySelectorAll('tr').length;
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td><input class="form-control form-control-sm" name="Items[' + idx + '].Descripcion" maxlength="250" required /></td>' +
+            '<td><input class="form-control form-control-sm" type="number" step="0.01" min="0.01" name="Items[' + idx + '].Cantidad" value="1" required /></td>' +
+            '<td><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="Items[' + idx + '].PrecioUnitarioEstimado" value="0" required /></td>' +
+            '<td><button type="button" class="btn btn-sm btn-outline-danger btn-quitar"><span class="bi bi-x"></span></button></td>';
+        tbody.appendChild(tr);
+        tr.querySelector('.btn-quitar').addEventListener('click', () => tr.remove());
+    });
+    document.querySelectorAll('.btn-quitar').forEach(b =>
+        b.addEventListener('click', () => b.closest('tr').remove()));
+</script>
+}

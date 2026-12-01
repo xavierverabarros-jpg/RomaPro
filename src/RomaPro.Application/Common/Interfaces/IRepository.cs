@@ -18,6 +18,8 @@ public interface IRepository<TEntity> where TEntity : EntityBase
     void Modificar(TEntity entidad);
     /// <summary>Soft-delete: marca Anulado con usuario y fecha (no borra la fila).</summary>
     void Anular(TEntity entidad);
+    /// <summary>Borrado físico para líneas hijas sin valor de auditoría propio.</summary>
+    void EliminarFisico(TEntity entidad);
     Task GuardarCambiosAsync();
 }
 

@@ -1,0 +1,141 @@
+using Microsoft.EntityFrameworkCore;
+using RomaPro.Application.Modules.Compras.Dtos;
+using RomaPro.Application.Modules.Compras.Interfaces;
+using RomaPro.Domain.Entities.Compras;
+using RomaPro.Domain.Entities.TalentoHumano;
+
+namespace RomaPro.Infrastructure.Persistence.Repositories;
+
+public class RequisicionRepository(AppDbContext db) : IRequisicionRepository
+{
+    public Task<Requisicion?> ObtenerConDetallesAsync(Guid id) =>
+        db.Requisiciones
+            .Include(r => r.Area)
+            .Include(r => r.Asociado)
+            .Include(r => r.Items.OrderBy(i => i.Orden))
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+    public async Task<(IReadOnlyList<Requisicion> Items, int Total)> BuscarAsync(RequisicionFiltro filtro, int pagina, int tamanoPagina)
+    {
+        var query = db.Requisiciones.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filtro.Texto))
+        {
+            var t = filtro.Texto.Trim();
+            query = query.Where(r => r.Codigo.Contains(t) || r.Justificacion.Contains(t) || r.SolicitantePor.Contains(t));
+        }
+        if (filtro.AsociadoId.HasValue) query = query.Where(r => r.AsociadoId == filtro.AsociadoId.Value);
+        if (filtro.Estado.HasValue) query = query.Where(r => r.Estado == filtro.Estado.Value);
+        if (filtro.AreaId.HasValue) query = query.Where(r => r.AreaId == filtro.AreaId.Value);
+
+        var total = await query.CountAsync();
+        var items = await query
+            .Include(r => r.Area)
+            .Include(r => r.Asociado)
+            .OrderByDescending(r => r.FechaCreacion)
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
+            .ToListAsync();
+        return (items, total);
+    }
+
+    public async Task<(IReadOnlyList<Requisicion> Items, int Total)> BuscarPorSolicitanteAsync(string usuarioId, int pagina, int tamanoPagina)
+    {
+        var query = db.Requisiciones.Where(r => r.SolicitanteUsuarioId == usuarioId);
+        var total = await query.CountAsync();
+        var items = await query
+            .Include(r => r.Area)
+            .OrderByDescending(r => r.FechaCreacion)
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
+            .ToListAsync();
+        return (items, total);
+    }
+
+    public async Task<IReadOnlyList<Requisicion>> PendientesDeNivelAsync(int nivel)
+    {
+        // Cola del nivel: Pendiente con NivelActual==nivel, o ya aprobado el nivel previo
+        var query = nivel switch
+        {
+            1 => db.Requisiciones.Where(r => r.Estado == EstadoRequisicion.Pendiente && r.NivelActual == 1),
+            2 => db.Requisiciones.Where(r => (r.Estado == EstadoRequisicion.Pendiente && r.NivelActual == 2)
+                                          || r.Estado == EstadoRequisicion.AprobadaPorNivel1),
+            3 => db.Requisiciones.Where(r => (r.Estado == EstadoRequisicion.Pendiente && r.NivelActual == 3)
+                                          || r.Estado == EstadoRequisicion.AprobadaPorNivel2),
+            _ => db.Requisiciones.Where(r => false)
+        };
+        return await query
+            .Include(r => r.Area)
+            .Include(r => r.Items.OrderBy(i => i.Orden))
+            .OrderBy(r => r.FechaRequerida)
+            .ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<Requisicion>> AprobadasSinOrdenAsync()
+    {
+        var conOrden = db.OrdenesCompra.Where(o => !o.Anulado).Select(o => o.RequisicionId);
+        return await db.Requisiciones
+            .Include(r => r.Area)
+            .Where(r => r.Estado == EstadoRequisicion.Aprobada && !conOrden.Contains(r.Id))
+            .OrderBy(r => r.FechaRequerida)
+            .ToListAsync();
+    }
+
+    public Task<bool> TieneOrdenVivaAsync(Guid requisicionId) =>
+        db.OrdenesCompra.AnyAsync(o => o.RequisicionId == requisicionId && !o.Anulado);
+
+    public async Task<string> SiguienteCodigoAsync()
+    {
+        var maximo = await db.Requisiciones.OrderByDescending(r => r.Codigo).Select(r => r.Codigo).FirstOrDefaultAsync();
+        var numero = 0;
+        if (maximo != null && maximo.Length > 4 && int.TryParse(maximo[4..], out var n)) numero = n;
+        return $"REQ-{numero + 1:D4}";
+    }
+}
+
+public class OrdenDeCompraRepository(AppDbContext db) : IOrdenDeCompraRepository
+{
+    public Task<OrdenDeCompra?> ObtenerConDetallesAsync(Guid id) =>
+        db.OrdenesCompra
+            .Include(o => o.Requisicion).ThenInclude(r => r!.Items.OrderBy(i => i.Orden))
+            .Include(o => o.Asociado)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+    public async Task<(IReadOnlyList<OrdenDeCompra> Items, int Total)> BuscarAsync(OrdenFiltro filtro, int pagina, int tamanoPagina)
+    {
+        var query = db.OrdenesCompra.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filtro.Texto))
+        {
+            var t = filtro.Texto.Trim();
+            query = query.Where(o => o.Codigo.Contains(t) || o.Observaciones!.Contains(t));
+        }
+        if (filtro.AsociadoId.HasValue) query = query.Where(o => o.AsociadoId == filtro.AsociadoId.Value);
+        if (filtro.Estado.HasValue) query = query.Where(o => o.Estado == filtro.Estado.Value);
+
+        var total = await query.CountAsync();
+        var items = await query
+            .Include(o => o.Requisicion)
+            .Include(o => o.Asociado)
+            .OrderByDescending(o => o.FechaCreacion)
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
+            .ToListAsync();
+        return (items, total);
+    }
+
+    public Task<bool> ExisteVivaPorRequisicionAsync(Guid requisicionId) =>
+        db.OrdenesCompra.AnyAsync(o => o.RequisicionId == requisicionId && !o.Anulado);
+
+    public async Task<string> SiguienteCodigoAsync()
+    {
+        var maximo = await db.OrdenesCompra.OrderByDescending(o => o.Codigo).Select(o => o.Codigo).FirstOrDefaultAsync();
+        var numero = 0;
+        if (maximo != null && maximo.Length > 3 && int.TryParse(maximo[3..], out var n)) numero = n;
+        return $"OC-{numero + 1:D4}";
+    }
+
+    public async Task<IReadOnlyList<OrdenDeCompra>> PorEstadoAsync(EstadoOrdenCompra? estado)
+    {
+        IQueryable<OrdenDeCompra> query = db.OrdenesCompra.Include(o => o.Asociado).Include(o => o.Requisicion);
+        if (estado.HasValue) query = query.Where(o => o.Estado == estado.Value);
+        return await query.OrderByDescending(o => o.FechaOrden).ToListAsync();
+    }
+}

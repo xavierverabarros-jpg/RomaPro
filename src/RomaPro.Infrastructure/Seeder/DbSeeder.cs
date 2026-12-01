@@ -8,6 +8,8 @@ using RomaPro.Application.Modules.TalentoHumano;
 using THP = RomaPro.Application.Modules.TalentoHumano.TalentoHumanoPermissions;
 using RomaPro.Domain.Entities.Asociados;
 using RomaPro.Domain.Entities.TalentoHumano;
+using RomaPro.Domain.Entities.Compras;
+using CPP = RomaPro.Application.Modules.Compras.ComprasPermissions;
 using RomaPro.Domain.Entities.Core;
 using RomaPro.Infrastructure.Persistence;
 
@@ -39,6 +41,7 @@ public class DbSeeder(
         await SincronizarMenuAsync();
         await SembrarCatalogosAsociadosAsync();
         await SembrarCatalogosTalentoHumanoAsync();
+        await SembrarCatalogosComprasAsync();
 
         logger.LogInformation("Seeder completado.");
     }
@@ -89,22 +92,35 @@ public class DbSeeder(
         // Admin: todo
         await AsignarAsync(admin!, todos.Select(p => p.Id));
 
-        // Gerencia: solo Ver + Acceder (reportes/consulta)
+        // Gerencia: consulta (Ver/Acceder/Ejecutar) + aprobación nivel 2 de Compras
+        var codigosGerencia = new HashSet<string>
+        {
+            CPP.Acceder, CPP.RequisicionVer, CPP.OrdenVer, CPP.AprobarNivel2, CPP.Exportar
+        };
         await AsignarAsync(gerencia!, todos
-            .Where(p => p.Accion is "Ver" or "Acceder" or "Ejecutar")
-            .Where(p => p.Pantalla != "Homologacion")
+            .Where(p => (p.Accion is "Ver" or "Acceder" or "Ejecutar" && p.Pantalla != "Homologacion")
+                        || codigosGerencia.Contains(p.Codigo))
             .Select(p => p.Id));
 
-        // Jefatura: módulos Asociados y TalentoHumano completos + Auditoría Ver
+        // Jefatura: Asociados y TalentoHumano completos + Compras SOLO hasta nivel 1
+        // (estricto: sin AprobarNivel2/3; la seguridad real la da el estado + el permiso)
+        var codigosJefaturaCompras = new HashSet<string>
+        {
+            CPP.Acceder, CPP.RequisicionVer, CPP.RequisicionCrear, CPP.RequisicionEditar,
+            CPP.AprobarNivel1, CPP.OrdenVer, CPP.Exportar
+        };
         await AsignarAsync(jefatura!, todos
-            .Where(p => p.Modulo is "Asociados" or "TalentoHumano" || p.Codigo == CorePermissions.AuditoriaVer)
+            .Where(p => p.Modulo is "Asociados" or "TalentoHumano"
+                        || p.Codigo == CorePermissions.AuditoriaVer
+                        || (p.Modulo == "Compras" && codigosJefaturaCompras.Contains(p.Codigo)))
             .Select(p => p.Id));
 
         // Empleado: autoservicio (Ver en Asociados + TH self-service)
         var codigosEmpleado = new HashSet<string>
         {
             THP.Acceder, THP.EmpleadoVer, THP.DocumentoVer,
-            THP.AusenciaVer, THP.AusenciaCrear, THP.SaldoVer
+            THP.AusenciaVer, THP.AusenciaCrear, THP.SaldoVer,
+            CPP.Acceder, CPP.RequisicionVer, CPP.RequisicionCrear
         };
         await AsignarAsync(empleado!, todos
             .Where(p => (p.Modulo == "Asociados" && p.Accion is "Ver" or "Acceder")
@@ -315,6 +331,20 @@ public class DbSeeder(
                 Nombre = "Default",
                 DiasVacacionesPorAno = 15,
                 DiasAlertaVencimiento = 30
+            });
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private async Task SembrarCatalogosComprasAsync()
+    {
+        if (!await db.ConfiguracionesCompras.AnyAsync())
+        {
+            db.ConfiguracionesCompras.Add(new ConfiguracionCompras
+            {
+                Nombre = "Default",
+                Nivel1HastaMonto = 1000m,
+                Nivel2HastaMonto = 5000m
             });
             await db.SaveChangesAsync();
         }

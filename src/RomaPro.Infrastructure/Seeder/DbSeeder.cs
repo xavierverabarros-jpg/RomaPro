@@ -9,6 +9,8 @@ using THP = RomaPro.Application.Modules.TalentoHumano.TalentoHumanoPermissions;
 using RomaPro.Domain.Entities.Asociados;
 using RomaPro.Domain.Entities.TalentoHumano;
 using RomaPro.Domain.Entities.Compras;
+using RomaPro.Domain.Entities.Inventarios;
+using IPP = RomaPro.Application.Modules.Inventarios.InventariosPermissions;
 using CPP = RomaPro.Application.Modules.Compras.ComprasPermissions;
 using RomaPro.Domain.Entities.Core;
 using RomaPro.Infrastructure.Persistence;
@@ -42,6 +44,7 @@ public class DbSeeder(
         await SembrarCatalogosAsociadosAsync();
         await SembrarCatalogosTalentoHumanoAsync();
         await SembrarCatalogosComprasAsync();
+        await SembrarCatalogosInventariosAsync();
 
         logger.LogInformation("Seeder completado.");
     }
@@ -95,7 +98,8 @@ public class DbSeeder(
         // Gerencia: consulta (Ver/Acceder/Ejecutar) + aprobación nivel 2 de Compras
         var codigosGerencia = new HashSet<string>
         {
-            CPP.Acceder, CPP.RequisicionVer, CPP.OrdenVer, CPP.AprobarNivel2, CPP.Exportar
+            CPP.Acceder, CPP.RequisicionVer, CPP.OrdenVer, CPP.AprobarNivel2, CPP.Exportar,
+            IPP.Acceder, IPP.ArticuloVer, IPP.BodegaVer, IPP.MovimientoVer, IPP.KardexVer, IPP.Exportar
         };
         await AsignarAsync(gerencia!, todos
             .Where(p => (p.Accion is "Ver" or "Acceder" or "Ejecutar" && p.Pantalla != "Homologacion")
@@ -109,10 +113,17 @@ public class DbSeeder(
             CPP.Acceder, CPP.RequisicionVer, CPP.RequisicionCrear, CPP.RequisicionEditar,
             CPP.AprobarNivel1, CPP.OrdenVer, CPP.Exportar
         };
+        // Jefatura en Inventarios: todo excepto MovimientoRegistrar y ArticuloAnular
+        var codigosJefaturaInv = new HashSet<string>
+        {
+            IPP.Acceder, IPP.ArticuloVer, IPP.ArticuloCrear, IPP.ArticuloEditar,
+            IPP.BodegaVer, IPP.BodegaEditar, IPP.MovimientoVer, IPP.KardexVer, IPP.Exportar
+        };
         await AsignarAsync(jefatura!, todos
             .Where(p => p.Modulo is "Asociados" or "TalentoHumano"
                         || p.Codigo == CorePermissions.AuditoriaVer
-                        || (p.Modulo == "Compras" && codigosJefaturaCompras.Contains(p.Codigo)))
+                        || (p.Modulo == "Compras" && codigosJefaturaCompras.Contains(p.Codigo))
+                        || (p.Modulo == "Inventarios" && codigosJefaturaInv.Contains(p.Codigo)))
             .Select(p => p.Id));
 
         // Empleado: autoservicio (Ver en Asociados + TH self-service)
@@ -120,7 +131,8 @@ public class DbSeeder(
         {
             THP.Acceder, THP.EmpleadoVer, THP.DocumentoVer,
             THP.AusenciaVer, THP.AusenciaCrear, THP.SaldoVer,
-            CPP.Acceder, CPP.RequisicionVer, CPP.RequisicionCrear
+            CPP.Acceder, CPP.RequisicionVer, CPP.RequisicionCrear,
+            IPP.Acceder, IPP.ArticuloVer
         };
         await AsignarAsync(empleado!, todos
             .Where(p => (p.Modulo == "Asociados" && p.Accion is "Ver" or "Acceder")
@@ -346,6 +358,45 @@ public class DbSeeder(
                 Nivel1HastaMonto = 1000m,
                 Nivel2HastaMonto = 5000m
             });
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private async Task SembrarCatalogosInventariosAsync()
+    {
+        if (!await db.ArticulosCategorias.AnyAsync())
+        {
+            db.ArticulosCategorias.AddRange(
+                new ArticuloCategoria { Nombre = "Papeleria" },
+                new ArticuloCategoria { Nombre = "Oficina" },
+                new ArticuloCategoria { Nombre = "Limpieza" },
+                new ArticuloCategoria { Nombre = "Herramientas" },
+                new ArticuloCategoria { Nombre = "Consumibles" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.UnidadesMedida.AnyAsync())
+        {
+            db.UnidadesMedida.AddRange(
+                new UnidadMedida { Nombre = "Unidad" },
+                new UnidadMedida { Nombre = "Caja" },
+                new UnidadMedida { Nombre = "Docena" },
+                new UnidadMedida { Nombre = "Kg" },
+                new UnidadMedida { Nombre = "Litro" },
+                new UnidadMedida { Nombre = "Metro" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.Bodegas.AnyAsync())
+        {
+            var bodega = new Bodega
+            {
+                Nombre = "Bodega Principal",
+                EsPrincipal = true
+            };
+            bodega.Ubicaciones.Add(new BodegaUbicacion { Codigo = "A-01-1", Pasillo = "A", Estante = "01", Nivel = "1" });
+            bodega.Ubicaciones.Add(new BodegaUbicacion { Codigo = "A-01-2", Pasillo = "A", Estante = "01", Nivel = "2" });
+            db.Bodegas.Add(bodega);
             await db.SaveChangesAsync();
         }
     }

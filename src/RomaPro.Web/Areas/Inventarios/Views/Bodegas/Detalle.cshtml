@@ -1,0 +1,45 @@
+@model RomaPro.Application.Modules.Inventarios.Dtos.BodegaDto
+@{
+    ViewData["Title"] = "Bodega " + Model.Nombre;
+}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-1">@Model.Nombre</h1>
+        <p class="text-muted mb-0">
+            @if (Model.EsPrincipal)
+            {
+                <span class="badge badge-activo me-2">Principal</span>
+            }
+            @(Model.Direccion ?? "Sin dirección")
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-action="Editar" asp-route-id="@Model.Id"><span class="bi bi-pencil"></span> Editar</a>
+        <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-semibold">Ubicaciones</div>
+    <div class="card-body">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Código</th><th>Pasillo</th><th>Estante</th><th>Nivel</th><th>Descripción</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model.Ubicaciones)
+                {
+                    <tr>
+                        <td>@u.Codigo</td>
+                        <td>@(u.Pasillo ?? "—")</td>
+                        <td>@(u.Estante ?? "—")</td>
+                        <td>@(u.Nivel ?? "—")</td>
+                        <td>@(u.Descripcion ?? "—")</td>
+                    </tr>
+                }
+                @if (Model.Ubicaciones.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-3">Sin ubicaciones.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

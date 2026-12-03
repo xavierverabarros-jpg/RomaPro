@@ -1,0 +1,86 @@
+@using RomaPro.Domain.Entities.Inventarios
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.MovimientoDto>
+@{
+    ViewData["Title"] = "Movimientos de inventario";
+    var (texto, articuloId, bodegaId, tipo) = ((string?, Guid?, Guid?, TipoMovimientoInventario?))ViewBag.Filtro!;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Movimientos de inventario</h1>
+    <a class="btn btn-primary" asp-action="Registrar"><span class="bi bi-plus-lg"></span> Registrar movimiento</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Código, OC, observaciones…" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="articuloId">
+            <option value="">Todos los artículos</option>
+            @foreach (var a in (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Inventarios.Dtos.ArticuloDto>)ViewBag.Articulos!)
+            {
+                if (articuloId == a.Id)
+                {
+                    <option value="@a.Id" selected="selected">@a.Codigo · @a.Nombre</option>
+                }
+                else
+                {
+                    <option value="@a.Id">@a.Codigo · @a.Nombre</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="bodegaId">
+            <option value="">Todas las bodegas</option>
+            @foreach (var b in (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Inventarios.Dtos.BodegaDto>)ViewBag.Bodegas!)
+            {
+                if (bodegaId == b.Id)
+                {
+                    <option value="@b.Id" selected="selected">@b.Nombre</option>
+                }
+                else
+                {
+                    <option value="@b.Id">@b.Nombre</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="tipo" asp-items="ViewBag.Tipos">
+            <option value="">Todos</option>
+        </select>
+    </div>
+    <div class="col-md-1">
+        <button class="btn btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span></button>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Código</th><th>Tipo</th><th>Artículo</th><th>Bodega</th><th>Destino</th><th>Cantidad</th><th>Costo u.</th><th>Doc. origen</th><th>Registró</th></tr></thead>
+        <tbody>
+            @foreach (var m in Model.Items)
+            {
+                <tr>
+                    <td class="text-nowrap">@m.Codigo</td>
+                    <td>
+                        <span class="badge badge-@(m.Tipo == "Ingreso" || m.Tipo == "AjustePositivo" ? "activo" : m.Tipo == "Egreso" || m.Tipo == "AjusteNegativo" ? "retirado" : "enhomologacion")">@m.Tipo</span>
+                    </td>
+                    <td>@m.Articulo</td>
+                    <td>@m.Bodega</td>
+                    <td>@(m.BodegaDestino ?? "—")</td>
+                    <td>@m.Cantidad.ToString("N2")</td>
+                    <td>@(m.CostoUnitario?.ToString("N2") ?? "CPP")</td>
+                    <td>@(m.DocumentoOrigen ?? "—")</td>
+                    <td class="small">@m.RegistradoPor</td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="9" class="text-center text-muted py-4">Sin movimientos.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@await Html.PartialAsync("_Paginador", Model)

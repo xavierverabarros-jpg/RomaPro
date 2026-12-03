@@ -1,0 +1,78 @@
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.ArticuloDto>
+@{
+    ViewData["Title"] = "Catálogo de artículos";
+    var (texto, categoriaId, activo) = ((string?, int?, bool?))ViewBag.Filtro!;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Catálogo de artículos</h1>
+    <a class="btn btn-primary" asp-action="Crear"><span class="bi bi-plus-lg"></span> Nuevo artículo</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Código o nombre…" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="categoriaId" asp-items="ViewBag.Categorias">
+            <option value="">Todas las categorías</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="activo" asp-items="ViewBag.Activos">
+            <option value="">Todos</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span> Filtrar</button>
+    </div>
+</form>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>SKU</th><th>Artículo</th><th>Categoría</th><th>Unidad</th><th>Stock mín.</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var a in Model.Items)
+            {
+                <tr>
+                    <td class="text-nowrap">@a.Codigo</td>
+                    <td>
+                        <a asp-action="Detalle" asp-route-id="@a.Id" class="fw-semibold text-decoration-none">@a.Nombre</a>
+                    </td>
+                    <td>@a.Categoria</td>
+                    <td>@a.UnidadMedida</td>
+                    <td>@a.StockMinimo.ToString("N2")</td>
+                    <td>
+                        @if (a.Activo)
+                        {
+                            <span class="badge badge-activo">Activo</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-potencial">Inactivo</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Detalle" asp-route-id="@a.Id">
+                            <span class="bi bi-box-arrow-up-right"></span>
+                        </a>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Sin artículos.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@await Html.PartialAsync("_Paginador", Model)

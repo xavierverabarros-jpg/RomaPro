@@ -91,6 +91,7 @@ public class RequisicionService(
                 Descripcion = item.Descripcion.Trim(),
                 Cantidad = item.Cantidad,
                 PrecioUnitarioEstimado = item.PrecioUnitarioEstimado,
+                ArticuloId = item.ArticuloId,
                 Orden = idx + 1
             });
         }
@@ -141,6 +142,7 @@ public class RequisicionService(
                 Descripcion = item.Descripcion.Trim(),
                 Cantidad = item.Cantidad,
                 PrecioUnitarioEstimado = item.PrecioUnitarioEstimado,
+                ArticuloId = item.ArticuloId,
                 Orden = idx + 1
             });
         }

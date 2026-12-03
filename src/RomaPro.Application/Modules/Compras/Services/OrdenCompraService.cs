@@ -4,6 +4,7 @@ using RomaPro.Application.Modules.Asociados.Dtos;
 using RomaPro.Application.Modules.Asociados.Interfaces;
 using RomaPro.Application.Modules.Compras.Dtos;
 using RomaPro.Application.Modules.Compras.Interfaces;
+using RomaPro.Application.Modules.Inventarios.Interfaces;
 using RomaPro.Domain.Entities.Asociados;
 using RomaPro.Domain.Entities.Compras;
 
@@ -15,6 +16,7 @@ public class OrdenCompraService(
     IAsociadoRepository asociados,
     ICatalogoRepository<TipoAsociado> tiposAsociado,
     IRepository<OrdenDeCompra> repoBase,
+    IInventarioIntegracionService inventario,
     IUnitOfWork uow,
     TimeProvider time) : IOrdenCompraService
 {
@@ -89,6 +91,16 @@ public class OrdenCompraService(
         }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
         await uow.GuardarCambiosAsync();
+
+        // Ingreso automático a inventarios (solo recepción completa). Idempotente:
+        // si falla, la OC queda Recibida (terminal) y el reintento es seguro.
+        if (!parcial)
+        {
+            var ingreso = await inventario.RegistrarIngresoDesdeOrdenAsync(id, usuarioId);
+            if (!ingreso.Exito)
+                return Result.Fallar("Orden recibida, pero falló el ingreso a inventarios: " + ingreso.Error +
+                    " El reintento es seguro (no duplica stock).");
+        }
         return Result.Ok();
     }
 

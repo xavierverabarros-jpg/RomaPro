@@ -1,6 +1,9 @@
 @model RomaPro.Application.Modules.Compras.Dtos.RequisicionInput
 @{
     ViewData["Title"] = "Nueva requisición";
+    var articulosInv = (System.Collections.Generic.IReadOnlyList<RomaPro.Domain.Entities.Inventarios.Articulo>)ViewBag.Articulos!;
+    var opcionesArticulos = string.Join("", articulosInv
+        .Select(a => $"<option value=\"{a.Id}\">{a.Codigo} · {a.Nombre}</option>"));
 }
 <h1 class="h3 mb-3">Nueva requisición de compra</h1>
 <div class="row"><div class="col-lg-8">
@@ -31,12 +34,21 @@
         <div class="col-md-12">
             <label class="form-label">Ítems *</label>
             <table class="table table-sm" id="tablaItems">
-                <thead><tr><th>Descripción *</th><th style="width:110px">Cantidad *</th><th style="width:140px">Precio est. *</th><th style="width:60px"></th></tr></thead>
+                <thead><tr><th>Descripción *</th><th style="width:180px">Artículo (inv.)</th><th style="width:110px">Cantidad *</th><th style="width:140px">Precio est. *</th><th style="width:60px"></th></tr></thead>
                 <tbody>
                 @for (var i = 0; i < Model.Items.Count; i++)
                 {
                     <tr>
                         <td><input class="form-control form-control-sm" name="Items[@i].Descripcion" value="@Model.Items[i].Descripcion" maxlength="250" required /></td>
+                        <td>
+                            <select class="form-select form-select-sm" name="Items[@i].ArticuloId">
+                                <option value="">— Sin artículo —</option>
+                                @foreach (var a in articulosInv)
+                                {
+                                    <option value="@a.Id">@a.Codigo · @a.Nombre</option>
+                                }
+                            </select>
+                        </td>
                         <td><input class="form-control form-control-sm" type="number" step="0.01" min="0.01" name="Items[@i].Cantidad" value="@Model.Items[i].Cantidad" required /></td>
                         <td><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="Items[@i].PrecioUnitarioEstimado" value="@Model.Items[i].PrecioUnitarioEstimado" required /></td>
                         <td><button type="button" class="btn btn-sm btn-outline-danger btn-quitar" title="Quitar"><span class="bi bi-x"></span></button></td>
@@ -60,6 +72,8 @@
 
 @section Scripts {
 <script>
+    // Opciones de artículos pre-renderizadas para las filas dinámicas
+    window.articulosInvOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(opcionesArticulos));
     // Ítems dinámicos: agrega filas reindexando el name[] para model binding
     document.getElementById('btnAgregarItem').addEventListener('click', function () {
         const tbody = document.querySelector('#tablaItems tbody');
@@ -67,6 +81,7 @@
         const tr = document.createElement('tr');
         tr.innerHTML =
             '<td><input class="form-control form-control-sm" name="Items[' + idx + '].Descripcion" maxlength="250" required /></td>' +
+            '<td><select class="form-select form-select-sm" name="Items[' + idx + '].ArticuloId"><option value="">— Sin artículo —</option>' + window.articulosInvOptions + '</select></td>' +
             '<td><input class="form-control form-control-sm" type="number" step="0.01" min="0.01" name="Items[' + idx + '].Cantidad" value="1" required /></td>' +
             '<td><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="Items[' + idx + '].PrecioUnitarioEstimado" value="0" required /></td>' +
             '<td><button type="button" class="btn btn-sm btn-outline-danger btn-quitar"><span class="bi bi-x"></span></button></td>';

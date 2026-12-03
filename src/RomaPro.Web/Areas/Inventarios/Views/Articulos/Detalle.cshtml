@@ -1,0 +1,106 @@
+@model RomaPro.Application.Modules.Inventarios.Dtos.ArticuloDto
+@{
+    ViewData["Title"] = Model.Codigo + " — " + Model.Nombre;
+    var stock = (RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto>)ViewBag.Stock!;
+    var filasStock = stock.Items.Where(s => s.ArticuloId == Model.Id).ToList();
+}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-1">@Model.Nombre</h1>
+        <p class="text-muted mb-0">
+            @if (Model.Activo)
+            {
+                <span class="badge badge-activo me-2">Activo</span>
+            }
+            else
+            {
+                <span class="badge badge-potencial me-2">Inactivo</span>
+            }
+            <strong>@Model.Codigo</strong> · @Model.Categoria · @Model.UnidadMedida
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-action="Editar" asp-route-id="@Model.Id"><span class="bi bi-pencil"></span> Editar</a>
+        <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
+    </div>
+</div>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Ficha</div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5">Stock mínimo</dt><dd class="col-7">@Model.StockMinimo.ToString("N2")</dd>
+                    <dt class="col-5">Precio referencia</dt><dd class="col-7">@(Model.PrecioReferencia?.ToString("N2") ?? "—")</dd>
+                </dl>
+                <hr />
+                @if (!string.IsNullOrEmpty(Model.ImagenNombre))
+                {
+                    <img class="img-fluid rounded border" src="@Url.Action("Imagen", new { id = Model.Id })" alt="@Model.Nombre" style="max-height: 200px" />
+                    <form method="post" asp-action="EliminarImagen" class="mt-2">
+                        <button class="btn btn-sm btn-outline-danger"><span class="bi bi-trash"></span> Quitar imagen</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" asp-action="GuardarImagen" enctype="multipart/form-data" class="d-flex gap-1">
+                        <input class="form-control form-control-sm" type="file" name="imagen" accept=".png,.jpg,.jpeg" />
+                        <button class="btn btn-sm btn-outline-primary">Subir</button>
+                    </form>
+                }
+            </div>
+        </div>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white fw-semibold">Ciclo de vida</div>
+            <div class="card-body">
+                <form method="post" asp-action="CambiarEstado" class="d-flex gap-2 align-items-center">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="activo" value="@(Model.Activo ? "false" : "true")" />
+                    <span class="small text-muted">@(Model.Activo ? "Cambiar a Inactivo" : "Reactivar artículo")</span>
+                    <button class="btn btn-sm btn-outline-primary ms-auto" type="submit">Aplicar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Stock por bodega</div>
+            <div class="card-body">
+                @if (filasStock.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Sin stock registrado. Registre movimientos o reciba una orden de compra.</p>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Bodega</th><th>Stock</th><th>CPP</th><th>Valorizado</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in filasStock)
+                            {
+                                <tr>
+                                    <td>@s.Bodega</td>
+                                    <td>@s.Stock.ToString("N2")</td>
+                                    <td>@s.CostoPromedio.ToString("N2")</td>
+                                    <td>@s.Valorizado.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <a class="btn btn-sm btn-outline-primary" asp-area="Inventarios" asp-controller="Kardex" asp-action="Index" asp-route-articuloId="@Model.Id">
+                        <span class="bi bi-journal-text"></span> Ver kardex
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

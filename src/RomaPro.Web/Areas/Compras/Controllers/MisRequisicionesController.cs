@@ -14,6 +14,7 @@ namespace RomaPro.Web.Areas.Compras.Controllers;
 [Area("Compras")]
 public class MisRequisicionesController(
     IRequisicionService requisiciones,
+    RomaPro.Application.Modules.Inventarios.Interfaces.IArticuloRepository articulos,
     ICurrentUserService currentUser) : Controller
 {
     [HasPermission(ComprasPermissions.RequisicionCrear)]
@@ -28,6 +29,7 @@ public class MisRequisicionesController(
     [HttpGet]
     public IActionResult Crear()
     {
+        ViewBag.Articulos = articulos.ActivosAsync().GetAwaiter().GetResult();
         return View(new RequisicionInput(null, DateTime.Today.AddDays(7),
             "", [new RequisicionItemInput("", 1, 0)]));
     }
@@ -58,6 +60,7 @@ public class MisRequisicionesController(
     [HttpGet]
     public async Task<IActionResult> Editar(Guid id)
     {
+        ViewBag.Articulos = await articulos.ActivosAsync();
         var requisicion = await requisiciones.ObtenerAsync(id);
         if (requisicion is null) return NotFound();
         if (requisicion.Estado != "Borrador")

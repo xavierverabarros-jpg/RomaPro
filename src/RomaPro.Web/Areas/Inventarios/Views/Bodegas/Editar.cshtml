@@ -1,0 +1,68 @@
+@model RomaPro.Application.Modules.Inventarios.Dtos.BodegaInput
+@{
+    ViewData["Title"] = "Editar bodega";
+}
+<h1 class="h3 mb-3">Editar bodega</h1>
+<div class="row"><div class="col-lg-7">
+<div class="card shadow-sm"><div class="card-body">
+<input type="hidden" name="id" value="@ViewBag.BodegaId" />
+    <form method="post" asp-action="Editar">
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label class="form-label">Nombre *</label>
+            <input class="form-control" asp-for="Nombre" maxlength="100" required />
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Dirección</label>
+            <input class="form-control" asp-for="Direccion" maxlength="300" />
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Ubicaciones</label>
+            <table class="table table-sm" id="tablaUbicaciones">
+                <thead><tr><th>Código *</th><th>Pasillo</th><th>Estante</th><th>Nivel</th><th style="width:50px"></th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.Ubicaciones.Count; i++)
+                {
+                    <tr>
+                        <td><input class="form-control form-control-sm" name="Ubicaciones[@i].Codigo" value="@Model.Ubicaciones[i].Codigo" maxlength="20" required /></td>
+                        <td><input class="form-control form-control-sm" name="Ubicaciones[@i].Pasillo" value="@Model.Ubicaciones[i].Pasillo" maxlength="20" /></td>
+                        <td><input class="form-control form-control-sm" name="Ubicaciones[@i].Estante" value="@Model.Ubicaciones[i].Estante" maxlength="20" /></td>
+                        <td><input class="form-control form-control-sm" name="Ubicaciones[@i].Nivel" value="@Model.Ubicaciones[i].Nivel" maxlength="20" /></td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger btn-quitar"><span class="bi bi-x"></span></button></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btnAgregarUbicacion">
+                <span class="bi bi-plus-lg"></span> Agregar ubicación
+            </button>
+        </div>
+    </div>
+    <div asp-validation-summary="All" class="text-danger small mt-3"></div>
+    <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Guardar</button>
+        <a class="btn btn-outline-secondary" asp-action="Detalle" asp-route-id="@ViewBag.BodegaId">Cancelar</a>
+    </div>
+</form>
+</div></div>
+</div></div>
+
+@section Scripts {
+<script>
+    document.getElementById('btnAgregarUbicacion').addEventListener('click', function () {
+        const tbody = document.querySelector('#tablaUbicaciones tbody');
+        const idx = tbody.querySelectorAll('tr').length;
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td><input class="form-control form-control-sm" name="Ubicaciones[' + idx + '].Codigo" maxlength="20" required /></td>' +
+            '<td><input class="form-control form-control-sm" name="Ubicaciones[' + idx + '].Pasillo" maxlength="20" /></td>' +
+            '<td><input class="form-control form-control-sm" name="Ubicaciones[' + idx + '].Estante" maxlength="20" /></td>' +
+            '<td><input class="form-control form-control-sm" name="Ubicaciones[' + idx + '].Nivel" maxlength="20" /></td>' +
+            '<td><button type="button" class="btn btn-sm btn-outline-danger btn-quitar"><span class="bi bi-x"></span></button></td>';
+        tbody.appendChild(tr);
+        tr.querySelector('.btn-quitar').addEventListener('click', () => tr.remove());
+    });
+    document.querySelectorAll('.btn-quitar').forEach(b =>
+        b.addEventListener('click', () => b.closest('tr').remove()));
+</script>
+}

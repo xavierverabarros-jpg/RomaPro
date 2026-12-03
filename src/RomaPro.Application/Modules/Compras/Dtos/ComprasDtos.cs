@@ -16,7 +16,7 @@ public record RequisicionDto(
 public record RequisicionItemDto(Guid Id, string Descripcion, decimal Cantidad,
     decimal PrecioUnitarioEstimado, decimal Subtotal, int Orden);
 
-public record RequisicionItemInput(string Descripcion, decimal Cantidad, decimal PrecioUnitarioEstimado);
+public record RequisicionItemInput(string Descripcion, decimal Cantidad, decimal PrecioUnitarioEstimado, Guid? ArticuloId = null);
 
 public record RequisicionInput(Guid? AsociadoId, DateTime FechaRequerida, string Justificacion,
     IReadOnlyList<RequisicionItemInput> Items);

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using RomaPro.Domain.Entities.Asociados;
 using RomaPro.Domain.Entities.TalentoHumano;
 using RomaPro.Domain.Entities.Compras;
+using RomaPro.Domain.Entities.Inventarios;
 using RomaPro.Domain.Entities.Core;
 
 namespace RomaPro.Infrastructure.Persistence;
@@ -47,6 +48,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChang
     public DbSet<Requisicion> Requisiciones => Set<Requisicion>();
     public DbSet<RequisicionItem> RequisicionesItems => Set<RequisicionItem>();
     public DbSet<OrdenDeCompra> OrdenesCompra => Set<OrdenDeCompra>();
+
+    // Inventarios
+    public DbSet<Articulo> Articulos => Set<Articulo>();
+    public DbSet<ArticuloCategoria> ArticulosCategorias => Set<ArticuloCategoria>();
+    public DbSet<UnidadMedida> UnidadesMedida => Set<UnidadMedida>();
+    public DbSet<Bodega> Bodegas => Set<Bodega>();
+    public DbSet<BodegaUbicacion> BodegasUbicaciones => Set<BodegaUbicacion>();
+    public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
+    public DbSet<KardexLinea> KardexLineas => Set<KardexLinea>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.AddInterceptors(auditoria);

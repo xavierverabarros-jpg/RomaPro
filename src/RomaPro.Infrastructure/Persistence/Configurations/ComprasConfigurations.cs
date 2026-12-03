@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RomaPro.Domain.Entities.Compras;
+using RomaPro.Domain.Entities.Inventarios;
 using RomaPro.Domain.Entities.TalentoHumano;
 
 namespace RomaPro.Infrastructure.Persistence.Configurations;
@@ -57,6 +58,8 @@ public class RequisicionItemConfiguration : IEntityTypeConfiguration<Requisicion
         b.Property(i => i.Cantidad).HasColumnType("decimal(18,2)");
         b.Property(i => i.PrecioUnitarioEstimado).HasColumnType("decimal(18,2)");
         b.Ignore(i => i.Subtotal);
+        b.HasOne(i => i.Articulo).WithMany()
+            .HasForeignKey(i => i.ArticuloId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(i => new { i.RequisicionId, i.Orden });
     }
 }

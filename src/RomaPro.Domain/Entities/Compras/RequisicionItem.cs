@@ -12,6 +12,9 @@ public class RequisicionItem : EntityBase
     public decimal Cantidad { get; set; }
     public decimal PrecioUnitarioEstimado { get; set; }
     public int Orden { get; set; }
+    /// <summary>Artículo del catálogo de inventarios (opcional). Habilita el ingreso automático al recibir la OC.</summary>
+    public Guid? ArticuloId { get; set; }
+    public RomaPro.Domain.Entities.Inventarios.Articulo? Articulo { get; set; }
 
     public decimal Subtotal => Math.Round(Cantidad * PrecioUnitarioEstimado, 2);
 }

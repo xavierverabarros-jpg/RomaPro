@@ -1,0 +1,60 @@
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.KardexLineaDto>
+@{
+    ViewData["Title"] = "Kardex valorizado";
+    var articuloId = (Guid)ViewBag.ArticuloId!;
+    var bodegaId = (Guid?)ViewBag.BodegaId;
+    var desde = (DateTime?)ViewBag.Desde;
+    var hasta = (DateTime?)ViewBag.Hasta;
+}
+<h1 class="h3 mb-1">Kardex valorizado</h1>
+<p class="text-muted">Costo promedio ponderado por artículo y bodega.</p>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <select class="form-select" name="articuloId" asp-items="ViewBag.Articulos" required></select>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="bodegaId" asp-items="ViewBag.Bodegas">
+            <option value="">Todas las bodegas</option>
+        </select>
+    </div>
+    <div class="col-md-2"><input class="form-control" type="date" name="desde" value="@desde?.ToString("yyyy-MM-dd")" title="Desde" /></div>
+    <div class="col-md-2"><input class="form-control" type="date" name="hasta" value="@hasta?.ToString("yyyy-MM-dd")" title="Hasta" /></div>
+    <div class="col-md-1"><button class="btn btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span></button></div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-info">Seleccione un artículo para ver su kardex. Sin líneas para el filtro actual.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr><th>Fecha</th><th>Tipo</th><th>Movimiento</th><th>Entrada</th><th>Salida</th><th>Costo u.</th><th>Costo total</th><th>Saldo cant.</th><th>Saldo valor</th><th>CPP</th><th>Doc.</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var k in Model.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap">@k.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <span class="badge badge-@(k.Tipo == "Ingreso" || k.Tipo == "AjustePositivo" ? "activo" : k.Tipo == "Egreso" || k.Tipo == "AjusteNegativo" ? "retirado" : "enhomologacion")">@k.Tipo</span>
+                        </td>
+                        <td>@k.CodigoMovimiento</td>
+                        <td>@(k.Entrada > 0 ? k.Entrada.ToString("N2") : "—")</td>
+                        <td>@(k.Salida > 0 ? k.Salida.ToString("N2") : "—")</td>
+                        <td>@k.CostoUnitario.ToString("N2")</td>
+                        <td>@k.CostoTotal.ToString("N2")</td>
+                        <td>@k.SaldoCantidad.ToString("N2")</td>
+                        <td>@k.SaldoValor.ToString("N2")</td>
+                        <td>@k.CostoPromedio.ToString("N2")</td>
+                        <td class="small">@(k.DocumentoOrigen ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @await Html.PartialAsync("_Paginador", Model)
+}

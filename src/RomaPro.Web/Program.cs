@@ -12,6 +12,9 @@ using RomaPro.Application.Modules.TalentoHumano.Services;
 using RomaPro.Application.Modules.Compras;
 using RomaPro.Application.Modules.Compras.Interfaces;
 using RomaPro.Application.Modules.Compras.Services;
+using RomaPro.Application.Modules.Inventarios;
+using RomaPro.Application.Modules.Inventarios.Interfaces;
+using RomaPro.Application.Modules.Inventarios.Services;
 using RomaPro.Application.Modules.Asociados.Services;
 using RomaPro.Application.Modules.Core;
 using RomaPro.Infrastructure.Auth;
@@ -104,6 +107,9 @@ builder.Services.AddScoped<IDocumentoEmpleadoRepository, DocumentoEmpleadoReposi
 builder.Services.AddScoped<ISolicitudAusenciaRepository, SolicitudAusenciaRepository>();
 builder.Services.AddScoped<IRequisicionRepository, RequisicionRepository>();
 builder.Services.AddScoped<IOrdenDeCompraRepository, OrdenDeCompraRepository>();
+builder.Services.AddScoped<IArticuloRepository, ArticuloRepository>();
+builder.Services.AddScoped<IBodegaRepository, BodegaRepository>();
+builder.Services.AddScoped<IMovimientoInventarioRepository, MovimientoInventarioRepository>();
 builder.Services.AddScoped<IChecklistPlantillaRepository, ChecklistPlantillaRepository>();
 
 // Servicios de módulo
@@ -120,6 +126,11 @@ builder.Services.AddScoped<IAlertaTalentoService, AlertaTalentoService>();
 builder.Services.AddScoped<IRequisicionService, RequisicionService>();
 builder.Services.AddScoped<IOrdenCompraService, OrdenCompraService>();
 builder.Services.AddScoped<IComprasSelectorService, ComprasSelectorService>();
+builder.Services.AddScoped<IArticuloService, ArticuloService>();
+builder.Services.AddScoped<IBodegaService, BodegaService>();
+builder.Services.AddScoped<IMovimientoInventarioService, MovimientoInventarioService>();
+builder.Services.AddScoped<IKardexService, KardexService>();
+builder.Services.AddScoped<IInventarioIntegracionService, RomaPro.Infrastructure.Integracion.InventarioIntegracionService>();
 builder.Services.AddScoped<RomaPro.Infrastructure.Export.IExportService, RomaPro.Infrastructure.Export.ExportService>();
 
 // Storage de archivos fuera de wwwroot
@@ -132,6 +143,7 @@ builder.Services.AddScoped<IModuloRegistro, ModuloCore>();
 builder.Services.AddScoped<IModuloRegistro, ModuloAsociados>();
 builder.Services.AddScoped<IModuloRegistro, ModuloTalentoHumano>();
 builder.Services.AddScoped<IModuloRegistro, ModuloCompras>();
+builder.Services.AddScoped<IModuloRegistro, ModuloInventarios>();
 
 // ─── MVC + antiforgery global ───────────────────────────────────────────────
 builder.Services.AddControllersWithViews();

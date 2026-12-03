@@ -1,0 +1,45 @@
+@model System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto>?
+@{
+    ViewData["Title"] = "Reportes de Inventarios";
+    var bodegaId = (Guid?)ViewBag.BodegaId;
+    var stock = (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto>)ViewBag.Stock!;
+}
+<h1 class="h3 mb-3">Reportes de Inventarios</h1>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <select class="form-select" name="bodegaId" asp-items="ViewBag.Bodegas">
+            <option value="">Todas las bodegas</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-semibold">Stock valorizado por artículo y bodega</div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead><tr><th>SKU</th><th>Artículo</th><th>Unidad</th><th>Bodega</th><th>Stock</th><th>CPP</th><th>Valorizado</th></tr></thead>
+                <tbody>
+                    @foreach (var s in stock)
+                    {
+                        <tr>
+                            <td>@s.Codigo</td>
+                            <td>@s.Articulo</td>
+                            <td>@s.UnidadMedida</td>
+                            <td>@(s.Bodega ?? "—")</td>
+                            <td>@s.Stock.ToString("N2")</td>
+                            <td>@s.CostoPromedio.ToString("N2")</td>
+                            <td class="fw-semibold">@s.Valorizado.ToString("N2")</td>
+                        </tr>
+                    }
+                    @if (stock.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4">Sin stock registrado.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

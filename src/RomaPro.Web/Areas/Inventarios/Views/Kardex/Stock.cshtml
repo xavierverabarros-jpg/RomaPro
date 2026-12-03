@@ -1,0 +1,46 @@
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto>
+@{
+    ViewData["Title"] = "Stock por bodega";
+    var bodegaId = (Guid?)ViewBag.BodegaId;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Stock por bodega (valorizado)</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-success" asp-action="ExportarStock" asp-route-bodegaId="@bodegaId">
+            <span class="bi bi-file-earmark-excel"></span> Exportar
+        </a>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <select class="form-select" name="bodegaId" asp-items="ViewBag.Bodegas">
+            <option value="">Todas las bodegas</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>SKU</th><th>Artículo</th><th>Unidad</th><th>Bodega</th><th>Stock</th><th>CPP</th><th>Valorizado</th></tr></thead>
+        <tbody>
+            @foreach (var s in Model.Items)
+            {
+                <tr>
+                    <td>@s.Codigo</td>
+                    <td>@s.Articulo</td>
+                    <td>@s.UnidadMedida</td>
+                    <td>@(s.Bodega ?? "—")</td>
+                    <td>@s.Stock.ToString("N2")</td>
+                    <td>@s.CostoPromedio.ToString("N2")</td>
+                    <td class="fw-semibold">@s.Valorizado.ToString("N2")</td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Sin stock registrado.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

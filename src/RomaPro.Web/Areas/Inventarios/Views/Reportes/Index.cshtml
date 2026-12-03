@@ -1,8 +1,8 @@
-@model System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto>?
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto>?
 @{
     ViewData["Title"] = "Reportes de Inventarios";
     var bodegaId = (Guid?)ViewBag.BodegaId;
-    var stock = (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto>)ViewBag.Stock!;
+    var stock = ViewBag.Stock as RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto> ?? new RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto>();
 }
 <h1 class="h3 mb-3">Reportes de Inventarios</h1>
 
@@ -22,7 +22,7 @@
             <table class="table table-sm table-hover align-middle">
                 <thead><tr><th>SKU</th><th>Artículo</th><th>Unidad</th><th>Bodega</th><th>Stock</th><th>CPP</th><th>Valorizado</th></tr></thead>
                 <tbody>
-                    @foreach (var s in stock)
+                    @foreach (var s in stock.Items)
                     {
                         <tr>
                             <td>@s.Codigo</td>
@@ -34,7 +34,7 @@
                             <td class="fw-semibold">@s.Valorizado.ToString("N2")</td>
                         </tr>
                     }
-                    @if (stock.Count == 0)
+                    @if (stock.Items.Count == 0)
                     {
                         <tr><td colspan="7" class="text-center text-muted py-4">Sin stock registrado.</td></tr>
                     }

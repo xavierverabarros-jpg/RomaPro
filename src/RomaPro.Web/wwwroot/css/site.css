@@ -319,3 +319,33 @@ a { transition: color var(--dur-fast) ease; }
   .pagination .page-link { background: var(--rp-surface); color: var(--rp-muted); border-color: var(--rp-line); }
   .pagination .page-item.active .page-link { background: var(--rp-accent); border-color: var(--rp-accent); color: #101827; }
 }
+
+/* ─── Submenús por módulo (sidebar) ────────── */
+.sidebar .nav-link .bi-chevron-down {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.sidebar .nav-link[aria-expanded="true"] .bi-chevron-down {
+  transform: rotate(180deg);
+}
+/* Sub-items: más pequeños, indentados bajo el grupo */
+.sidebar .nav-link-sub {
+  font-size: 0.875rem;
+  padding: 0.35rem 0.75rem;
+  color: #a9b7c9;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sidebar .nav-link-sub:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    transform: translateX(2px);
+  }
+}
+.sidebar .nav-link-sub.active {
+  background: rgba(37, 140, 251, 0.18);
+  color: #fff;
+  box-shadow: inset 3px 0 0 var(--rp-focus);
+}
+/* Collapse del submenú: transición suave de altura */
+.sidebar .collapse {
+  transition: height var(--dur-ui) var(--ease-out);
+}

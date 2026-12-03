@@ -3,6 +3,128 @@
 @inject IMenuService Menu
 @{
     var items = await Menu.ObtenerMenuAsync();
+
+    // Agrupar por módulo preservando el orden de aparición.
+    // Los ítems sin submenú (un solo elemento o módulo "Core") se muestran como links directos.
+    var grupos = new List<(string Modulo, List<MenuItemVm> Items)>();
+    foreach (var item in items)
+    {
+        var idx = grupos.FindIndex(g => g.Modulo == item.Modulo);
+        if (idx < 0) grupos.Add((item.Modulo, new List<MenuItemVm> { item }));
+        else grupos[idx].Items.Add(item);
+    }
+
+    // Íconos y etiquetas de los grupos (el primer ítem del módulo aporta su área como etiqueta)
+    static (string Icono, string Etiqueta) EstiloGrupo(string modulo, MenuItemVm primero) => modulo switch
+    {
+        "Core" => ("bi-house-door", "Inicio"),
+        "Asociados" => ("bi-people", "Asociados"),
+        "TalentoHumano" => ("bi-person-badge", "Talento Humano"),
+        "Compras" => ("bi-cart-plus", "Compras"),
+        "Inventarios" => ("bi-box-seam", "Inventarios"),
+        "Mantenimiento" => ("bi-tools", "Mantenimiento"),
+        "Notificaciones" => ("bi-bell", "Notificaciones"),
+        "Oficios" => ("bi-envelope-paper", "Oficios"),
+        _ => (primero.IconoCss ?? "bi-list", primero.Modulo)
+    };
+
+    var controladorActual = ViewContext.RouteData.Values["controller"]?.ToString();
+    var areaActual = ViewContext.RouteData.Values["area"]?.ToString();
+
+    // Un grupo está activo si alguno de sus ítems corresponde a la página actual
+    static bool GrupoActivo(List<MenuItemVm> grupoItems, string? controlador, string? area) =>
+        grupoItems.Any(i => string.Equals(controlador, i.Controlador, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(area ?? "", i.Area ?? "", StringComparison.OrdinalIgnoreCase));
+
+    async System.Threading.Tasks.Task RenderItem(MenuItemVm item)
+    {
+        var esActivo = string.Equals(controladorActual, item.Controlador, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(areaActual ?? "", item.Area ?? "", StringComparison.OrdinalIgnoreCase);
+        <a class="nav-link text-truncate @(esActivo ? "active" : "")" href="@Url.Action(item.Accion, item.Controlador, new { area = item.Area })"
+           aria-current="@(esActivo ? "page" : null)">
+            @if (!string.IsNullOrEmpty(item.IconoCss))
+            {
+                <i class="bi @item.IconoCss me-2"></i>
+            }
+            @item.Titulo
+        </a>
+    }
+
+    async System.Threading.Tasks.Task RenderGrupo(string modulo, List<MenuItemVm> grupoItems)
+    {
+        var (icono, etiqueta) = EstiloGrupo(modulo, grupoItems[0]);
+        var activo = GrupoActivo(grupoItems, controladorActual, areaActual);
+        var collapseId = "menu-" + modulo.ToLowerInvariant();
+
+        // Grupos de 1 ítem: link directo (p. ej. "Inicio" de Core se mantiene simple junto a otros)
+        if (modulo == "Core")
+        {
+            // Core: "Inicio" como link directo; el resto (Usuarios/Roles/Auditoría) agrupado como "Administración"
+            var inicio = grupoItems.FirstOrDefault(i => i.Controlador == "Home");
+            var admin = grupoItems.Where(i => i.Controlador != "Home").ToList();
+            if (inicio is not null)
+            {
+                var inicioActivo = string.Equals(controladorActual, inicio.Controlador, StringComparison.OrdinalIgnoreCase)
+                    && string.IsNullOrEmpty(areaActual);
+                <a class="nav-link text-truncate @(inicioActivo ? "active" : "")" href="@Url.Action(inicio.Accion, inicio.Controlador)">
+                    <i class="bi @inicio.IconoCss me-2"></i> @inicio.Titulo
+                </a>
+            }
+            if (admin.Count > 0)
+            {
+                var adminActivo = admin.Any(i => string.Equals(controladorActual, i.Controlador, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(areaActual, "Core", StringComparison.OrdinalIgnoreCase));
+                <a class="nav-link @(adminActivo ? "active" : "")" data-bs-toggle="collapse" href="#@collapseId" role="button"
+                   aria-expanded="@(adminActivo ? "true" : "false")" aria-controls="@collapseId">
+                    <i class="bi bi-gear me-2"></i> Administración <i class="bi bi-chevron-down ms-auto small"></i>
+                </a>
+                <div class="collapse @(adminActivo ? "show" : "")" id="@collapseId">
+                    <ul class="nav flex-column ms-3 border-start border-secondary-subtle ps-2 gap-1">
+                        @foreach (var sub in admin)
+                        {
+                            var subActivo = string.Equals(controladorActual, sub.Controlador, StringComparison.OrdinalIgnoreCase)
+                                && string.Equals(areaActual, "Core", StringComparison.OrdinalIgnoreCase);
+                            <li class="nav-item">
+                                <a class="nav-link nav-link-sub text-truncate @(subActivo ? "active" : "")" href="@Url.Action(sub.Accion, sub.Controlador, new { area = sub.Area })">
+                                    @if (!string.IsNullOrEmpty(sub.IconoCss))
+                                    {
+                                        <i class="bi @sub.IconoCss me-2"></i>
+                                    }
+                                    @sub.Titulo
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            return;
+        }
+
+        // Módulos de negocio: submenú colapsable
+        <a class="nav-link @(activo ? "active" : "")" data-bs-toggle="collapse" href="#@collapseId" role="button"
+           aria-expanded="@(activo ? "true" : "false")" aria-controls="@collapseId">
+            <i class="bi @icono me-2"></i> @etiqueta <i class="bi bi-chevron-down ms-auto small"></i>
+        </a>
+        <div class="collapse @(activo ? "show" : "")" id="@collapseId">
+            <ul class="nav flex-column ms-3 ps-2 gap-1">
+                @foreach (var sub in grupoItems)
+                {
+                    var subActivo = string.Equals(controladorActual, sub.Controlador, StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(areaActual ?? "", sub.Area ?? "", StringComparison.OrdinalIgnoreCase);
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-sub text-truncate @(subActivo ? "active" : "")" href="@Url.Action(sub.Accion, sub.Controlador, new { area = sub.Area })"
+                           aria-current="@(subActivo ? "page" : null)">
+                            @if (!string.IsNullOrEmpty(sub.IconoCss))
+                            {
+                                <i class="bi @sub.IconoCss me-2"></i>
+                            }
+                            @sub.Titulo
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
 }
 @* Sidebar de escritorio *@
 <nav class="sidebar d-none d-lg-block" aria-label="Menú principal">
@@ -11,24 +133,9 @@
         <span class="fw-bold ms-2">RomaPro</span>
     </div>
     <ul class="nav flex-column px-2 gap-1">
-        @{
-            var controladorActual = ViewContext.RouteData.Values["controller"]?.ToString();
-            var areaActual = ViewContext.RouteData.Values["area"]?.ToString();
-        }
-        @foreach (var item in items)
+        @foreach (var (modulo, grupoItems) in grupos)
         {
-            var esActivo = string.Equals(controladorActual, item.Controlador, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(areaActual ?? "", item.Area ?? "", StringComparison.OrdinalIgnoreCase);
-            <li class="nav-item">
-                <a class="nav-link text-truncate @(esActivo ? "active" : "")" href="@Url.Action(item.Accion, item.Controlador, new { area = item.Area })"
-                   aria-current="@(esActivo ? "page" : null)">
-                    @if (!string.IsNullOrEmpty(item.IconoCss))
-                    {
-                        <i class="bi @item.IconoCss me-2"></i>
-                    }
-                    @item.Titulo
-                </a>
-            </li>
+            await RenderGrupo(modulo, grupoItems);
         }
     </ul>
 </nav>
@@ -41,19 +148,9 @@
     </div>
     <div class="offcanvas-body">
         <ul class="nav flex-column gap-1">
-            @foreach (var item in items)
+            @foreach (var (modulo, grupoItems) in grupos)
             {
-                var esActivo = string.Equals(controladorActual, item.Controlador, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(areaActual ?? "", item.Area ?? "", StringComparison.OrdinalIgnoreCase);
-                <li class="nav-item">
-                    <a class="nav-link @(esActivo ? "active" : "")" href="@Url.Action(item.Accion, item.Controlador, new { area = item.Area })">
-                        @if (!string.IsNullOrEmpty(item.IconoCss))
-                        {
-                            <i class="bi @item.IconoCss me-2"></i>
-                        }
-                        @item.Titulo
-                    </a>
-                </li>
+                await RenderGrupo(modulo, grupoItems);
             }
         </ul>
     </div>

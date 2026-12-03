@@ -45,4 +45,11 @@ public interface IInventarioIntegracionService
 {
     /// <summary>Idempotente por OrdenCompraId. Los ítems de la requisición sin ArticuloId se saltan.</summary>
     Task<Result> RegistrarIngresoDesdeOrdenAsync(Guid ordenCompraId, string usuarioId);
+
+    /// <summary>
+    /// Idempotente por OrdenTrabajoId. Genera un Egreso por cada repuesto de la OT
+    /// (al CPP vigente por artículo+bodega) y devuelve el costo total consumido
+    /// para persistirlo en la OT. Reintento seguro.
+    /// </summary>
+    Task<Result<decimal>> RegistrarEgresosDesdeOrdenTrabajoAsync(Guid ordenTrabajoId, string usuarioId);
 }

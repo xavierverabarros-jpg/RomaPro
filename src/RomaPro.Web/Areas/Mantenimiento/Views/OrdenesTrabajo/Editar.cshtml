@@ -1,0 +1,76 @@
+@using RomaPro.Domain.Entities.Mantenimiento
+@model RomaPro.Application.Modules.Mantenimiento.Dtos.OrdenTrabajoInput
+@{
+    ViewData["Title"] = "Editar OT";
+    var ordenId = (Guid)ViewBag.OrdenId!;
+    var activosList = (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Mantenimiento.Dtos.ActivoDto>)ViewBag.ActivosList!;
+    var empleadosList = (System.Collections.Generic.IReadOnlyList<RomaPro.Domain.Entities.TalentoHumano.Empleado>)ViewBag.EmpleadosList!;
+}
+<h1 class="h3 mb-3">Editar OT (abierta)</h1>
+<div class="row"><div class="col-lg-7">
+<div class="card shadow-sm"><div class="card-body">
+<form method="post" asp-action="Editar">
+    <input type="hidden" name="id" value="@ordenId" />
+    <div class="row g-3">
+        <div class="col-md-12">
+            <label class="form-label">Activo *</label>
+            <select class="form-select" asp-for="ActivoId" required>
+                @foreach (var a in activosList)
+                {
+                    if (a.Id == Model.ActivoId)
+                    {
+                        <option value="@a.Id" selected="selected">@a.Codigo · @a.Nombre</option>
+                    }
+                    else
+                    {
+                        <option value="@a.Id">@a.Codigo · @a.Nombre</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Tipo *</label>
+            <select class="form-select" asp-for="Tipo" asp-items="Html.GetEnumSelectList<TipoOrdenTrabajo>()"></select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Prioridad *</label>
+            <select class="form-select" asp-for="Prioridad" asp-items="Html.GetEnumSelectList<PrioridadOrden>()"></select>
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Título *</label>
+            <input class="form-control" asp-for="Titulo" maxlength="200" required />
+        </div>
+        <div class="col-md-12">
+            <label class="form-label">Descripción</label>
+            <textarea class="form-control" asp-for="Descripcion" rows="2" maxlength="2000"></textarea>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Técnico asignado</label>
+            <select class="form-select" asp-for="TecnicoAsignadoId">
+                <option value="">Sin asignar</option>
+                @foreach (var e in empleadosList)
+                {
+                    if (e.Id == Model.TecnicoAsignadoId)
+                    {
+                        <option value="@e.Id" selected="selected">@e.NombreCompleto (@e.Codigo)</option>
+                    }
+                    else
+                    {
+                        <option value="@e.Id">@e.NombreCompleto (@e.Codigo)</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Fecha programada</label>
+            <input class="form-control" type="date" asp-for="FechaProgramada" />
+        </div>
+    </div>
+    <div asp-validation-summary="All" class="text-danger small mt-3"></div>
+    <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Guardar</button>
+        <a class="btn btn-outline-secondary" asp-action="Ficha" asp-route-id="@ordenId">Cancelar</a>
+    </div>
+</form>
+</div></div>
+</div></div>

@@ -15,6 +15,9 @@ using RomaPro.Application.Modules.Compras.Services;
 using RomaPro.Application.Modules.Inventarios;
 using RomaPro.Application.Modules.Inventarios.Interfaces;
 using RomaPro.Application.Modules.Inventarios.Services;
+using RomaPro.Application.Modules.Mantenimiento;
+using RomaPro.Application.Modules.Mantenimiento.Interfaces;
+using RomaPro.Application.Modules.Mantenimiento.Services;
 using RomaPro.Application.Modules.Asociados.Services;
 using RomaPro.Application.Modules.Core;
 using RomaPro.Infrastructure.Auth;
@@ -110,6 +113,9 @@ builder.Services.AddScoped<IOrdenDeCompraRepository, OrdenDeCompraRepository>();
 builder.Services.AddScoped<IArticuloRepository, ArticuloRepository>();
 builder.Services.AddScoped<IBodegaRepository, BodegaRepository>();
 builder.Services.AddScoped<IMovimientoInventarioRepository, MovimientoInventarioRepository>();
+builder.Services.AddScoped<IActivoRepository, ActivoRepository>();
+builder.Services.AddScoped<IOrdenTrabajoRepository, OrdenTrabajoRepository>();
+builder.Services.AddScoped<IPlanPreventivoRepository, PlanPreventivoRepository>();
 builder.Services.AddScoped<IChecklistPlantillaRepository, ChecklistPlantillaRepository>();
 
 // Servicios de módulo
@@ -131,6 +137,10 @@ builder.Services.AddScoped<IBodegaService, BodegaService>();
 builder.Services.AddScoped<IMovimientoInventarioService, MovimientoInventarioService>();
 builder.Services.AddScoped<IKardexService, KardexService>();
 builder.Services.AddScoped<IInventarioIntegracionService, RomaPro.Infrastructure.Integracion.InventarioIntegracionService>();
+builder.Services.AddScoped<IActivoService, RomaPro.Application.Modules.Mantenimiento.Services.ActivoService>();
+builder.Services.AddScoped<IOrdenTrabajoService, RomaPro.Application.Modules.Mantenimiento.Services.OrdenTrabajoService>();
+builder.Services.AddScoped<IPlanPreventivoService, RomaPro.Application.Modules.Mantenimiento.Services.PlanPreventivoService>();
+builder.Services.AddScoped<IIndicadoresService, RomaPro.Application.Modules.Mantenimiento.Services.IndicadoresService>();
 builder.Services.AddScoped<RomaPro.Infrastructure.Export.IExportService, RomaPro.Infrastructure.Export.ExportService>();
 
 // Storage de archivos fuera de wwwroot
@@ -144,6 +154,7 @@ builder.Services.AddScoped<IModuloRegistro, ModuloAsociados>();
 builder.Services.AddScoped<IModuloRegistro, ModuloTalentoHumano>();
 builder.Services.AddScoped<IModuloRegistro, ModuloCompras>();
 builder.Services.AddScoped<IModuloRegistro, ModuloInventarios>();
+builder.Services.AddScoped<IModuloRegistro, ModuloMantenimiento>();
 
 // ─── MVC + antiforgery global ───────────────────────────────────────────────
 builder.Services.AddControllersWithViews();

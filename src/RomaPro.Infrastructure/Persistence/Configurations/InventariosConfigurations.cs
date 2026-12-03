@@ -89,6 +89,7 @@ public class MovimientoInventarioConfiguration : IEntityTypeConfiguration<Movimi
         b.HasIndex(m => new { m.ArticuloId, m.Fecha });
         b.HasIndex(m => new { m.BodegaId, m.Fecha });
         b.HasIndex(m => m.OrdenCompraId);
+        b.HasIndex(m => m.OrdenTrabajoId);
     }
 }
 

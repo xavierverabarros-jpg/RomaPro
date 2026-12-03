@@ -31,6 +31,10 @@ public interface IMovimientoInventarioRepository
     Task<decimal> StockAsync(Guid articuloId, Guid bodegaId);
     /// <summary>Idempotencia del ingreso automático desde OC.</summary>
     Task<bool> ExisteMovimientoPorOrdenAsync(Guid ordenCompraId);
+    /// <summary>Idempotencia del egreso automático desde Mantenimiento.</summary>
+    Task<bool> ExisteMovimientoPorOrdenTrabajoAsync(Guid ordenTrabajoId);
+    /// <summary>Costo ya aplicado (Σ KardexLineas.CostoTotal de movimientos de esa OT) — para reintentos.</summary>
+    Task<decimal> CostoConsumidoPorOrdenTrabajoAsync(Guid ordenTrabajoId);
     /// <summary>Registra el movimiento y su línea de kardex (un solo cambio; el caller guarda).</summary>
     Task AgregarDirectoAsync(Domain.Entities.Inventarios.MovimientoInventario movimiento, Domain.Entities.Inventarios.KardexLinea linea);
     Task<(IReadOnlyList<KardexLinea> Lineas, int Total)> KardexAsync(Guid articuloId, Guid? bodegaId, DateTime? desde, DateTime? hasta, int pagina, int tamanoPagina);

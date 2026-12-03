@@ -129,6 +129,19 @@ public class MovimientoInventarioRepository(AppDbContext db) : IMovimientoInvent
     public Task<bool> ExisteMovimientoPorOrdenAsync(Guid ordenCompraId) =>
         db.MovimientosInventario.AnyAsync(m => m.OrdenCompraId == ordenCompraId && !m.Anulado);
 
+    public Task<bool> ExisteMovimientoPorOrdenTrabajoAsync(Guid ordenTrabajoId) =>
+        db.MovimientosInventario.AnyAsync(m => m.OrdenTrabajoId == ordenTrabajoId && !m.Anulado);
+
+    public async Task<decimal> CostoConsumidoPorOrdenTrabajoAsync(Guid ordenTrabajoId)
+    {
+        var movIds = db.MovimientosInventario
+            .Where(m => m.OrdenTrabajoId == ordenTrabajoId && !m.Anulado)
+            .Select(m => m.Id);
+        return await db.KardexLineas
+            .Where(k => movIds.Contains(k.MovimientoId))
+            .SumAsync(k => (decimal?)k.CostoTotal) ?? 0m;
+    }
+
     public async Task AgregarDirectoAsync(MovimientoInventario movimiento, KardexLinea linea)
     {
         await db.MovimientosInventario.AddAsync(movimiento);

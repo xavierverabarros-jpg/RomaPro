@@ -1,0 +1,89 @@
+@using RomaPro.Domain.Entities.Mantenimiento
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Mantenimiento.Dtos.ActivoDto>
+@{
+    ViewData["Title"] = "Inventario técnico de activos";
+    var (texto, categoriaId, criticidad, estado) = ((string?, int?, CriticidadActivo?, EstadoActivo?))ViewBag.Filtro!;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Inventario técnico de activos</h1>
+    <a class="btn btn-primary" asp-action="Crear"><span class="bi bi-plus-lg"></span> Nuevo activo</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Código, nombre, fabricante…" />
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="categoriaId" asp-items="ViewBag.Categorias">
+            <option value="">Todas las categorías</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="criticidad" asp-items="ViewBag.Criticidades">
+            <option value="">Toda criticidad</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="estado" asp-items="ViewBag.Estados">
+            <option value="">Todos los estados</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span> Filtrar</button>
+    </div>
+</form>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Código</th><th>Activo</th><th>Categoría</th><th>Ubicación</th><th>Criticidad</th><th>Estado</th><th>OTs vivas</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var a in Model.Items)
+            {
+                <tr>
+                    <td class="text-nowrap">@a.Codigo</td>
+                    <td>
+                        <a asp-action="Detalle" asp-route-id="@a.Id" class="fw-semibold text-decoration-none">@a.Nombre</a>
+                        <div class="text-muted small">@(a.Fabricante ?? "—") @(a.Modelo ?? "")</div>
+                    </td>
+                    <td>@a.Categoria</td>
+                    <td>@a.UbicacionFisica</td>
+                    <td>
+                        <span class="badge badge-@(a.Criticidad.ToLowerInvariant() switch {
+                            "critica" => "retirado",
+                            "alta" => "porvencer",
+                            "media" => "enhomologacion",
+                            _ => "potencial" })">@a.Criticidad</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-@(a.Estado.ToLowerInvariant() switch {
+                            "operativo" => "activo",
+                            "enmantenimiento" => "porvencer",
+                            "fueradeservicio" => "retirado",
+                            _ => "potencial" })">@a.Estado</span>
+                    </td>
+                    <td>@a.OrdenesAbiertas</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Detalle" asp-route-id="@a.Id">
+                            <span class="bi bi-box-arrow-up-right"></span>
+                        </a>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="8" class="text-center text-muted py-4">Sin activos registrados.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@await Html.PartialAsync("_Paginador", Model)

@@ -1646,6 +1646,9 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("OrdenCompraId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("OrdenTrabajoId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("RegistradoPor")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -1662,6 +1665,8 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("OrdenCompraId");
+
+                    b.HasIndex("OrdenTrabajoId");
 
                     b.HasIndex("ArticuloId", "Fecha");
 
@@ -1711,6 +1716,384 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                         .HasFilter("Anulado = 0");
 
                     b.ToTable("UnidadesMedida", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.Activo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("CategoriaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("CostoCompra")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Criticidad")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Fabricante")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaCompra")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Modelo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("NumeroSerie")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("ResponsableEmpleadoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UbicacionFisica")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("VisibleEnCatalogo")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("Estado");
+
+                    b.HasIndex("ResponsableEmpleadoId");
+
+                    b.HasIndex("CategoriaId", "VisibleEnCatalogo");
+
+                    b.ToTable("Activos", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.CategoriaActivo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique()
+                        .HasFilter("Anulado = 0");
+
+                    b.ToTable("CategoriasActivo", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.OrdenDeTrabajo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActivoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CanceladaFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CanceladaPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("CompletadaFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CompletadaPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("ConsumoRegistrado")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("CostoExterno")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CostoRepuestos")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaProgramada")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("HorasTrabajo")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("IniciadaFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IniciadaPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MotivoCancelacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("PlanPreventivoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Prioridad")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("TecnicoAsignadoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("CompletadaFecha");
+
+                    b.HasIndex("PlanPreventivoId");
+
+                    b.HasIndex("TecnicoAsignadoId");
+
+                    b.HasIndex("ActivoId", "Estado");
+
+                    b.HasIndex("Estado", "FechaProgramada");
+
+                    b.ToTable("OrdenesTrabajo", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.OrdenTrabajoRepuesto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ArticuloId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BodegaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Cantidad")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("OrdenTrabajoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BodegaId");
+
+                    b.HasIndex("OrdenTrabajoId");
+
+                    b.HasIndex("ArticuloId", "BodegaId");
+
+                    b.ToTable("OrdenesTrabajoRepuestos", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.PlanPreventivo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActivoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DescripcionTrabajo")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FrecuenciaTipo")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FrecuenciaValor")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("PrioridadDefault")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ProximaGeneracion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TituloPlantilla")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UltimaGeneracion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Vigente")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivoId");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique()
+                        .HasFilter("Anulado = 0");
+
+                    b.HasIndex("Vigente", "ProximaGeneracion");
+
+                    b.ToTable("PlanesPreventivos", (string)null);
                 });
 
             modelBuilder.Entity("RomaPro.Domain.Entities.TalentoHumano.Area", b =>
@@ -2781,6 +3164,87 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Navigation("BodegaDestino");
                 });
 
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.Activo", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Mantenimiento.CategoriaActivo", "Categoria")
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RomaPro.Domain.Entities.TalentoHumano.Empleado", "Responsable")
+                        .WithMany()
+                        .HasForeignKey("ResponsableEmpleadoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Categoria");
+
+                    b.Navigation("Responsable");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.OrdenDeTrabajo", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Mantenimiento.Activo", "Activo")
+                        .WithMany("OrdenesTrabajo")
+                        .HasForeignKey("ActivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RomaPro.Domain.Entities.Mantenimiento.PlanPreventivo", "PlanPreventivo")
+                        .WithMany()
+                        .HasForeignKey("PlanPreventivoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RomaPro.Domain.Entities.TalentoHumano.Empleado", "TecnicoAsignado")
+                        .WithMany()
+                        .HasForeignKey("TecnicoAsignadoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Activo");
+
+                    b.Navigation("PlanPreventivo");
+
+                    b.Navigation("TecnicoAsignado");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.OrdenTrabajoRepuesto", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Inventarios.Articulo", "Articulo")
+                        .WithMany()
+                        .HasForeignKey("ArticuloId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RomaPro.Domain.Entities.Inventarios.Bodega", "Bodega")
+                        .WithMany()
+                        .HasForeignKey("BodegaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RomaPro.Domain.Entities.Mantenimiento.OrdenDeTrabajo", "OrdenTrabajo")
+                        .WithMany("Repuestos")
+                        .HasForeignKey("OrdenTrabajoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Articulo");
+
+                    b.Navigation("Bodega");
+
+                    b.Navigation("OrdenTrabajo");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.PlanPreventivo", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Mantenimiento.Activo", "Activo")
+                        .WithMany("Planes")
+                        .HasForeignKey("ActivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Activo");
+                });
+
             modelBuilder.Entity("RomaPro.Domain.Entities.TalentoHumano.Area", b =>
                 {
                     b.HasOne("RomaPro.Domain.Entities.TalentoHumano.Area", "Padre")
@@ -2923,6 +3387,18 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("RomaPro.Domain.Entities.Inventarios.Bodega", b =>
                 {
                     b.Navigation("Ubicaciones");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.Activo", b =>
+                {
+                    b.Navigation("OrdenesTrabajo");
+
+                    b.Navigation("Planes");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.OrdenDeTrabajo", b =>
+                {
+                    b.Navigation("Repuestos");
                 });
 
             modelBuilder.Entity("RomaPro.Domain.Entities.TalentoHumano.Empleado", b =>

@@ -37,6 +37,8 @@ public class MovimientoInventario : EntityBase
     public DateTime Fecha { get; set; }
     /// <summary>Trazabilidad + idempotencia del ingreso automático desde Compras.</summary>
     public Guid? OrdenCompraId { get; set; }
+    /// <summary>Trazabilidad + idempotencia del egreso automático desde Mantenimiento.</summary>
+    public Guid? OrdenTrabajoId { get; set; }
 
     /// <summary>Fábrica validada: construye el movimiento aplicando las reglas de dominio.</summary>
     public static MovimientoInventario Crear(TipoMovimientoInventario tipo, Guid articuloId,

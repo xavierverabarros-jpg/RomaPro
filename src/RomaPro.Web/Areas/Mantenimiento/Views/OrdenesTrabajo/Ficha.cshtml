@@ -1,0 +1,154 @@
+@using RomaPro.Domain.Entities.Mantenimiento
+@model RomaPro.Application.Modules.Mantenimiento.Dtos.OrdenTrabajoDto
+@{
+    ViewData["Title"] = Model.Codigo + " — OT";
+    var repuestosVivos = Model.Repuestos.Where(r => r.Cantidad > 0).ToList();
+}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-1">@Model.Codigo · @Model.Titulo</h1>
+        <p class="text-muted mb-0">
+            <span class="badge badge-@(Model.Estado.ToLowerInvariant() switch {
+                "completada" => "activo",
+                "enproceso" => "porvencer",
+                "cancelada" => "retirado",
+                _ => "potencial" })">@Model.Estado</span>
+            <span class="badge badge-@(Model.Prioridad.ToLowerInvariant() switch {
+                "urgente" => "retirado",
+                "alta" => "porvencer",
+                "media" => "enhomologacion",
+                _ => "potencial" })">@Model.Prioridad</span>
+            @Model.Tipo · Activo: <strong>@Model.ActivoNombre</strong> (@Model.ActivoCodigo)
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
+</div>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (Model.Estado == "Completada" && !Model.ConsumoRegistrado && Model.Repuestos.Count > 0)
+{
+    <div class="alert alert-warning">
+        <span class="bi bi-exclamation-triangle"></span>
+        El descargo de repuestos a inventarios falló. Use <strong>Reintentar consumo</strong> (no duplica stock).
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Detalle</div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5">Técnico</dt><dd class="col-7">@(Model.Tecnico ?? "Sin asignar")</dd>
+                    <dt class="col-5">Programada</dt><dd class="col-7">@(Model.FechaProgramada?.ToString("dd/MM/yyyy") ?? "—")</dd>
+                    <dt class="col-5">Iniciada</dt><dd class="col-7">@(Model.IniciadaFecha?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</dd>
+                    <dt class="col-5">Completada</dt><dd class="col-7">@(Model.CompletadaFecha?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</dd>
+                    <dt class="col-5">Horas trabajo</dt><dd class="col-7">@(Model.HorasTrabajo > 0 ? Model.HorasTrabajo.ToString("N2") : "—")</dd>
+                    <dt class="col-5">Costo externo</dt><dd class="col-7">@Model.CostoExterno.ToString("N2")</dd>
+                    <dt class="col-5">Costo repuestos</dt><dd class="col-7">@Model.CostoRepuestos.ToString("N2")</dd>
+                    @if (!string.IsNullOrEmpty(Model.MotivoCancelacion))
+                    {
+                        <dt class="col-5">Cancelada por</dt><dd class="col-7 text-danger">@Model.MotivoCancelacion</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white fw-semibold">Descripción</div>
+            <div class="card-body small">@(Model.Descripcion ?? "—")</div>
+        </div>
+        @if (Model.Estado == "Abierta" || Model.Estado == "EnProceso")
+        {
+            <div class="card shadow-sm mt-3">
+                <div class="card-header bg-white fw-semibold">Acciones</div>
+                <div class="card-body">
+                    @if (Model.Estado == "Abierta")
+                    {
+                        <form method="post" asp-action="Iniciar" class="mb-2">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button class="btn btn-outline-primary w-100"><span class="bi bi-play"></span> Iniciar trabajo</button>
+                        </form>
+                    }
+                    @if (Model.Estado == "EnProceso")
+                    {
+                        <a class="btn btn-success w-100 mb-2" asp-action="Completar" asp-route-id="@Model.Id">
+                            <span class="bi bi-check2-all"></span> Completar (descarga repuestos)
+                        </a>
+                    }
+                    <form method="post" asp-action="Cancelar" class="d-flex gap-1">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input class="form-control form-control-sm" name="motivo" placeholder="Motivo de cancelación" maxlength="500" required />
+                        <button class="btn btn-sm btn-outline-danger">Cancelar</button>
+                    </form>
+                </div>
+            </div>
+        }
+        @if (Model.Estado == "Completada" && !Model.ConsumoRegistrado && Model.Repuestos.Count > 0)
+        {
+            <div class="card shadow-sm mt-3 border-warning">
+                <div class="card-body">
+                    <form method="post" asp-action="ReintentarConsumo">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button class="btn btn-warning w-100"><span class="bi bi-arrow-clockwise"></span> Reintentar consumo de repuestos</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Repuestos a consumir</div>
+            <div class="card-body">
+                @if (Model.AceptaRepuestos)
+                {
+                    <form method="post" asp-action="AgregarRepuesto" class="row g-2 mb-3">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="col-md-5">
+                            <select class="form-select form-select-sm" name="ArticuloId" required>
+                                <option value="">— Artículo —</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <select class="form-select form-select-sm" name="BodegaId" required>
+                                <option value="">— Bodega —</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <input class="form-control form-control-sm" type="number" step="0.01" min="0.01" name="Cantidad" placeholder="Cant." required />
+                        </div>
+                        <div class="col-md-1">
+                            <button class="btn btn-sm btn-primary w-100" type="submit"><span class="bi bi-plus-lg"></span></button>
+                        </div>
+                        <div class="col-12 form-text">
+                            Al completar la OT se descarga el stock al CPP vigente (validación todo-o-nada).
+                        </div>
+                    </form>
+                }
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Artículo</th><th>Bodega</th><th>Cantidad</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in repuestosVivos)
+                        {
+                            <tr>
+                                <td>@r.Articulo</td>
+                                <td>@r.Bodega</td>
+                                <td>@r.Cantidad.ToString("N2")</td>
+                            </tr>
+                        }
+                        @if (repuestosVivos.Count == 0)
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-3">Sin repuestos asignados.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

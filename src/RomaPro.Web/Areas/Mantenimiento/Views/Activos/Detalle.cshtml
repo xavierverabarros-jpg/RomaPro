@@ -1,0 +1,86 @@
+@model RomaPro.Application.Modules.Mantenimiento.Dtos.ActivoDto
+@{
+    ViewData["Title"] = Model.Codigo + " — " + Model.Nombre;
+}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 mb-1">@Model.Nombre</h1>
+        <p class="text-muted mb-0">
+            <span class="badge badge-@(Model.Estado.ToLowerInvariant() switch {
+                "operativo" => "activo",
+                "enmantenimiento" => "porvencer",
+                "fueradeservicio" => "retirado",
+                _ => "potencial" })">@Model.Estado</span>
+            <strong>@Model.Codigo</strong> · @Model.Categoria ·
+            Criticidad: <span class="badge badge-@(Model.Criticidad.ToLowerInvariant() switch {
+                "critica" => "retirado",
+                "alta" => "porvencer",
+                "media" => "enhomologacion",
+                _ => "potencial" })">@Model.Criticidad</span>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-action="Editar" asp-route-id="@Model.Id"><span class="bi bi-pencil"></span> Editar</a>
+        <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
+    </div>
+</div>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Ficha técnica</div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5">Ubicación</dt><dd class="col-7">@Model.UbicacionFisica</dd>
+                    <dt class="col-5">Responsable</dt><dd class="col-7">@(Model.Responsable ?? "—")</dd>
+                    <dt class="col-5">Fabricante</dt><dd class="col-7">@(Model.Fabricante ?? "—")</dd>
+                    <dt class="col-5">Modelo</dt><dd class="col-7">@(Model.Modelo ?? "—")</dd>
+                    <dt class="col-5">Nº de serie</dt><dd class="col-7">@(Model.NumeroSerie ?? "—")</dd>
+                    <dt class="col-5">Compra</dt><dd class="col-7">@(Model.FechaCompra?.ToString("dd/MM/yyyy") ?? "—") @(Model.CostoCompra.HasValue ? Model.CostoCompra.Value.ToString("N2") : "")</dd>
+                    <dt class="col-5">Notas</dt><dd class="col-7">@(Model.Notas ?? "—")</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white fw-semibold">Ciclo de vida</div>
+            <div class="card-body">
+                <form method="post" asp-action="CambiarEstado" class="d-flex gap-2 align-items-end">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="flex-grow-1">
+                        <label class="form-label small mb-1">Cambiar estado a</label>
+                        <select class="form-select form-select-sm" name="estado">
+                            @foreach (var e in Enum.GetValues<RomaPro.Domain.Entities.Mantenimiento.EstadoActivo>())
+                            {
+                                if (e.ToString() != Model.Estado)
+                                {
+                                    <option value="@e">@e</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary" type="submit">Aplicar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Órdenes de trabajo</div>
+            <div class="card-body">
+                <a class="btn btn-sm btn-outline-primary mb-2" asp-area="Mantenimiento" asp-controller="OrdenesTrabajo" asp-action="Crear">
+                    <span class="bi bi-plus-lg"></span> Nueva OT para este activo
+                </a>
+                <p class="text-muted small mb-0">Consulte el módulo Órdenes de trabajo filtrando por este activo para el historial completo.</p>
+            </div>
+        </div>
+    </div>
+</div>

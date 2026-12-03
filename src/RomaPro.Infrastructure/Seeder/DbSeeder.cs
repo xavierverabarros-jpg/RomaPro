@@ -10,6 +10,8 @@ using RomaPro.Domain.Entities.Asociados;
 using RomaPro.Domain.Entities.TalentoHumano;
 using RomaPro.Domain.Entities.Compras;
 using RomaPro.Domain.Entities.Inventarios;
+using RomaPro.Domain.Entities.Mantenimiento;
+using MPP = RomaPro.Application.Modules.Mantenimiento.MantenimientoPermissions;
 using IPP = RomaPro.Application.Modules.Inventarios.InventariosPermissions;
 using CPP = RomaPro.Application.Modules.Compras.ComprasPermissions;
 using RomaPro.Domain.Entities.Core;
@@ -45,6 +47,7 @@ public class DbSeeder(
         await SembrarCatalogosTalentoHumanoAsync();
         await SembrarCatalogosComprasAsync();
         await SembrarCatalogosInventariosAsync();
+        await SembrarCatalogosMantenimientoAsync();
 
         logger.LogInformation("Seeder completado.");
     }
@@ -99,7 +102,8 @@ public class DbSeeder(
         var codigosGerencia = new HashSet<string>
         {
             CPP.Acceder, CPP.RequisicionVer, CPP.OrdenVer, CPP.AprobarNivel2, CPP.Exportar,
-            IPP.Acceder, IPP.ArticuloVer, IPP.BodegaVer, IPP.MovimientoVer, IPP.KardexVer, IPP.Exportar
+            IPP.Acceder, IPP.ArticuloVer, IPP.BodegaVer, IPP.MovimientoVer, IPP.KardexVer, IPP.Exportar,
+            MPP.Acceder, MPP.ActivoVer, MPP.OrdenVer, MPP.PlanVer, MPP.IndicadoresVer, MPP.Exportar
         };
         await AsignarAsync(gerencia!, todos
             .Where(p => (p.Accion is "Ver" or "Acceder" or "Ejecutar" && p.Pantalla != "Homologacion")
@@ -119,11 +123,19 @@ public class DbSeeder(
             IPP.Acceder, IPP.ArticuloVer, IPP.ArticuloCrear, IPP.ArticuloEditar,
             IPP.BodegaVer, IPP.BodegaEditar, IPP.MovimientoVer, IPP.KardexVer, IPP.Exportar
         };
+        // Jefatura en Mantenimiento: completo excepto anular activos y anular órdenes
+        var codigosJefaturaMant = new HashSet<string>
+        {
+            MPP.Acceder, MPP.ActivoVer, MPP.ActivoCrear, MPP.ActivoEditar,
+            MPP.OrdenVer, MPP.OrdenCrear, MPP.OrdenEditar, MPP.OrdenEjecutar,
+            MPP.PlanVer, MPP.PlanEditar, MPP.IndicadoresVer, MPP.Exportar
+        };
         await AsignarAsync(jefatura!, todos
             .Where(p => p.Modulo is "Asociados" or "TalentoHumano"
                         || p.Codigo == CorePermissions.AuditoriaVer
                         || (p.Modulo == "Compras" && codigosJefaturaCompras.Contains(p.Codigo))
-                        || (p.Modulo == "Inventarios" && codigosJefaturaInv.Contains(p.Codigo)))
+                        || (p.Modulo == "Inventarios" && codigosJefaturaInv.Contains(p.Codigo))
+                        || (p.Modulo == "Mantenimiento" && codigosJefaturaMant.Contains(p.Codigo)))
             .Select(p => p.Id));
 
         // Empleado: autoservicio (Ver en Asociados + TH self-service)
@@ -397,6 +409,23 @@ public class DbSeeder(
             bodega.Ubicaciones.Add(new BodegaUbicacion { Codigo = "A-01-1", Pasillo = "A", Estante = "01", Nivel = "1" });
             bodega.Ubicaciones.Add(new BodegaUbicacion { Codigo = "A-01-2", Pasillo = "A", Estante = "01", Nivel = "2" });
             db.Bodegas.Add(bodega);
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private async Task SembrarCatalogosMantenimientoAsync()
+    {
+        if (!await db.CategoriasActivo.AnyAsync())
+        {
+            db.CategoriasActivo.AddRange(
+                new CategoriaActivo { Nombre = "Bomba" },
+                new CategoriaActivo { Nombre = "Vehiculo" },
+                new CategoriaActivo { Nombre = "Compresor" },
+                new CategoriaActivo { Nombre = "Aire acondicionado" },
+                new CategoriaActivo { Nombre = "Maquinaria" },
+                new CategoriaActivo { Nombre = "Herramienta mayor" },
+                new CategoriaActivo { Nombre = "Generador" },
+                new CategoriaActivo { Nombre = "Otro" });
             await db.SaveChangesAsync();
         }
     }

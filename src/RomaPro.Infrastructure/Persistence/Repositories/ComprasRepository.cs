@@ -139,3 +139,28 @@ public class OrdenDeCompraRepository(AppDbContext db) : IOrdenDeCompraRepository
         return await query.OrderByDescending(o => o.FechaOrden).ToListAsync();
     }
 }
+
+public class CotizacionRepository(AppDbContext db) : ICotizacionRepository
+{
+    public Task<Cotizacion?> ObtenerConDetallesAsync(Guid id) =>
+        db.Cotizaciones
+            .Include(c => c.Requisicion)
+            .Include(c => c.Asociado)
+            .Include(c => c.Detalles).ThenInclude(d => d.RequisicionItem)
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+    public async Task<IReadOnlyList<Cotizacion>> PorRequisicionAsync(Guid requisicionId) =>
+        await db.Cotizaciones
+            .Include(c => c.Requisicion)
+            .Include(c => c.Asociado)
+            .Include(c => c.Detalles).ThenInclude(d => d.RequisicionItem)
+            .Where(c => c.RequisicionId == requisicionId)
+            .OrderBy(c => c.Asociado.RazonSocial)
+            .ToListAsync();
+
+    public Task<bool> ExisteVivaAsync(Guid requisicionId, Guid asociadoId, Guid? excluyendoId = null) =>
+        db.Cotizaciones.AnyAsync(c => c.RequisicionId == requisicionId && c.AsociadoId == asociadoId
+            && !c.Anulado && (excluyendoId == null || c.Id != excluyendoId.Value));
+
+    public async Task AgregarAsync(Cotizacion cotizacion) => await db.Cotizaciones.AddAsync(cotizacion);
+}

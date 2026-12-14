@@ -1,0 +1,39 @@
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Compras.Dtos.RequisicionDto>
+@{
+    ViewData["Title"] = "Cotizaciones";
+}
+<h1 class="h3 mb-1">Cotizaciones</h1>
+<p class="text-muted">Requisiciones Aprobadas listas para cotizar con proveedores. Entre a una para solicitar cotizaciones, comparar y adjudicar.</p>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Código</th><th>Solicitante</th><th>Monto estimado</th><th>Fecha requerida</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@r.Codigo</td>
+                            <td>@r.SolicitantePor</td>
+                            <td>@r.MontoTotal.ToString("N2")</td>
+                            <td class="text-muted small">@r.FechaRequerida.ToString("dd/MM/yyyy")</td>
+                            <td><span class="badge badge-activo">@r.Estado</span></td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="PorRequisicion" asp-route-id="@r.Id" title="Cotizar">
+                                    <span class="bi bi-tags"></span>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">Sin requisiciones Aprobadas pendientes de cotización.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<partial name="_Paginador" model="Model" />

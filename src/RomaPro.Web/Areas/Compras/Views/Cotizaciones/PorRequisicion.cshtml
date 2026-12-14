@@ -1,0 +1,230 @@
+@model dynamic
+@{
+    ViewData["Title"] = "Cotizaciones de requisición";
+    var requisicion = (RomaPro.Application.Modules.Compras.Dtos.RequisicionDto)ViewBag.Requisicion!;
+    var cotizaciones = (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Compras.Dtos.CotizacionDto>)ViewBag.Cotizaciones!;
+    var comparativo = (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Compras.Dtos.ComparativoFilaDto>)ViewBag.Comparativo!;
+    var adjudicada = cotizaciones.FirstOrDefault(c => c.Adjudicada);
+}
+<div class="d-flex justify-content-between align-items-center mb-1">
+    <h1 class="h3 mb-0">
+        <span class="bi bi-tags"></span> Cotizaciones de @requisicion.Codigo
+    </h1>
+    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
+</div>
+<p class="text-muted">
+    @requisicion.SolicitantePor · monto estimado @requisicion.MontoTotal.ToString("N2") · @requisicion.Items.Count ítem(s)
+    @if (adjudicada != null)
+    {
+        <span class="badge badge-activo ms-2">Adjudicada a @adjudicada.ProveedorNombre</span>
+    }
+</p>
+
+@if (adjudicada == null)
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white fw-semibold">Solicitar cotización a proveedor</div>
+        <div class="card-body">
+            <form method="post" asp-action="Solicitar" asp-route-requisicionId="@requisicion.Id" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <div class="col-md-5">
+                    <select class="form-select" name="asociadoId" asp-items="ViewBag.Proveedores" required>
+                        <option value="">— Proveedor activo —</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <input class="form-control" type="text" name="observaciones" maxlength="1000" placeholder="Instrucciones para el proveedor (opcional)" />
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-primary w-100"><span class="bi bi-send"></span> Solicitar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@if (cotizaciones.Count > 0)
+{
+    foreach (var c in cotizaciones)
+    {
+        var recibida = c.Estado == "Recibida";
+        <div class="card shadow-sm mb-3 @(c.Adjudicada ? "border-success" : "")">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="fw-semibold">@c.ProveedorNombre</span>
+                    @switch (c.Estado)
+                    {
+                        case "Solicitada":
+                            <span class="badge badge-potencial ms-2">Solicitada</span>
+                            break;
+                        case "Recibida":
+                            <span class="badge badge-enhomologacion ms-2">Recibida</span>
+                            break;
+                        case "Descartada":
+                            <span class="badge badge-retirado ms-2">Descartada</span>
+                            break;
+                    }
+                    @if (c.Adjudicada)
+                    {
+                        <span class="badge badge-activo ms-1">ADJUDICADA</span>
+                    }
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    @if (c.CostoTotal.HasValue)
+                    {
+                        <span class="fw-semibold">@c.CostoTotal.Value.ToString("N2")</span>
+                    }
+                    @if (c.Adjudicada)
+                    {
+                        <a class="btn btn-sm btn-primary" asp-controller="Ordenes" asp-action="Emitir"
+                           asp-route-requisicionId="@requisicion.Id" asp-route-asociadoId="@c.AsociadoId" title="Emitir OC al adjudicado">
+                            <span class="bi bi-receipt"></span> Emitir OC
+                        </a>
+                    }
+                    else if (recibida)
+                    {
+                        <form method="post" asp-action="Adjudicar" asp-route-id="@c.Id" asp-route-requisicionId="@requisicion.Id" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm btn-outline-success" onclick="return confirm('¿Adjudicar a @c.ProveedorNombre? Las demás cotizaciones quedan desmarcadas.');">
+                                <span class="bi bi-trophy"></span> Adjudicar
+                            </button>
+                        </form>
+                        <form method="post" asp-action="Descartar" asp-route-id="@c.Id" asp-route-requisicionId="@requisicion.Id" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm btn-outline-warning"><span class="bi bi-x-circle"></span></button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="Anular" asp-route-id="@c.Id" asp-route-requisicionId="@requisicion.Id" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Anular esta solicitud de cotización?');">
+                                <span class="bi bi-trash"></span>
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+            <div class="card-body">
+                @if (recibida)
+                {
+                    <div class="row g-2 mb-2 small text-muted">
+                        <div class="col-md-4">Plazo de entrega: <strong>@c.PlazoEntregaDias día(s)</strong></div>
+                        <div class="col-md-4">Vigencia: <strong>@(c.VigenciaHasta?.ToString("dd/MM/yyyy") ?? "—")</strong></div>
+                        <div class="col-md-4">Respondió: <strong>@c.FechaRespuesta?.ToLocalTime().ToString("dd/MM/yyyy")</strong></div>
+                    </div>
+                }
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Ítem</th><th>Cantidad</th><th>Precio cotizado</th><th>Subtotal</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in c.Detalles)
+                        {
+                            <tr>
+                                <td>@d.Descripcion</td>
+                                <td>@d.Cantidad.ToString("0.##")</td>
+                                <td>
+                                    @if (recibida && !c.Adjudicada && c.Estado == "Recibida")
+                                    {
+                                        <input class="form-control form-control-sm" type="number" step="0.01" min="0"
+                                               name="precio_@d.Id" value="@d.PrecioCotizado" style="max-width:140px;"
+                                               form="formResp_@c.Id" />
+                                    }
+                                    else
+                                    {
+                                        @(d.PrecioCotizado?.ToString("N2") ?? "—")
+                                    }
+                                </td>
+                                <td>@(d.Subtotal?.ToString("N2") ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (c.Estado == "Recibida" && !c.Adjudicada)
+                {
+                    <form method="post" asp-action="RegistrarRespuesta" asp-route-id="@c.Id" asp-route-requisicionId="@requisicion.Id"
+                          id="formResp_@c.Id" class="row g-2 align-items-end mt-1">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-2">
+                            <label class="form-label small">Plazo (días)</label>
+                            <input class="form-control form-control-sm" type="number" name="plazoEntregaDias" min="0"
+                                   value="@c.PlazoEntregaDias" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Vigencia hasta</label>
+                            <input class="form-control form-control-sm" type="date" name="vigenciaHasta" value="@(c.VigenciaHasta?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Observaciones</label>
+                            <input class="form-control form-control-sm" type="text" name="observaciones" maxlength="1000" value="@c.Observaciones" />
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-sm btn-primary w-100"><span class="bi bi-check2"></span> Guardar precios</button>
+                        </div>
+                    </form>
+                }
+                else if (c.Estado == "Solicitada" && !string.IsNullOrEmpty(c.Observaciones))
+                {
+                    <div class="small text-muted"><span class="bi bi-chat-left-text"></span> @c.Observaciones</div>
+                }
+            </div>
+        </div>
+    }
+}
+
+@if (comparativo.Count > 0)
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-semibold">
+            <span class="bi bi-bar-chart-line"></span> Comparativo (cotizaciones recibidas, ordenadas por costo total)
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead><tr><th>#</th><th>Proveedor</th><th>Costo total</th><th>Plazo</th><th>Vigencia</th><th>Ítems sin precio</th><th>Estado</th></tr></thead>
+                <tbody>
+                    @{
+                        var posicion = 1;
+                        var mejorCosto = comparativo.FirstOrDefault(f => f.CostoTotal.HasValue)?.CostoTotal;
+                    }
+                    @foreach (var f in comparativo)
+                    {
+                        <tr class="@(f.Adjudicada ? "table-success" : "")">
+                            <td>@posicion</td>
+                            <td class="fw-semibold">@f.Proveedor</td>
+                            <td>
+                                @if (f.CostoTotal.HasValue)
+                                {
+                                    @if (mejorCosto == f.CostoTotal && !f.Adjudicada)
+                                    {
+                                        <span class="text-success fw-semibold">@f.CostoTotal.Value.ToString("N2") ▼</span>
+                                    }
+                                    else
+                                    {
+                                        @f.CostoTotal.Value.ToString("N2")
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td>@f.PlazoEntregaDias día(s)</td>
+                            <td>@(f.VigenciaHasta?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td>@(f.Faltantes > 0 ? $"{f.Faltantes} sin precio" : "completa")</td>
+                            <td>
+                                @if (f.Adjudicada)
+                                {
+                                    <span class="badge badge-activo">Adjudicada</span>
+                                }
+                                else if (posicion == 1 && mejorCosto.HasValue)
+                                {
+                                    <span class="badge badge-enhomologacion">Mejor oferta</span>
+                                }
+                            </td>
+                        </tr>
+                        posicion++;
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

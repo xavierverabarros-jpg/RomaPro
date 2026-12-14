@@ -51,6 +51,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChang
     public DbSet<Requisicion> Requisiciones => Set<Requisicion>();
     public DbSet<RequisicionItem> RequisicionesItems => Set<RequisicionItem>();
     public DbSet<OrdenDeCompra> OrdenesCompra => Set<OrdenDeCompra>();
+    public DbSet<Cotizacion> Cotizaciones => Set<Cotizacion>();
+    public DbSet<CotizacionDetalle> CotizacionesDetalles => Set<CotizacionDetalle>();
 
     // Inventarios
     public DbSet<Articulo> Articulos => Set<Articulo>();

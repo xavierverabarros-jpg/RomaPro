@@ -106,6 +106,7 @@ public class DbSeeder(
         var codigosGerencia = new HashSet<string>
         {
             CPP.Acceder, CPP.RequisicionVer, CPP.OrdenVer, CPP.AprobarNivel2, CPP.Exportar,
+            CPP.CotizacionVer, CPP.CotizacionEditar,
             IPP.Acceder, IPP.ArticuloVer, IPP.BodegaVer, IPP.MovimientoVer, IPP.KardexVer, IPP.Exportar,
             MPP.Acceder, MPP.ActivoVer, MPP.OrdenVer, MPP.PlanVer, MPP.IndicadoresVer, MPP.Exportar,
             NPP.Acceder, NPP.BandejaVer, NPP.AlertasVer,
@@ -121,7 +122,8 @@ public class DbSeeder(
         var codigosJefaturaCompras = new HashSet<string>
         {
             CPP.Acceder, CPP.RequisicionVer, CPP.RequisicionCrear, CPP.RequisicionEditar,
-            CPP.AprobarNivel1, CPP.OrdenVer, CPP.Exportar
+            CPP.AprobarNivel1, CPP.OrdenVer, CPP.Exportar,
+            CPP.CotizacionVer, CPP.CotizacionEditar
         };
         // Jefatura en Inventarios: todo excepto MovimientoRegistrar y ArticuloAnular
         var codigosJefaturaInv = new HashSet<string>

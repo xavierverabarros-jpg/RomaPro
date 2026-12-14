@@ -20,6 +20,9 @@ public static class ComprasPermissions
     public const string OrdenVer = "Compras.Orden.Ver";
     public const string OrdenCrear = "Compras.Orden.Crear";
     public const string OrdenEditar = "Compras.Orden.Editar";
+    /// <summary>Solicitar cotizaciones, registrar respuestas y adjudicar.</summary>
+    public const string CotizacionVer = "Compras.Cotizacion.Ver";
+    public const string CotizacionEditar = "Compras.Cotizacion.Editar";
     public const string Exportar = "Compras.Exportar";
 
     public static readonly PermissionDefinition[] Catalogo =
@@ -35,6 +38,8 @@ public static class ComprasPermissions
         new(OrdenVer, "Compras", "Orden", "Ver", "Ver órdenes de compra"),
         new(OrdenCrear, "Compras", "Orden", "Crear", "Emitir órdenes de compra"),
         new(OrdenEditar, "Compras", "Orden", "Editar", "Gestionar estados y anular órdenes"),
+        new(CotizacionVer, "Compras", "Cotizacion", "Ver", "Ver cotizaciones y comparativo"),
+        new(CotizacionEditar, "Compras", "Cotizacion", "Editar", "Solicitar cotizaciones, registrar respuestas y adjudicar"),
         new(Exportar, "Compras", "Exportar", "Ejecutar", "Exportar listados a Excel")
     ];
 }

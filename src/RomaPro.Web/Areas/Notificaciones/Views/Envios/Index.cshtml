@@ -1,0 +1,132 @@
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Notificaciones.Dtos.EnvioEmailDto>
+@{
+    ViewData["Title"] = "Bitácora de envíos";
+    var (texto, estado) = ((string?, string?))ViewBag.Filtro!;
+    var resumen = (RomaPro.Application.Modules.Notificaciones.Dtos.ResumenEnviosDto)ViewBag.Resumen!;
+    var hayFallos = resumen.Fallidos + resumen.Abandonados > 0;
+}
+<h1 class="h3 mb-1">Bitácora de envíos de email</h1>
+<p class="text-muted">
+    Outbox de la plataforma: cada notificación de bandeja encola un email que el worker envía con reintentos (backoff 1/2/4/8/16 min, máximo 5 intentos).
+</p>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-2 col-4"><div class="card shadow-sm text-center"><div class="card-body py-2">
+        <h4 class="mb-0">@resumen.EnColados</h4><small class="text-muted">En cola</small></div></div></div>
+    <div class="col-md-2 col-4"><div class="card shadow-sm text-center"><div class="card-body py-2">
+        <h4 class="mb-0 text-success">@resumen.Enviados</h4><small class="text-muted">Enviados</small></div></div></div>
+    <div class="col-md-2 col-4"><div class="card shadow-sm text-center"><div class="card-body py-2">
+        <h4 class="mb-0 text-warning">@resumen.Fallidos</h4><small class="text-muted">Fallidos</small></div></div></div>
+    <div class="col-md-2 col-4"><div class="card shadow-sm text-center"><div class="card-body py-2">
+        <h4 class="mb-0 text-danger">@resumen.Abandonados</h4><small class="text-muted">Abandonados</small></div></div></div>
+    <div class="col-md-4 col-12">
+        <div class="card shadow-sm h-100"><div class="card-body py-2">
+            @if (resumen.SmtpConfigurado)
+            {
+                <span class="badge badge-activo">SMTP configurado</span>
+                <small class="text-muted d-block mt-1">El worker envía automáticamente cada ciclo.</small>
+            }
+            else
+            {
+                <span class="badge badge-porvencer">SMTP no configurado</span>
+                <small class="text-muted d-block mt-1">Modo bandeja interna: los emails quedan EnColado sin consumir intentos. Configure la sección <code>Smtp</code> (user-secrets) y reencole.</small>
+            }
+        </div></div>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mb-3">
+    @if (hayFallos)
+    {
+        <form method="post" asp-action="ReencolarTodos">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-outline-primary" onclick="return confirm('¿Reencolar todos los envíos fallidos/abandonados?');">
+                <span class="bi bi-arrow-clockwise"></span> Reencolar todos (@resumen.Fallidos + @resumen.Abandonados)
+            </button>
+        </form>
+    }
+</div>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-4">
+        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Destinatario o asunto…" maxlength="100" />
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="estado">
+            <option value="">Todos los estados</option>
+            @foreach (var e in (string[])ViewBag.Estados)
+            {
+                if (e == estado)
+                {
+                    <option value="@e" selected="selected">@e</option>
+                }
+                else
+                {
+                    <option value="@e">@e</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Destinatario</th><th>Asunto</th><th>Estado</th><th>Intentos</th><th>Enviado</th><th>Próximo intento</th><th>Error</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var e in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@e.DestinatarioEmail</div>
+                                <small class="text-muted">@(e.DestinatarioNombre ?? "—")</small>
+                            </td>
+                            <td class="text-truncate" style="max-width:260px;" title="@e.Asunto">@e.Asunto</td>
+                            <td>
+                                @switch (e.Estado)
+                                {
+                                    case "EnColado":
+                                        <span class="badge badge-enhomologacion">En cola</span>
+                                        break;
+                                    case "Enviado":
+                                        <span class="badge badge-activo">Enviado</span>
+                                        break;
+                                    case "Fallido":
+                                        <span class="badge badge-porvencer">Fallido</span>
+                                        break;
+                                    case "Abandonado":
+                                        <span class="badge badge-vencido">Abandonado</span>
+                                        break;
+                                    default:
+                                        <span class="badge badge-potencial">@e.Estado</span>
+                                        break;
+                                }
+                            </td>
+                            <td>@e.Intentos / 5</td>
+                            <td class="small text-muted">@(e.EnviadoFecha?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                            <td class="small text-muted">@(e.Estado == "EnColado" ? e.ProximoIntento.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—")</td>
+                            <td class="text-truncate small text-danger" style="max-width:200px;" title="@e.UltimoError">@(e.UltimoError ?? "—")</td>
+                            <td class="text-end">
+                                @if (e.Estado is "Fallido" or "Abandonado")
+                                {
+                                    <form method="post" asp-action="Reencolar" asp-route-id="@e.Id" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button class="btn btn-sm btn-outline-primary" title="Reencolar"><span class="bi bi-arrow-clockwise"></span></button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">Sin envíos registrados aún.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<partial name="_Paginador" model="Model" />

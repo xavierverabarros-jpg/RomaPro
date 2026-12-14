@@ -11,3 +11,11 @@ public record ContadorNotificacionesDto(int NoLeidas, int Total);
 /// <summary>Alerta operativa consolidada (panel de vencimientos/stock).</summary>
 public record AlertaOperativaDto(string Categoria, string Titulo, string Detalle,
     DateTime? FechaReferencia, int DiasRestantes, bool Vencido, string? Url);
+
+public record EnvioEmailDto(Guid Id, string DestinatarioEmail, string? DestinatarioNombre,
+    string Asunto, string Estado, int Intentos, DateTime? EnviadoFecha, string? UltimoError,
+    DateTime ProximoIntento, DateTime FechaCreacion, Guid? NotificacionId);
+
+public record EnvioEmailFiltro(string? Texto, string? Estado);
+
+public record ResumenEnviosDto(int EnColados, int Enviados, int Fallidos, int Abandonados, bool SmtpConfigurado);

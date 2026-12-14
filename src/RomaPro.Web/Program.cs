@@ -151,7 +151,15 @@ builder.Services.AddScoped<IPlanPreventivoService, RomaPro.Application.Modules.M
 builder.Services.AddScoped<IIndicadoresService, RomaPro.Application.Modules.Mantenimiento.Services.IndicadoresService>();
 builder.Services.AddScoped<INotificacionService, NotificacionService>();
 builder.Services.AddScoped<IAlertasService, AlertasService>();
+builder.Services.AddScoped<IEnvioEmailService, EnvioEmailService>();
 builder.Services.AddScoped<INotificacionDispatcher, RomaPro.Infrastructure.Integracion.NotificacionDispatcher>();
+
+// Motor de email (outbox + worker SMTP): opciones desde sección "Smtp" (user-secrets/appsettings).
+// Sin Host configurado opera en modo bandeja interna (el worker no envía, no falla).
+builder.Services.Configure<RomaPro.Application.Modules.Notificaciones.Interfaces.SmtpOptions>(
+    builder.Configuration.GetSection(RomaPro.Application.Modules.Notificaciones.Interfaces.SmtpOptions.SectionName));
+builder.Services.AddScoped<RomaPro.Application.Modules.Notificaciones.Interfaces.IEmailSender, RomaPro.Infrastructure.Notificaciones.SmtpEmailSender>();
+builder.Services.AddHostedService<RomaPro.Infrastructure.Notificaciones.EnvioEmailWorker>();
 builder.Services.AddScoped<IOficioService, OficioService>();
 builder.Services.AddScoped<IOficiosCatalogoService, OficiosCatalogoService>();
 builder.Services.AddScoped<RomaPro.Infrastructure.Export.IExportService, RomaPro.Infrastructure.Export.ExportService>();

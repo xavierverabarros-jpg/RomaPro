@@ -70,6 +70,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChang
 
     // Notificaciones
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+    public DbSet<EnvioEmail> EnviosEmail => Set<EnvioEmail>();
 
     // Oficios
     public DbSet<Oficio> Oficios => Set<Oficio>();

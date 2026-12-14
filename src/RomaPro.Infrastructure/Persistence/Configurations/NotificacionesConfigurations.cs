@@ -20,3 +20,23 @@ public class NotificacionConfiguration : IEntityTypeConfiguration<Notificacion>
         b.HasIndex(n => new { n.UsuarioDestinoId, n.FechaCreacion });
     }
 }
+
+public class EnvioEmailConfiguration : IEntityTypeConfiguration<EnvioEmail>
+{
+    public void Configure(EntityTypeBuilder<EnvioEmail> b)
+    {
+        b.ToTable("EnviosEmail");
+        b.Property(e => e.DestinatarioEmail).HasMaxLength(256).IsRequired();
+        b.Property(e => e.DestinatarioNombre).HasMaxLength(256);
+        b.Property(e => e.Asunto).HasMaxLength(250).IsRequired();
+        b.Property(e => e.Cuerpo).HasMaxLength(8000).IsRequired();
+        b.Property(e => e.UltimoError).HasMaxLength(1000);
+
+        b.HasIndex(e => new { e.Estado, e.ProximoIntento });
+        b.HasIndex(e => e.FechaCreacion);
+        b.HasIndex(e => e.NotificacionId);
+        // El cuerpo con plantilla HTML puede exceder 8000 chars en casos extremos:
+        // NVARCHAR(MAX) explícito para no truncar.
+        b.Property(e => e.Cuerpo).HasColumnType("nvarchar(max)");
+    }
+}

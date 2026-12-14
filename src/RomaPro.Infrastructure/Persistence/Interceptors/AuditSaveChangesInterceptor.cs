@@ -46,7 +46,9 @@ public class AuditSaveChangesInterceptor(
         nameof(AuditLog), "IdentityUserRole<string>", "IdentityUserClaim<string>",
         "IdentityUserLogin<string>", "IdentityUserToken<string>", "RoleClaim",
         // Bandeja personal: alto volumen y sin valor de auditoría (su propio estado Leida es la trazabilidad)
-        "Notificacion"
+        "Notificacion",
+        // Bitácora de envíos email: es en sí misma la trazabilidad (estado/intentos/error)
+        "EnvioEmail"
     ];
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)

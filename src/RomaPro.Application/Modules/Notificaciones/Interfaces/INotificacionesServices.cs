@@ -13,6 +13,17 @@ public interface INotificacionService
     Task<Result> EliminarAsync(Guid id, string usuarioId);
 }
 
+/// <summary>Bitácora de envíos de email para la pantalla de administración.</summary>
+public interface IEnvioEmailService
+{
+    Task<PagedResult<EnvioEmailDto>> BuscarAsync(EnvioEmailFiltro filtro, int pagina, int tamanoPagina);
+    /// <summary>Reencola un envío Fallido/Abandonado (reinicio de intentos).</summary>
+    Task<Result> ReencolarAsync(Guid id);
+    /// <summary>Reencola TODOS los Fallido/Abandonado (botón de rescate masivo).</summary>
+    Task<Result<int>> ReencolarTodosAsync();
+    Task<ResumenEnviosDto> ResumenAsync();
+}
+
 /// <summary>
 /// Puerto anti-ciclo: definido en Application, implementado en Infrastructure.
 /// Crea notificaciones personales desde los servicios de otros módulos.

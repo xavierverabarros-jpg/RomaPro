@@ -1,5 +1,6 @@
 using RomaPro.Application.Common;
 using RomaPro.Application.Common.Interfaces;
+using RomaPro.Application.Modules.Notificaciones.Interfaces;
 using RomaPro.Application.Modules.TalentoHumano.Dtos;
 using RomaPro.Application.Modules.TalentoHumano.Interfaces;
 using RomaPro.Domain.Entities.TalentoHumano;
@@ -16,6 +17,7 @@ public class SolicitudAusenciaService(
     IRepository<SolicitudAusencia> repoBase,
     ICatalogoRepository<TipoAusencia> tiposAusencia,
     ICatalogoRepository<ConfiguracionTalento> configuraciones,
+    INotificacionDispatcher notificaciones,
     IUnitOfWork uow,
     TimeProvider time) : ISolicitudAusenciaService
 {
@@ -44,7 +46,11 @@ public class SolicitudAusenciaService(
         if (!resultado.Exito) return Result<SolicitudAusenciaDto>.Fallar(resultado.Error);
 
         var solicitud = resultado.Valor!;
-        if (enviarDirecto) solicitud.Enviar(); // Borrador→Pendiente
+        if (enviarDirecto)
+        {
+            solicitud.Enviar(); // Borrador→Pendiente
+            await NotificarJefaturaAsync(empleado, solicitud);
+        }
         await uow.GuardarCambiosAsync();
         return Result<SolicitudAusenciaDto>.Ok(Mapear(solicitud));
     }
@@ -103,6 +109,7 @@ public class SolicitudAusenciaService(
             solicitud.Enviar();
         }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        await NotificarJefaturaAsync(empleado, solicitud);
         await uow.GuardarCambiosAsync();
         return Result.Ok();
     }
@@ -147,6 +154,8 @@ public class SolicitudAusenciaService(
                 solicitud.ObservacionesAprobador = Truncar(observaciones, 500);
         }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        await NotificarEmpleadoAsync(solicitud, TipoDto.Aprobacion,
+            "Ausencia aprobada por jefatura", null);
         await uow.GuardarCambiosAsync();
         return Result.Ok();
     }
@@ -161,6 +170,8 @@ public class SolicitudAusenciaService(
             solicitud!.Rechazar(usuarioId, motivo, time.GetUtcNow().UtcDateTime);
         }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        await NotificarEmpleadoAsync(solicitud, TipoDto.Rechazo,
+            "Ausencia rechazada", motivo);
         await uow.GuardarCambiosAsync();
         return Result.Ok();
     }
@@ -181,6 +192,8 @@ public class SolicitudAusenciaService(
             solicitud.AprobarPorRrhh(usuarioId, time.GetUtcNow().UtcDateTime);
         }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        await NotificarEmpleadoAsync(solicitud, TipoDto.Aprobacion,
+            "Ausencia aprobada definitivamente", "Su solicitud fue aprobada por RRHH.");
         await uow.GuardarCambiosAsync();
         return Result.Ok();
     }
@@ -195,6 +208,8 @@ public class SolicitudAusenciaService(
             solicitud.Rechazar(usuarioId, motivo, time.GetUtcNow().UtcDateTime);
         }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        await NotificarEmpleadoAsync(solicitud, TipoDto.Rechazo,
+            "Ausencia rechazada por RRHH", motivo);
         await uow.GuardarCambiosAsync();
         return Result.Ok();
     }
@@ -292,6 +307,33 @@ public class SolicitudAusenciaService(
     }
 
     private async Task<Empleado?> repoBaseEmpleado(Guid id) => await empleados.ObtenerFichaAsync(id);
+
+    // ── notificaciones (fail-soft: el dispatcher nunca rompe el flujo) ──────
+
+    /// <summary>Avisa a la jefatura del empleado que hay una solicitud pendiente.</summary>
+    private async Task NotificarJefaturaAsync(Empleado empleado, SolicitudAusencia solicitud)
+    {
+        if (empleado.JefeId.HasValue)
+        {
+            var jefe = await empleados.ObtenerFichaAsync(empleado.JefeId.Value);
+            if (jefe?.UsuarioId is { Length: > 0 } jefeUsuarioId)
+                await notificaciones.NotificarAsync(jefeUsuarioId, TipoDto.Aprobacion,
+                    $"Solicitud de ausencia pendiente: {empleado.NombreCompleto}",
+                    $"{solicitud.TipoAusencia.Nombre} del {solicitud.FechaInicio:dd/MM/yyyy} al {solicitud.FechaFin:dd/MM/yyyy} ({solicitud.DiasCalendario} día(s)).",
+                    "/TalentoHumano/Aprobaciones/PendientesJefatura");
+        }
+    }
+
+    /// <summary>Avisa al empleado dueño de la solicitud el resultado de su trámite.</summary>
+    private async Task NotificarEmpleadoAsync(SolicitudAusencia solicitud, TipoDto tipo, string titulo, string? detalle)
+    {
+        var empleado = solicitud.Empleado ?? await empleados.ObtenerFichaAsync(solicitud.EmpleadoId);
+        if (empleado?.UsuarioId is { Length: > 0 } usuarioId)
+            await notificaciones.NotificarAsync(usuarioId, tipo, titulo,
+                $"{solicitud.TipoAusencia.Nombre} del {solicitud.FechaInicio:dd/MM/yyyy} al {solicitud.FechaFin:dd/MM/yyyy}" +
+                (string.IsNullOrWhiteSpace(detalle) ? "" : $" — {detalle}"),
+                "/TalentoHumano/MisSolicitudes");
+    }
 
     private static string? ValidarFechas(SolicitudAusenciaInput input)
     {

@@ -9,8 +9,22 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+@using RomaPro.Application.Common.Interfaces
+@using RomaPro.Application.Modules.Notificaciones.Interfaces
+@inject ICurrentUserService CurrentUser
+@inject INotificacionService Notificaciones
 @{
     var usuario = User.Identity?.Name;
+    // Campana: contador de no-leídas solo para usuarios autenticados con bandeja activa.
+    // Zero Trust: el permiso se consulta server-side; sin permiso no se muestra (ni se consulta).
+    int? noLeidas = null;
+    var usuarioId = CurrentUser.UsuarioId;
+    if (User.Identity?.IsAuthenticated == true && usuarioId != null
+        && await CurrentUser.TienePermisoAsync(RomaPro.Application.Modules.Notificaciones.NotificacionesPermissions.BandejaVer))
+    {
+        var contador = await Notificaciones.ContadorAsync(usuarioId);
+        noLeidas = contador.NoLeidas;
+    }
 }
 <div class="d-flex">
     @await Html.PartialAsync("_SidebarMenu")
@@ -23,6 +37,20 @@
                 </button>
                 <span class="navbar-text text-muted small d-none d-md-inline">Plataforma Administrativa</span>
                 <div class="ms-auto d-flex align-items-center gap-2">
+                    @if (noLeidas.HasValue)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary position-relative" asp-area="Notificaciones"
+                           asp-controller="Bandeja" asp-action="Index" title="Mi bandeja de notificaciones">
+                            <span class="bi bi-bell"></span>
+                            @if (noLeidas.Value > 0)
+                            {
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger badge-pulso">
+                                    @(noLeidas.Value > 99 ? "99+" : noLeidas.Value.ToString())
+                                    <span class="visually-hidden">notificaciones no leídas</span>
+                                </span>
+                            }
+                        </a>
+                    }
                     <span class="small text-muted">@usuario</span>
                     <form method="post" asp-area="Core" asp-controller="Account" asp-action="Logout" class="d-inline">
                         <button type="submit" class="btn btn-sm btn-outline-secondary" title="Cerrar sesión">

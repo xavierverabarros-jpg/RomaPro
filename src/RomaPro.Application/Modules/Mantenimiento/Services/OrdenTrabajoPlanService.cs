@@ -1,6 +1,7 @@
 using RomaPro.Application.Common;
 using RomaPro.Application.Common.Interfaces;
 using RomaPro.Application.Modules.Inventarios.Interfaces;
+using RomaPro.Application.Modules.Notificaciones.Interfaces;
 using RomaPro.Application.Modules.TalentoHumano.Interfaces;
 using RomaPro.Application.Modules.Mantenimiento.Dtos;
 using RomaPro.Application.Modules.Mantenimiento.Interfaces;
@@ -15,6 +16,7 @@ public class OrdenTrabajoService(
     IPlanPreventivoRepository planes,
     IEmpleadoRepository empleados,
     IInventarioIntegracionService inventario,
+    INotificacionDispatcher notificaciones,
     IRepository<OrdenDeTrabajo> repoBase,
     IRepository<OrdenTrabajoRepuesto> repoRepuestos,
     IUnitOfWork uow,
@@ -72,6 +74,7 @@ public class OrdenTrabajoService(
         };
         await repoBase.AgregarAsync(orden);
         await uow.GuardarCambiosAsync();
+        await NotificarTecnicoAsync(orden);
         var ficha = await ordenes.ObtenerConDetallesAsync(orden.Id);
         return Result<OrdenTrabajoDto>.Ok(Mapear(ficha!));
     }
@@ -89,9 +92,13 @@ public class OrdenTrabajoService(
         orden.Titulo = input.Titulo.Trim();
         orden.Descripcion = input.Descripcion?.Trim();
         orden.Prioridad = input.Prioridad;
+        var tecnicoAnterior = orden.TecnicoAsignadoId;
         orden.TecnicoAsignadoId = input.TecnicoAsignadoId;
         orden.FechaProgramada = input.FechaProgramada;
         await uow.GuardarCambiosAsync();
+        // Notificar solo si cambió el técnico asignado
+        if (input.TecnicoAsignadoId.HasValue && input.TecnicoAsignadoId != tecnicoAnterior)
+            await NotificarTecnicoAsync(orden);
         return Result.Ok();
     }
 
@@ -222,6 +229,19 @@ public class OrdenTrabajoService(
         if (string.IsNullOrWhiteSpace(input.Titulo)) return "El título es obligatorio.";
         if (input.Titulo.Trim().Length > 200) return "El título no puede exceder 200 caracteres.";
         return null;
+    }
+
+    /// <summary>Notificación fail-soft al técnico asignado de la OT.</summary>
+    private async Task NotificarTecnicoAsync(OrdenDeTrabajo orden)
+    {
+        if (!orden.TecnicoAsignadoId.HasValue) return;
+        var tecnico = await empleados.ObtenerFichaAsync(orden.TecnicoAsignadoId.Value);
+        if (tecnico?.UsuarioId is not { Length: > 0 } usuarioId) return;
+        await notificaciones.NotificarAsync(usuarioId, TipoDto.Informativa,
+            $"OT {orden.Codigo} asignada: {orden.Titulo}",
+            $"{orden.Activo?.Nombre ?? orden.ActivoId.ToString()} — prioridad {orden.Prioridad}" +
+            (orden.FechaProgramada.HasValue ? $" — programada {orden.FechaProgramada.Value:dd/MM/yyyy}" : ""),
+            $"/Mantenimiento/OrdenesTrabajo/Ficha/{orden.Id}");
     }
 
     public static OrdenTrabajoDto Mapear(OrdenDeTrabajo o) => new(

@@ -1,0 +1,100 @@
+@model IReadOnlyList<RomaPro.Application.Modules.Notificaciones.Dtos.AlertaOperativaDto>
+@{
+    ViewData["Title"] = "Alertas operativas";
+    var diasUsados = (int)ViewBag.DiasUsados!;
+}
+<h1 class="h3 mb-1">Alertas operativas</h1>
+<p class="text-muted">Vencimientos y riesgos consolidados de todos los módulos (ventana de @diasUsados días). Cada sección respeta sus permisos.</p>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <select class="form-select" name="dias">
+            @foreach (var d in new[] { 7, 15, 30, 60, 90, 180 })
+            {
+                if (d == diasUsados)
+                {
+                    <option value="@d" selected="selected">Próximos @d días</option>
+                }
+                else
+                {
+                    <option value="@d">Próximos @d días</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Aplicar</button></div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="card shadow-sm"><div class="card-body text-center text-muted py-5">
+        Sin alertas en la ventana seleccionada. 🎉
+    </div></div>
+}
+else
+{
+    var grupos = Model.GroupBy(a => a.Categoria).OrderBy(g => g.Key).ToList();
+    <div class="row g-3">
+        @foreach (var g in grupos)
+        {
+            var vencidas = g.Count(a => a.Vencido);
+            <div class="col-12 col-xl-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-white d-flex align-items-center">
+                        <span class="fw-semibold">@g.Key</span>
+                        <span class="badge ms-2 @(vencidas > 0 ? "badge-vencido" : "badge-porvencer")">@g.Count() alerta(s)</span>
+                        @if (vencidas > 0)
+                        {
+                            <span class="badge badge-vencido ms-1">@vencidas vencida(s)</span>
+                        }
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <tbody>
+                                    @foreach (var a in g.Take(15))
+                                    {
+                                        <tr>
+                                            <td style="width: 12px;" class="ps-3">
+                                                @if (a.Vencido)
+                                                {
+                                                    <span class="bi bi-exclamation-circle-fill text-danger" title="Vencido"></span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="bi bi-clock text-warning" title="Por vencer"></span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="fw-semibold small">@a.Titulo</div>
+                                                <div class="text-muted small">@a.Detalle</div>
+                                            </td>
+                                            <td class="text-end pe-3 text-nowrap">
+                                                @if (a.FechaReferencia.HasValue)
+                                                {
+                                                    <div class="small @(a.Vencido ? "text-danger fw-semibold" : "text-muted")">
+                                                        @(a.Vencido ? "Venció" : "Vence") @a.FechaReferencia.Value.ToString("dd/MM/yyyy")
+                                                    </div>
+                                                }
+                                                @if (!string.IsNullOrEmpty(a.Url))
+                                                {
+                                                    <a class="btn btn-sm btn-outline-primary" href="@a.Url" title="Ir">
+                                                        <span class="bi bi-box-arrow-up-right"></span>
+                                                    </a>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                    @if (g.Count() > 15)
+                                    {
+                                        <tr><td colspan="3" class="text-center text-muted small py-2">… y @(g.Count() - 15) más</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

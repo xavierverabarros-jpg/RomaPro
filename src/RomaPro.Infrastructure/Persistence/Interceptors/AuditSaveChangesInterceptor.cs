@@ -44,7 +44,9 @@ public class AuditSaveChangesInterceptor(
     private static readonly string[] EntidadesExcluidas =
     [
         nameof(AuditLog), "IdentityUserRole<string>", "IdentityUserClaim<string>",
-        "IdentityUserLogin<string>", "IdentityUserToken<string>", "RoleClaim"
+        "IdentityUserLogin<string>", "IdentityUserToken<string>", "RoleClaim",
+        // Bandeja personal: alto volumen y sin valor de auditoría (su propio estado Leida es la trazabilidad)
+        "Notificacion"
     ];
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)

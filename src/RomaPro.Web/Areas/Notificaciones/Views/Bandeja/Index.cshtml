@@ -1,0 +1,138 @@
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Notificaciones.Dtos.NotificacionDto>
+@{
+    ViewData["Title"] = "Mi bandeja";
+    var (texto, tipo, leida) = ((string?, string?, bool?))ViewBag.Filtro!;
+}
+<h1 class="h3 mb-3">Mi bandeja de notificaciones</h1>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-4">
+        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Buscar en título o mensaje…" maxlength="100" />
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="tipo">
+            <option value="">Todos los tipos</option>
+            @foreach (var t in (string[])ViewBag.Tipos)
+            {
+                if (t == tipo)
+                {
+                    <option value="@t" selected="selected">@t</option>
+                }
+                else
+                {
+                    <option value="@t">@t</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="leida">
+            <option value="">Todas</option>
+            @if (leida == true)
+            {
+                <option value="true" selected="selected">No leídas</option>
+            }
+            else
+            {
+                <option value="true">No leídas</option>
+            }
+            @if (leida == false)
+            {
+                <option value="false" selected="selected">Leídas</option>
+            }
+            else
+            {
+                <option value="false">Leídas</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+    <div class="col-md-2 text-end">
+        <form method="post" asp-action="MarcarTodasLeidas" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-outline-primary w-100" type="submit" title="Marcar todas como leídas">
+                <span class="bi bi-check2-all"></span> Marcar todas
+            </button>
+        </form>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th></th><th>Tipo</th><th>Título</th><th>Mensaje</th><th>Fecha</th><th class="text-end">Acciones</th></tr></thead>
+                <tbody>
+                    @foreach (var n in Model.Items)
+                    {
+                        <tr class="@(n.Leida ? "" : "fw-semibold tabla-fila-noleida")">
+                            <td>
+                                @if (!n.Leida)
+                                {
+                                    <span class="badge rounded-pill bg-primary" title="No leída">&nbsp;</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-secondary-subtle" title="Leída">&nbsp;</span>
+                                }
+                            </td>
+                            <td>
+                                @switch (n.Tipo)
+                                {
+                                    case "Aprobacion":
+                                        <text><span class="bi bi-check2-circle text-success" title="Aprobación"></span></text>
+                                        break;
+                                    case "Rechazo":
+                                        <text><span class="bi bi-x-circle text-danger" title="Rechazo"></span></text>
+                                        break;
+                                    case "Alerta":
+                                        <text><span class="bi bi-exclamation-triangle text-warning" title="Alerta"></span></text>
+                                        break;
+                                    default:
+                                        <text><span class="bi bi-info-circle text-secondary" title="Informativa"></span></text>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(n.Url))
+                                {
+                                    <a href="@n.Url">@n.Titulo</a>
+                                }
+                                else
+                                {
+                                    @n.Titulo
+                                }
+                            </td>
+                            <td class="text-truncate" style="max-width: 320px;" title="@n.Mensaje">@(n.Mensaje ?? "—")</td>
+                            <td class="text-muted small">@n.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-end">
+                                @if (!n.Leida)
+                                {
+                                    <form method="post" asp-action="MarcarLeida" asp-route-id="@n.Id" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button class="btn btn-sm btn-outline-primary" title="Marcar como leída">
+                                            <span class="bi bi-check2"></span>
+                                        </button>
+                                    </form>
+                                }
+                                <form method="post" asp-action="Eliminar" asp-route-id="@n.Id" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-sm btn-outline-danger" title="Eliminar"
+                                            onclick="return confirm('¿Eliminar esta notificación?');">
+                                        <span class="bi bi-trash"></span>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">No hay notificaciones. 🎉</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<partial name="_Paginador" model="Model" />

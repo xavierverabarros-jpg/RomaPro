@@ -198,6 +198,20 @@ main[role="main"] > * {
 .badge-vencido { background: #f8d7da; color: #842029; border-color: #f1aeb5; }
 .badge-porvencer { background: #fff3cd; color: #664520; border-color: #ffe08a; }
 
+/* ─── Notificaciones: bandeja ──────────────── */
+.tabla-fila-noleida { background: rgba(13, 110, 253, 0.045); }
+.tabla-fila-noleida:hover { background: rgba(13, 110, 253, 0.08) !important; }
+.badge-pulso {
+  animation: pulso 2s var(--ease-out) infinite;
+}
+@keyframes pulso {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge-pulso { animation: none; }
+}
+
 /* ─── Alertas (TempData): entrada suave, exit rápido ── */
 .alert {
   animation: alertEnter 220ms var(--ease-out) both;

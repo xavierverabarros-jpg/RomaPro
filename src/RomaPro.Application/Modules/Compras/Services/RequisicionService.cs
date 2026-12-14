@@ -1,6 +1,7 @@
 using RomaPro.Application.Common;
 using RomaPro.Application.Common.Interfaces;
 using RomaPro.Application.Modules.Asociados.Interfaces;
+using RomaPro.Application.Modules.Notificaciones.Interfaces;
 using RomaPro.Application.Modules.TalentoHumano.Interfaces;
 using RomaPro.Application.Modules.Compras.Dtos;
 using RomaPro.Application.Modules.Compras.Interfaces;
@@ -26,6 +27,7 @@ public class RequisicionService(
     IRepository<RequisicionItem> repoItems,
     IPermissionChecker permisos,
     IFileStorage storage,
+    INotificacionDispatcher notificaciones,
     IUnitOfWork uow,
     TimeProvider time) : IRequisicionService
 {
@@ -102,6 +104,7 @@ public class RequisicionService(
             var (nivel, errorNivel) = await CalcularNivelAsync(requisicion.MontoTotal);
             if (errorNivel != null) return Result<RequisicionDto>.Fallar(errorNivel);
             requisicion.Enviar(nivel);
+            await NotificarNivelAsync(requisicion);
         }
 
         await repoBase.AgregarAsync(requisicion);
@@ -166,6 +169,7 @@ public class RequisicionService(
             requisicion.Enviar(nivel);
         }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        await NotificarNivelAsync(requisicion);
         await uow.GuardarCambiosAsync();
         return Result.Ok();
     }
@@ -272,6 +276,18 @@ public class RequisicionService(
             requisicion.AprobarNivel(nivel, usuarioId, time.GetUtcNow().UtcDateTime);
         }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+
+        if (requisicion.Estado == EstadoRequisicion.Aprobada)
+        {
+            await notificaciones.NotificarAsync(requisicion.SolicitanteUsuarioId, TipoDto.Aprobacion,
+                $"Requisición {requisicion.Codigo} aprobada",
+                "Su requisición fue aprobada y puede emitirse la orden de compra.",
+                $"/Compras/MisRequisiciones");
+        }
+        else
+        {
+            await NotificarNivelAsync(requisicion);
+        }
         await uow.GuardarCambiosAsync();
         return Result.Ok();
     }
@@ -299,16 +315,37 @@ public class RequisicionService(
             requisicion.Rechazar(nivel, motivo, time.GetUtcNow().UtcDateTime);
         }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+
+        await notificaciones.NotificarAsync(requisicion.SolicitanteUsuarioId, TipoDto.Rechazo,
+            $"Requisición {requisicion.Codigo} rechazada",
+            $"Nivel {requisicion.RechazadaEnNivel}: {motivo}",
+            "/Compras/MisRequisiciones");
         await uow.GuardarCambiosAsync();
         return Result.Ok();
     }
 
     // ── helpers compartidos ─────────────────────────────────
 
+    // ── notificaciones (fail-soft) ──────────────────────────────────────────
+
+    /// <summary>Avisa a los usuarios con permiso del nivel actual que hay una requisición esperando su aprobación.</summary>
+    private async Task NotificarNivelAsync(Requisicion requisicion)
+    {
+        var codigo = requisicion.NivelActual switch
+        {
+            1 => ComprasPermissions.AprobarNivel1,
+            2 => ComprasPermissions.AprobarNivel2,
+            _ => ComprasPermissions.AprobarNivel3
+        };
+        await notificaciones.NotificarConPermisoAsync(codigo, TipoDto.Aprobacion,
+            $"Requisición {requisicion.Codigo} pendiente de aprobación (nivel {requisicion.NivelActual})",
+            $"{requisicion.SolicitantePor} — {requisicion.MontoTotal:N2}",
+            "/Compras/Aprobaciones/Pendientes");
+    }
+
     /// <summary>Nivel según montos configurados: ≤N1→1, ≤N2→2, resto→3.</summary>
     private async Task<(int Nivel, string? Error)> CalcularNivelAsync(decimal monto)
-    {
-        var config = (await configuraciones.ListarAsync(c => !c.Anulado)).FirstOrDefault();
+    {        var config = (await configuraciones.ListarAsync(c => !c.Anulado)).FirstOrDefault();
         if (config is null)
             return (0, "Configuración de compras no definida. Contacte al administrador.");
         if (config.Nivel1HastaMonto >= config.Nivel2HastaMonto)

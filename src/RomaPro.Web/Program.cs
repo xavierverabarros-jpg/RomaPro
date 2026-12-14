@@ -18,6 +18,9 @@ using RomaPro.Application.Modules.Inventarios.Services;
 using RomaPro.Application.Modules.Mantenimiento;
 using RomaPro.Application.Modules.Mantenimiento.Interfaces;
 using RomaPro.Application.Modules.Mantenimiento.Services;
+using RomaPro.Application.Modules.Notificaciones;
+using RomaPro.Application.Modules.Notificaciones.Interfaces;
+using RomaPro.Application.Modules.Notificaciones.Services;
 using RomaPro.Application.Modules.Asociados.Services;
 using RomaPro.Application.Modules.Core;
 using RomaPro.Infrastructure.Auth;
@@ -141,6 +144,9 @@ builder.Services.AddScoped<IActivoService, RomaPro.Application.Modules.Mantenimi
 builder.Services.AddScoped<IOrdenTrabajoService, RomaPro.Application.Modules.Mantenimiento.Services.OrdenTrabajoService>();
 builder.Services.AddScoped<IPlanPreventivoService, RomaPro.Application.Modules.Mantenimiento.Services.PlanPreventivoService>();
 builder.Services.AddScoped<IIndicadoresService, RomaPro.Application.Modules.Mantenimiento.Services.IndicadoresService>();
+builder.Services.AddScoped<INotificacionService, NotificacionService>();
+builder.Services.AddScoped<IAlertasService, AlertasService>();
+builder.Services.AddScoped<INotificacionDispatcher, RomaPro.Infrastructure.Integracion.NotificacionDispatcher>();
 builder.Services.AddScoped<RomaPro.Infrastructure.Export.IExportService, RomaPro.Infrastructure.Export.ExportService>();
 
 // Storage de archivos fuera de wwwroot
@@ -155,6 +161,7 @@ builder.Services.AddScoped<IModuloRegistro, ModuloTalentoHumano>();
 builder.Services.AddScoped<IModuloRegistro, ModuloCompras>();
 builder.Services.AddScoped<IModuloRegistro, ModuloInventarios>();
 builder.Services.AddScoped<IModuloRegistro, ModuloMantenimiento>();
+builder.Services.AddScoped<IModuloRegistro, ModuloNotificaciones>();
 
 // ─── MVC + antiforgery global ───────────────────────────────────────────────
 builder.Services.AddControllersWithViews();

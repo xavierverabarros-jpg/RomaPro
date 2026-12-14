@@ -12,6 +12,7 @@ using RomaPro.Domain.Entities.Compras;
 using RomaPro.Domain.Entities.Inventarios;
 using RomaPro.Domain.Entities.Mantenimiento;
 using MPP = RomaPro.Application.Modules.Mantenimiento.MantenimientoPermissions;
+using NPP = RomaPro.Application.Modules.Notificaciones.NotificacionesPermissions;
 using IPP = RomaPro.Application.Modules.Inventarios.InventariosPermissions;
 using CPP = RomaPro.Application.Modules.Compras.ComprasPermissions;
 using RomaPro.Domain.Entities.Core;
@@ -103,7 +104,8 @@ public class DbSeeder(
         {
             CPP.Acceder, CPP.RequisicionVer, CPP.OrdenVer, CPP.AprobarNivel2, CPP.Exportar,
             IPP.Acceder, IPP.ArticuloVer, IPP.BodegaVer, IPP.MovimientoVer, IPP.KardexVer, IPP.Exportar,
-            MPP.Acceder, MPP.ActivoVer, MPP.OrdenVer, MPP.PlanVer, MPP.IndicadoresVer, MPP.Exportar
+            MPP.Acceder, MPP.ActivoVer, MPP.OrdenVer, MPP.PlanVer, MPP.IndicadoresVer, MPP.Exportar,
+            NPP.Acceder, NPP.BandejaVer, NPP.AlertasVer
         };
         await AsignarAsync(gerencia!, todos
             .Where(p => (p.Accion is "Ver" or "Acceder" or "Ejecutar" && p.Pantalla != "Homologacion")
@@ -130,12 +132,18 @@ public class DbSeeder(
             MPP.OrdenVer, MPP.OrdenCrear, MPP.OrdenEditar, MPP.OrdenEjecutar,
             MPP.PlanVer, MPP.PlanEditar, MPP.IndicadoresVer, MPP.Exportar
         };
+        // Notificaciones: bandeja para todos; el panel de alertas solo Jefatura/Gerencia
+        var codigosJefaturaNotif = new HashSet<string>
+        {
+            NPP.Acceder, NPP.BandejaVer, NPP.AlertasVer
+        };
         await AsignarAsync(jefatura!, todos
             .Where(p => p.Modulo is "Asociados" or "TalentoHumano"
                         || p.Codigo == CorePermissions.AuditoriaVer
                         || (p.Modulo == "Compras" && codigosJefaturaCompras.Contains(p.Codigo))
                         || (p.Modulo == "Inventarios" && codigosJefaturaInv.Contains(p.Codigo))
-                        || (p.Modulo == "Mantenimiento" && codigosJefaturaMant.Contains(p.Codigo)))
+                        || (p.Modulo == "Mantenimiento" && codigosJefaturaMant.Contains(p.Codigo))
+                        || (p.Modulo == "Notificaciones" && codigosJefaturaNotif.Contains(p.Codigo)))
             .Select(p => p.Id));
 
         // Empleado: autoservicio (Ver en Asociados + TH self-service)
@@ -144,7 +152,8 @@ public class DbSeeder(
             THP.Acceder, THP.EmpleadoVer, THP.DocumentoVer,
             THP.AusenciaVer, THP.AusenciaCrear, THP.SaldoVer,
             CPP.Acceder, CPP.RequisicionVer, CPP.RequisicionCrear,
-            IPP.Acceder, IPP.ArticuloVer
+            IPP.Acceder, IPP.ArticuloVer,
+            NPP.Acceder, NPP.BandejaVer
         };
         await AsignarAsync(empleado!, todos
             .Where(p => (p.Modulo == "Asociados" && p.Accion is "Ver" or "Acceder")

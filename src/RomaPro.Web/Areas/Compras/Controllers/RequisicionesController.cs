@@ -9,7 +9,9 @@ using RomaPro.Web.Authorization;
 namespace RomaPro.Web.Areas.Compras.Controllers;
 
 [Area("Compras")]
-public class RequisicionesController(IRequisicionService requisiciones) : Controller
+public class RequisicionesController(
+    IRequisicionService requisiciones,
+    RomaPro.Infrastructure.Export.IExportService export) : Controller
 {
     [HasPermission(ComprasPermissions.RequisicionVer)]
     public async Task<IActionResult> Index(string? texto, Guid? asociadoId, EstadoRequisicion? estado, int pagina = 1)
@@ -41,13 +43,11 @@ public class RequisicionesController(IRequisicionService requisiciones) : Contro
     }
 
     [HasPermission(ComprasPermissions.Exportar)]
-    public async Task<IActionResult> ExportarExcel()
+    public async Task<IActionResult> ExportarExcel(string? texto, Guid? asociadoId, EstadoRequisicion? estado)
     {
-        var resultado = await requisiciones.BuscarAsync(new RequisicionFiltro(null, null, null, null), 1, 5000);
-        // Excel simple con ClosedXML sería parte de ExportService; por ahora devolvemos CSV
-        var sb = new System.Text.StringBuilder("Codigo,Area,Solicitante,Monto,Estado,FechaRequerida\n");
-        foreach (var r in resultado.Items)
-            sb.AppendLine($"\"{r.Codigo}\",\"{r.Area}\",\"{r.SolicitantePor}\",{r.MontoTotal},{r.Estado},{r.FechaRequerida:yyyy-MM-dd}");
-        return File(System.Text.Encoding.UTF8.GetBytes(sb.ToString()), "text/csv", $"requisiciones-{DateTime.Now:yyyyMMdd}.csv");
+        var bytes = await export.RequisicionesExcelAsync(new RequisicionFiltro(texto, asociadoId, estado, null));
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"requisiciones-{DateTime.Now:yyyyMMdd}.xlsx");
     }
 }

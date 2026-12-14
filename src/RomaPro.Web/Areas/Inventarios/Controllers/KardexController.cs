@@ -11,7 +11,8 @@ namespace RomaPro.Web.Areas.Inventarios.Controllers;
 public class KardexController(
     IKardexService kardex,
     IArticuloService articulos,
-    IBodegaService bodegas) : Controller
+    IBodegaService bodegas,
+    RomaPro.Infrastructure.Export.IExportService export) : Controller
 {
     [HasPermission(InventariosPermissions.KardexVer)]
     public async Task<IActionResult> Index(Guid articuloId, Guid? bodegaId, DateTime? desde, DateTime? hasta, int pagina = 1)
@@ -42,7 +43,9 @@ public class KardexController(
     [HasPermission(InventariosPermissions.Exportar)]
     public async Task<IActionResult> ExportarStock(Guid? bodegaId)
     {
-        var bytes = await kardex.ExportarStockAsync(bodegaId);
-        return File(bytes, "text/csv", $"stock-{DateTime.Now:yyyyMMdd}.csv");
+        var bytes = await export.StockExcelAsync(bodegaId);
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"stock-{DateTime.Now:yyyyMMdd}.xlsx");
     }
 }

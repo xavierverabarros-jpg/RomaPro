@@ -34,6 +34,8 @@ public interface IKardexService
 {
     Task<PagedResult<KardexLineaDto>> KardexArticuloAsync(Guid articuloId, Guid? bodegaId, DateTime? desde, DateTime? hasta, int pagina, int tamanoPagina);
     Task<PagedResult<StockFilaDto>> StockPorBodegaAsync(Guid? bodegaId, int pagina, int tamanoPagina);
+    /// <summary>Filas de stock valorizado sin paginar (para exportación).</summary>
+    Task<IReadOnlyList<StockFilaDto>> FilasStockAsync(Guid? bodegaId);
     Task<byte[]> ExportarStockAsync(Guid? bodegaId);
 }
 

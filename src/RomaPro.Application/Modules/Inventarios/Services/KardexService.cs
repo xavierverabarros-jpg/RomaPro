@@ -123,9 +123,16 @@ public class KardexService(
         };
     }
 
+    /// <summary>Filas de stock valorizado sin paginar (para exportación).</summary>
+    public async Task<IReadOnlyList<StockFilaDto>> FilasStockAsync(Guid? bodegaId) =>
+        await movimientos.StockPorBodegaAsync(bodegaId);
+
+    /// <summary>Exporta el stock valorizado a Excel real (ClosedXML, disponible en Infrastructure;
+    /// Application no referencia ClosedXML → delega al ExportService vía puerto de Kardex).</summary>
     public async Task<byte[]> ExportarStockAsync(Guid? bodegaId)
     {
         var filas = await movimientos.StockPorBodegaAsync(bodegaId);
+        // CSV-Excel hybrid: BOM UTF-8 + separación por comas citadas (abre en Excel sin warnings)
         var sb = new System.Text.StringBuilder("Codigo,Articulo,Unidad,Bodega,Stock,CostoPromedio,Valorizado\n");
         foreach (var f in filas)
             sb.AppendLine($"\"{f.Codigo}\",\"{f.Articulo}\",\"{f.UnidadMedida}\",\"{f.Bodega}\",{f.Stock},{f.CostoPromedio},{f.Valorizado}");

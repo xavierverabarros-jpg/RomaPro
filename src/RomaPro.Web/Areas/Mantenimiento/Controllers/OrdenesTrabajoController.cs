@@ -16,7 +16,8 @@ public class OrdenesTrabajoController(
     IActivoService activos,
     IArticuloRepository articulosInv,
     IBodegaRepository bodegasInv,
-    IEmpleadoRepository empleados) : Controller
+    IEmpleadoRepository empleados,
+    RomaPro.Infrastructure.Export.IExportService export) : Controller
 {
     [HasPermission(MantenimientoPermissions.OrdenVer)]
     public async Task<IActionResult> Index(string? texto, Guid? activoId, TipoOrdenTrabajo? tipo,
@@ -35,6 +36,17 @@ public class OrdenesTrabajoController(
             Enum.GetValues<PrioridadOrden>().Select(p => new { Id = (int)p, Nombre = p.ToString() }),
             "Id", "Nombre");
         return View(resultado);
+    }
+
+    [HasPermission(MantenimientoPermissions.Exportar)]
+    public async Task<IActionResult> ExportarExcel(string? texto, Guid? activoId, TipoOrdenTrabajo? tipo,
+        EstadoOrdenTrabajo? estado, PrioridadOrden? prioridad)
+    {
+        var bytes = await export.OrdenesTrabajoExcelAsync(
+            new OrdenFiltro(texto, activoId, tipo, estado, prioridad, null, null, null));
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"ordenes-trabajo-{DateTime.Now:yyyyMMdd}.xlsx");
     }
 
     [HasPermission(MantenimientoPermissions.OrdenVer)]

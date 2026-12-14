@@ -11,7 +11,8 @@ namespace RomaPro.Web.Areas.Compras.Controllers;
 [Area("Compras")]
 public class OrdenesController(
     IOrdenCompraService ordenes,
-    IComprasSelectorService selector) : Controller
+    IComprasSelectorService selector,
+    RomaPro.Infrastructure.Export.IExportService export) : Controller
 {
     [HasPermission(ComprasPermissions.OrdenVer)]
     public async Task<IActionResult> Index(string? texto, Guid? asociadoId, EstadoOrdenCompra? estado, int pagina = 1)
@@ -30,6 +31,15 @@ public class OrdenesController(
         var orden = await ordenes.ObtenerAsync(id);
         if (orden is null) return NotFound();
         return View(orden);
+    }
+
+    [HasPermission(ComprasPermissions.Exportar)]
+    public async Task<IActionResult> ExportarExcel(string? texto, Guid? asociadoId, EstadoOrdenCompra? estado)
+    {
+        var bytes = await export.OrdenesCompraExcelAsync(new OrdenFiltro(texto, asociadoId, estado));
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"ordenes-compra-{DateTime.Now:yyyyMMdd}.xlsx");
     }
 
     [HasPermission(ComprasPermissions.OrdenCrear)]

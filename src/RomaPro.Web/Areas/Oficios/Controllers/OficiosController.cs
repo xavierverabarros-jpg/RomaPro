@@ -17,7 +17,8 @@ namespace RomaPro.Web.Areas.Oficios.Controllers;
 public class OficiosController(
     IOficioService oficios,
     IOficiosCatalogoService catalogos,
-    IEmpleadoService empleados) : Controller
+    IEmpleadoService empleados,
+    RomaPro.Infrastructure.Export.IExportService export) : Controller
 {
     [HasPermission(OficiosPermissions.OficioVer)]
     public async Task<IActionResult> Index(string? texto, int? serieId, int? tipoId,
@@ -34,6 +35,17 @@ public class OficiosController(
             Enum.GetValues<EstadoOficio>().Select(e => new { Id = (int)e, Nombre = e.ToString() }),
             "Id", "Nombre");
         return View(resultado);
+    }
+
+    [HasPermission(OficiosPermissions.Exportar)]
+    public async Task<IActionResult> ExportarExcel(string? texto, int? serieId, int? tipoId,
+        DireccionOficio? direccion, EstadoOficio? estado)
+    {
+        var bytes = await export.OficiosExcelAsync(
+            new OficioFiltro(texto, serieId, tipoId, direccion, estado, null, null, null));
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"oficios-{DateTime.Now:yyyyMMdd}.xlsx");
     }
 
     [HasPermission(OficiosPermissions.OficioVer)]

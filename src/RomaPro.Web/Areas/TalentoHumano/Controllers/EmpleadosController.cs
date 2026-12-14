@@ -14,7 +14,8 @@ public class EmpleadosController(
     IEmpleadoService empleados,
     ICatalogoRepository<Area> areas,
     ICatalogoRepository<Cargo> cargos,
-    ICurrentUserService currentUser) : Controller
+    ICurrentUserService currentUser,
+    RomaPro.Infrastructure.Export.IExportService export) : Controller
 {
     [HasPermission(TalentoHumanoPermissions.EmpleadoVer)]
     public async Task<IActionResult> Index(string? texto, int? areaId, int? cargoId, EstadoEmpleado? estado, int pagina = 1)
@@ -27,6 +28,15 @@ public class EmpleadosController(
             Enum.GetValues<EstadoEmpleado>().Select(e => new { Id = (int)e, Nombre = e.ToString() }),
             "Id", "Nombre");
         return View(resultado);
+    }
+
+    [HasPermission(TalentoHumanoPermissions.Exportar)]
+    public async Task<IActionResult> ExportarExcel(string? texto, int? areaId, int? cargoId, EstadoEmpleado? estado)
+    {
+        var bytes = await export.EmpleadosExcelAsync(new EmpleadoFiltro(texto, areaId, cargoId, estado));
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"empleados-{DateTime.Now:yyyyMMdd}.xlsx");
     }
 
     [HasPermission(TalentoHumanoPermissions.EmpleadoVer)]

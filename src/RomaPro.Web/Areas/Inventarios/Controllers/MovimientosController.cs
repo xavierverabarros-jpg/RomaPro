@@ -14,7 +14,8 @@ public class MovimientosController(
     IMovimientoInventarioService movimientos,
     IArticuloService articulos,
     IBodegaService bodegas,
-    IKardexService kardex) : Controller
+    IKardexService kardex,
+    RomaPro.Infrastructure.Export.IExportService export) : Controller
 {
     [HasPermission(InventariosPermissions.MovimientoVer)]
     public async Task<IActionResult> Index(string? texto, Guid? articuloId, Guid? bodegaId,
@@ -52,6 +53,16 @@ public class MovimientosController(
         }
         TempData["Ok"] = $"Movimiento {resultado.Valor!.Codigo} registrado ({resultado.Valor.Tipo}).";
         return RedirectToAction(nameof(Index));
+    }
+
+    [HasPermission(InventariosPermissions.Exportar)]
+    public async Task<IActionResult> ExportarExcel(string? texto, Guid? articuloId, Guid? bodegaId,
+        TipoMovimientoInventario? tipo)
+    {
+        var bytes = await export.MovimientosExcelAsync(new MovimientoFiltro(texto, articuloId, bodegaId, tipo, null, null));
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"movimientos-{DateTime.Now:yyyyMMdd}.xlsx");
     }
 
     private async Task CargarSelectoresAsync()

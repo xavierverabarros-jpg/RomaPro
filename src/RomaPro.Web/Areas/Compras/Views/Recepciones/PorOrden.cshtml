@@ -1,0 +1,128 @@
+@model dynamic
+@{
+    ViewData["Title"] = "Recepción de OC";
+    var orden = (RomaPro.Application.Modules.Compras.Dtos.OrdenCompraDto)ViewBag.Orden!;
+    var pendientes = (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Compras.Dtos.ItemPendienteDto>)ViewBag.Pendientes!;
+    var historial = (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Compras.Dtos.RecepcionOCDto>)ViewBag.Historial!;
+    var errorPendientes = (string?)ViewBag.ErrorPendientes;
+    var puedeRecibir = orden.Estado is "Enviada" or "RecibidaParcial";
+}
+<div class="d-flex justify-content-between align-items-center mb-1">
+    <h1 class="h3 mb-0">
+        <span class="bi bi-box-arrow-in-down"></span> Recepción de @orden.Codigo
+        @if (orden.Estado == "RecibidaParcial")
+        {
+            <span class="badge badge-porvencer ms-2">Recepción parcial</span>
+        }
+        else
+        {
+            <span class="badge badge-activo ms-2">@orden.Estado</span>
+        }
+    </h1>
+    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
+</div>
+<p class="text-muted">@orden.ProveedorNombre · requisición @orden.RequisicionCodigo · @orden.MontoTotal.ToString("N2")</p>
+
+@if (!string.IsNullOrEmpty(errorPendientes))
+{
+    <div class="alert alert-warning">@errorPendientes</div>
+}
+
+@if (puedeRecibir && pendientes.Count > 0)
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white fw-semibold">Registrar nueva entrega</div>
+        <div class="card-body">
+            <form method="post" asp-action="Registrar" asp-route-ordenCompraId="@orden.Id">
+                @Html.AntiForgeryToken()
+                <div class="row g-2 mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label small">Fecha de recepción *</label>
+                        <input class="form-control" type="date" name="fechaRecepcion" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Documento proveedor</label>
+                        <input class="form-control" type="text" name="documentoProveedor" maxlength="100" placeholder="Guía / factura de entrega" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Bodega destino</label>
+                        <select class="form-select" name="bodegaDestinoId" asp-items="ViewBag.Bodegas">
+                            <option value="">Bodega principal (default)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Observaciones</label>
+                        <input class="form-control" type="text" name="observaciones" maxlength="1000" />
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Ítem</th><th>Pedido</th><th>Recibido antes</th><th>Pendiente</th><th>Recibir ahora *</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in pendientes)
+                            {
+                                <tr>
+                                    <td>@p.Descripcion</td>
+                                    <td>@p.CantidadPedida.ToString("0.##")</td>
+                                    <td>@p.RecibidoAcumulado.ToString("0.##")</td>
+                                    <td class="fw-semibold @(p.Pendiente == 0 ? "text-success" : "")">
+                                        @(p.Pendiente == 0 ? "completo" : p.Pendiente.ToString("0.##"))
+                                    </td>
+                                    <td>
+                                        @if (p.Pendiente > 0)
+                                        {
+                                            <input class="form-control form-control-sm" type="number" step="0.01" min="0"
+                                                   max="@p.Pendiente" name="recib_@p.RequisicionItemId"
+                                                   placeholder="0 = no vino" style="max-width:140px;" />
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="alert alert-info small mb-2">
+                    <span class="bi bi-info-circle"></span>
+                    Deje vacío o 0 los ítems que no vinieron en esta entrega. Al completarse el total pedido, la orden pasa a
+                    <strong>Recibida</strong> y se genera el ingreso a Inventarios (ítems con artículo del catálogo).
+                </div>
+                <button class="btn btn-primary" onclick="return confirm('¿Registrar la recepción con las cantidades indicadas?');">
+                    <span class="bi bi-check2"></span> Registrar recepción
+                </button>
+            </form>
+        </div>
+    </div>
+}
+
+@if (historial.Count > 0)
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-semibold">Historial de recepciones</div>
+        <div class="card-body p-0">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead><tr><th>Recepción</th><th>Fecha</th><th>Doc. proveedor</th><th>Detalle</th><th>Registró</th></tr></thead>
+                <tbody>
+                    @foreach (var r in historial)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@r.Codigo</td>
+                            <td class="text-muted small">@r.FechaRecepcion.ToString("dd/MM/yyyy")</td>
+                            <td>@(r.DocumentoProveedor ?? "—")</td>
+                            <td>
+                                @foreach (var l in r.Lineas)
+                                {
+                                    <div class="small">@l.Descripcion: <strong>@l.CantidadRecibida.ToString("0.##")</strong> de @l.CantidadPedida.ToString("0.##")</div>
+                                }
+                            </td>
+                            <td class="small text-muted">@r.RegistradoPor</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

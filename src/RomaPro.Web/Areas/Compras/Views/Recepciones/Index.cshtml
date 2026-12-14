@@ -1,0 +1,44 @@
+@model dynamic
+@{
+    ViewData["Title"] = "Recepciones de OC";
+    var recepcionables = (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Compras.Dtos.OrdenCompraDto>)ViewBag.Recepcionables!;
+}
+<h1 class="h3 mb-1">Recepciones detalladas</h1>
+<p class="text-muted">Órdenes Enviadas o con recepción parcial: entre a una para registrar la entrega por ítem (parciales permitidas).</p>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>OC</th><th>Proveedor</th><th>Fecha orden</th><th>Monto</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var o in recepcionables)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@o.Codigo</td>
+                            <td>@o.ProveedorNombre</td>
+                            <td class="text-muted small">@o.FechaOrden.ToString("dd/MM/yyyy")</td>
+                            <td>@o.MontoTotal.ToString("N2")</td>
+                            <td>
+                                <span class="badge @(o.Estado == "RecibidaParcial" ? "badge-porvencer" : "badge-enhomologacion")">
+                                    @(o.Estado == "RecibidaParcial" ? "Recepción parcial" : o.Estado)
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="PorOrden" asp-route-id="@o.Id" title="Recibir">
+                                    <span class="bi bi-box-arrow-in-down"></span>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    @if (recepcionables.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">
+                            No hay órdenes pendientes de recepción. Las OC deben marcarse como Enviadas para poder recibir.
+                        </td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

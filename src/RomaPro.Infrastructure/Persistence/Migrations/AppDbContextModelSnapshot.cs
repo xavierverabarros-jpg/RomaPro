@@ -1060,6 +1060,127 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.ToTable("OrdenesCompra", (string)null);
                 });
 
+            modelBuilder.Entity("RomaPro.Domain.Entities.Compras.RecepcionOC", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("BodegaDestinoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DocumentoProveedor")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaRecepcion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("OrdenCompraId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RegistradoPor")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BodegaDestinoId");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("OrdenCompraId", "FechaRecepcion");
+
+                    b.ToTable("RecepcionesOC", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Compras.RecepcionOCLinea", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("CantidadPedida")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CantidadRecibida")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("CostoUnitarioReal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("RecepcionOCId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RequisicionItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecepcionOCId");
+
+                    b.HasIndex("RequisicionItemId");
+
+                    b.ToTable("RecepcionesOCLineas", (string)null);
+                });
+
             modelBuilder.Entity("RomaPro.Domain.Entities.Compras.Requisicion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3729,6 +3850,43 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Navigation("Requisicion");
                 });
 
+            modelBuilder.Entity("RomaPro.Domain.Entities.Compras.RecepcionOC", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Inventarios.Bodega", "BodegaDestino")
+                        .WithMany()
+                        .HasForeignKey("BodegaDestinoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RomaPro.Domain.Entities.Compras.OrdenDeCompra", "OrdenCompra")
+                        .WithMany()
+                        .HasForeignKey("OrdenCompraId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BodegaDestino");
+
+                    b.Navigation("OrdenCompra");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Compras.RecepcionOCLinea", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Compras.RecepcionOC", "RecepcionOC")
+                        .WithMany("Lineas")
+                        .HasForeignKey("RecepcionOCId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RomaPro.Domain.Entities.Compras.RequisicionItem", "RequisicionItem")
+                        .WithMany()
+                        .HasForeignKey("RequisicionItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RecepcionOC");
+
+                    b.Navigation("RequisicionItem");
+                });
+
             modelBuilder.Entity("RomaPro.Domain.Entities.Compras.Requisicion", b =>
                 {
                     b.HasOne("RomaPro.Domain.Entities.TalentoHumano.Area", "Area")
@@ -4128,6 +4286,11 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("RomaPro.Domain.Entities.Compras.Cotizacion", b =>
                 {
                     b.Navigation("Detalles");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Compras.RecepcionOC", b =>
+                {
+                    b.Navigation("Lineas");
                 });
 
             modelBuilder.Entity("RomaPro.Domain.Entities.Compras.Requisicion", b =>

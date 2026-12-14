@@ -164,3 +164,31 @@ public class CotizacionRepository(AppDbContext db) : ICotizacionRepository
 
     public async Task AgregarAsync(Cotizacion cotizacion) => await db.Cotizaciones.AddAsync(cotizacion);
 }
+
+public class RecepcionRepository(AppDbContext db) : IRecepcionRepository
+{
+    public Task<RecepcionOC?> ObtenerConDetallesAsync(Guid id) =>
+        db.RecepcionesOC
+            .Include(r => r.OrdenCompra)
+            .Include(r => r.BodegaDestino)
+            .Include(r => r.Lineas).ThenInclude(l => l.RequisicionItem)
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+    public async Task<IReadOnlyList<RecepcionOC>> PorOrdenAsync(Guid ordenCompraId) =>
+        await db.RecepcionesOC
+            .Include(r => r.OrdenCompra)
+            .Include(r => r.Lineas).ThenInclude(l => l.RequisicionItem)
+            .Where(r => r.OrdenCompraId == ordenCompraId)
+            .OrderByDescending(r => r.FechaRecepcion)
+            .ToListAsync();
+
+    public async Task<string> SiguienteCodigoAsync()
+    {
+        var maximo = await db.RecepcionesOC.OrderByDescending(r => r.Codigo).Select(r => r.Codigo).FirstOrDefaultAsync();
+        var numero = 0;
+        if (maximo != null && maximo.Length > 4 && int.TryParse(maximo[4..], out var n)) numero = n;
+        return $"REC-{numero + 1:D4}";
+    }
+
+    public async Task AgregarAsync(RecepcionOC recepcion) => await db.RecepcionesOC.AddAsync(recepcion);
+}

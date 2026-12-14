@@ -127,6 +127,7 @@ builder.Services.AddScoped<IChecklistPlantillaRepository, ChecklistPlantillaRepo
 builder.Services.AddScoped<IOficioRepository, OficioRepository>();
 builder.Services.AddScoped<IOficiosCatalogoRepository, OficiosCatalogoRepository>();
 builder.Services.AddScoped<ICotizacionRepository, CotizacionRepository>();
+builder.Services.AddScoped<IRecepcionRepository, RecepcionRepository>();
 
 // Servicios de módulo
 builder.Services.AddScoped<IAsociadoService, AsociadoService>();
@@ -166,6 +167,7 @@ builder.Services.AddHostedService<RomaPro.Infrastructure.Notificaciones.EnvioEma
 builder.Services.AddScoped<IOficioService, OficioService>();
 builder.Services.AddScoped<IOficiosCatalogoService, OficiosCatalogoService>();
 builder.Services.AddScoped<ICotizacionService, CotizacionService>();
+builder.Services.AddScoped<IRecepcionService, RecepcionService>();
 builder.Services.AddScoped<RomaPro.Infrastructure.Export.IExportService, RomaPro.Infrastructure.Export.ExportService>();
 
 // Storage de archivos fuera de wwwroot

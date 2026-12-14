@@ -1,0 +1,227 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using RomaPro.Application.Modules.Oficios;
+using RomaPro.Application.Modules.Oficios.Dtos;
+using RomaPro.Application.Modules.Oficios.Interfaces;
+using RomaPro.Application.Modules.TalentoHumano.Interfaces;
+using RomaPro.Domain.Entities.Oficios;
+using RomaPro.Web.Authorization;
+
+namespace RomaPro.Web.Areas.Oficios.Controllers;
+
+/// <summary>
+/// CRUD + flujo de estados del oficio. IDOR/CSRF estándar: antiforgery en cada POST,
+/// el servidor valida el estado antes de cada transición (la entidad lanza si es inválida).
+/// </summary>
+[Area("Oficios")]
+public class OficiosController(
+    IOficioService oficios,
+    IOficiosCatalogoService catalogos,
+    IEmpleadoService empleados) : Controller
+{
+    [HasPermission(OficiosPermissions.OficioVer)]
+    public async Task<IActionResult> Index(string? texto, int? serieId, int? tipoId,
+        DireccionOficio? direccion, EstadoOficio? estado, int pagina = 1)
+    {
+        var resultado = await oficios.BuscarAsync(
+            new OficioFiltro(texto, serieId, tipoId, direccion, estado, null, null, null), pagina, 20);
+        ViewBag.Filtro = (texto, serieId, tipoId, direccion, estado);
+        await CargarSelectoresAsync();
+        ViewBag.Direcciones = new SelectList(
+            Enum.GetValues<DireccionOficio>().Select(d => new { Id = (int)d, Nombre = d.ToString() }),
+            "Id", "Nombre");
+        ViewBag.Estados = new SelectList(
+            Enum.GetValues<EstadoOficio>().Select(e => new { Id = (int)e, Nombre = e.ToString() }),
+            "Id", "Nombre");
+        return View(resultado);
+    }
+
+    [HasPermission(OficiosPermissions.OficioVer)]
+    public async Task<IActionResult> Pendientes()
+    {
+        return View(await oficios.PendientesRespuestaAsync());
+    }
+
+    [HasPermission(OficiosPermissions.OficioVer)]
+    public async Task<IActionResult> Detalle(Guid id)
+    {
+        var oficio = await oficios.ObtenerAsync(id);
+        if (oficio is null) return NotFound();
+        return View(oficio);
+    }
+
+    [HasPermission(OficiosPermissions.OficioCrear)]
+    [HttpGet]
+    public async Task<IActionResult> Crear()
+    {
+        await CargarSelectoresAsync();
+        return View();
+    }
+
+    [HasPermission(OficiosPermissions.OficioCrear)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Crear(OficioInput input, IFormFile? archivo)
+    {
+        if (!ModelState.IsValid)
+        {
+            await CargarSelectoresAsync();
+            return View(input);
+        }
+        Stream? stream = archivo is { Length: > 0 } ? archivo.OpenReadStream() : null;
+        var resultado = await oficios.CrearAsync(input, User.Identity?.Name ?? "");
+        if (archivo is { Length: > 0 } && resultado.Exito)
+            await oficios.EditarAsync(resultado.Valor!.Id, input, stream, archivo.FileName);
+        if (!resultado.Exito)
+        {
+            ModelState.AddModelError(string.Empty, resultado.Error);
+            await CargarSelectoresAsync();
+            return View(input);
+        }
+        TempData["Ok"] = $"Oficio {resultado.Valor!.Codigo} creado.";
+        return RedirectToAction(nameof(Detalle), new { id = resultado.Valor.Id });
+    }
+
+    [HasPermission(OficiosPermissions.OficioEditar)]
+    [HttpGet]
+    public async Task<IActionResult> Editar(Guid id)
+    {
+        var oficio = await oficios.ObtenerAsync(id);
+        if (oficio is null) return NotFound();
+        if (!oficio.EsEditable)
+        {
+            TempData["Error"] = "Solo los oficios en Elaboración pueden editarse.";
+            return RedirectToAction(nameof(Detalle), new { id });
+        }
+        ViewBag.OficioId = id;
+        ViewBag.OficioActual = oficio;
+        await CargarSelectoresAsync();
+        return View(new OficioInput(oficio.SerieId, oficio.TipoOficioId,
+            Enum.Parse<DireccionOficio>(oficio.Direccion), oficio.Asunto, oficio.Destinatario,
+            oficio.Dependencia, oficio.FechaOficio, oficio.RespondeAOficioId,
+            oficio.ResponsableRespuestaId, oficio.PlazoRespuesta));
+    }
+
+    [HasPermission(OficiosPermissions.OficioEditar)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Editar(Guid id, OficioInput input, IFormFile? archivo)
+    {
+        if (!ModelState.IsValid)
+        {
+            ViewBag.OficioId = id;
+            await CargarSelectoresAsync();
+            return View(input);
+        }
+        Stream? stream = archivo is { Length: > 0 } ? archivo.OpenReadStream() : null;
+        var resultado = await oficios.EditarAsync(id, input, stream, archivo?.FileName);
+        if (!resultado.Exito)
+        {
+            ModelState.AddModelError(string.Empty, resultado.Error);
+            ViewBag.OficioId = id;
+            await CargarSelectoresAsync();
+            return View(input);
+        }
+        TempData["Ok"] = "Oficio actualizado.";
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HasPermission(OficiosPermissions.OficioEditar)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EliminarAdjunto(Guid id)
+    {
+        var resultado = await oficios.EliminarAdjuntoAsync(id);
+        TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito ? "Adjunto eliminado." : resultado.Error;
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HasPermission(OficiosPermissions.OficioVer)]
+    [HttpGet]
+    public async Task<IActionResult> DescargarAdjunto(Guid id)
+    {
+        var adjunto = await oficios.DescargarAdjuntoAsync(id);
+        if (adjunto is null) return NotFound();
+        return File(adjunto.Value.Contenido, adjunto.Value.ContentType, adjunto.Value.NombreArchivo);
+    }
+
+    // ── flujo de estados ────────────────────────────────────────────────────
+
+    [HasPermission(OficiosPermissions.OficioEditar)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EnviarARevision(Guid id)
+    {
+        var resultado = await oficios.EnviarARevisionAsync(id, User.Identity?.Name ?? "");
+        TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito ? "Oficio enviado a revisión." : resultado.Error;
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HasPermission(OficiosPermissions.OficioRevisar)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AprobarRevision(Guid id, string? observaciones)
+    {
+        var resultado = await oficios.AprobarRevisionAsync(id, User.Identity?.Name ?? "", observaciones);
+        TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito ? "Revisión aprobada; listo para firma." : resultado.Error;
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HasPermission(OficiosPermissions.OficioRevisar)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Devolver(Guid id, string observaciones)
+    {
+        var resultado = await oficios.DevolverAsync(id, User.Identity?.Name ?? "", observaciones);
+        TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito ? "Oficio devuelto para corrección." : resultado.Error;
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HasPermission(OficiosPermissions.OficioFirmar)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Firmar(Guid id)
+    {
+        var resultado = await oficios.FirmarAsync(id, User.Identity?.Name ?? "");
+        TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito ? "Oficio firmado y emitido." : resultado.Error;
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HasPermission(OficiosPermissions.OficioResponder)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RegistrarRespuesta(Guid id, string resumen)
+    {
+        var resultado = await oficios.RegistrarRespuestaAsync(id, resumen, User.Identity?.Name ?? "");
+        TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito ? "Respuesta registrada; oficio archivado." : resultado.Error;
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HasPermission(OficiosPermissions.OficioAnular)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Anular(Guid id, string motivo)
+    {
+        var resultado = await oficios.AnularAsync(id, motivo, User.Identity?.Name ?? "");
+        TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito ? "Oficio anulado." : resultado.Error;
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    private async Task CargarSelectoresAsync()
+    {
+        ViewBag.Series = new SelectList(await catalogos.SeriesAsync(), "Id", "Nombre");
+        ViewBag.Tipos = new SelectList(await catalogos.TiposAsync(), "Id", "Nombre");
+
+        // Empleados activos para "responsable de respuesta"
+        var equipo = await empleados.BuscarAsync(
+            new RomaPro.Application.Modules.TalentoHumano.Dtos.EmpleadoFiltro(null, null, null,
+                RomaPro.Domain.Entities.TalentoHumano.EstadoEmpleado.Activo), 1, 500);
+        ViewBag.Empleados = new SelectList(equipo.Items.Select(e => new { Id = e.Id, Nombre = $"{e.Codigo} — {e.NombreCompleto}" }), "Id", "Nombre");
+
+        // Oficios Emitidos vivos para "responde a" (referencia cruzada) — como SelectListItem para asp-items
+        ViewBag.OficiosReferencia = new SelectList(
+            (await oficios.PendientesRespuestaAsync())
+                .Select(o => new { o.Id, Nombre = $"{o.Codigo} — {o.Asunto}" }),
+            "Id", "Nombre");
+    }
+}

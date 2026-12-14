@@ -1,0 +1,185 @@
+@model RomaPro.Application.Modules.Oficios.Dtos.OficioDto
+@{
+    ViewData["Title"] = $"Oficio {Model.Codigo}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">
+        <span class="bi bi-envelope-paper"></span> Oficio @Model.Codigo
+        @switch (Model.Estado)
+        {
+            case "Elaboracion":
+                <span class="badge badge-potencial ms-2">Elaboración</span>
+                break;
+            case "EnRevision":
+                <span class="badge badge-enhomologacion ms-2">En revisión</span>
+                break;
+            case "PorFirmar":
+                <span class="badge badge-suspendido ms-2">Por firmar</span>
+                break;
+            case "Emitido":
+                <span class="badge badge-activo ms-2">Emitido</span>
+                break;
+            case "Respondido":
+                <span class="badge badge-activo ms-2">Respondido</span>
+                break;
+            case "Anulado":
+                <span class="badge badge-retirado ms-2">Anulado</span>
+                break;
+        }
+        @if (Model.Vencido)
+        {
+            <span class="badge badge-vencido ms-1">Plazo vencido</span>
+        }
+        else if (Model.PorVencer)
+        {
+            <span class="badge badge-porvencer ms-1">Plazo ≤7 días</span>
+        }
+    </h1>
+    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">Datos del oficio</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Serie</dt><dd class="col-sm-9">@Model.Serie</dd>
+                    <dt class="col-sm-3">Tipo</dt><dd class="col-sm-9">@Model.Tipo</dd>
+                    <dt class="col-sm-3">Dirección</dt><dd class="col-sm-9">@Model.Direccion</dd>
+                    <dt class="col-sm-3">Asunto</dt><dd class="col-sm-9">@Model.Asunto</dd>
+                    <dt class="col-sm-3">Destinatario</dt><dd class="col-sm-9">@Model.Destinatario</dd>
+                    <dt class="col-sm-3">Dependencia</dt><dd class="col-sm-9">@(Model.Dependencia ?? "—")</dd>
+                    <dt class="col-sm-3">Fecha</dt><dd class="col-sm-9">@Model.FechaOficio.ToString("dd/MM/yyyy")</dd>
+                    <dt class="col-sm-3">Autor</dt><dd class="col-sm-9">@Model.CreadoPorNombre</dd>
+                    @if (Model.RespondeAOficioId.HasValue)
+                    {
+                        <dt class="col-sm-3">Responde a</dt>
+                        <dd class="col-sm-9"><a asp-action="Detalle" asp-route-id="@Model.RespondeAOficioId">@Model.RespondeACodigo</a></dd>
+                    }
+                    <dt class="col-sm-3">Responsable respuesta</dt>
+                    <dd class="col-sm-9">
+                        @(Model.ResponsableRespuesta ?? "—")
+                        @if (Model.PlazoRespuesta.HasValue)
+                        {
+                            <span class="text-muted small">· plazo @Model.PlazoRespuesta.Value.ToString("dd/MM/yyyy")</span>
+                        }
+                    </dd>
+                    @if (!string.IsNullOrEmpty(Model.NombreArchivo))
+                    {
+                        <dt class="col-sm-3">Adjunto</dt>
+                        <dd class="col-sm-9">
+                            <a class="btn btn-sm btn-outline-primary" asp-action="DescargarAdjunto" asp-route-id="@Model.Id">
+                                <span class="bi bi-download"></span> @Model.NombreArchivo
+                                <span class="text-muted small">(@((Model.TamanoBytes / 1024.0).ToString("N0")) KB)</span>
+                            </a>
+                        </dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ObservacionesRevision))
+        {
+            <div class="card shadow-sm mb-3 border-warning-subtle">
+                <div class="card-header bg-white fw-semibold">Observaciones de revisión</div>
+                <div class="card-body">@Model.ObservacionesRevision</div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.ResumenRespuesta))
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">
+                    Respuesta registrada @if (Model.RespondidaFecha.HasValue)
+                    {
+                        <span class="text-muted small">· @Model.RespondidaFecha.Value.ToString("dd/MM/yyyy")</span>
+                    }
+                </div>
+                <div class="card-body">@Model.ResumenRespuesta</div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.MotivoAnulacion))
+        {
+            <div class="card shadow-sm mb-3 border-danger-subtle">
+                <div class="card-header bg-white fw-semibold text-danger">Anulado</div>
+                <div class="card-body">@Model.MotivoAnulacion</div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">Flujo del documento</div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0 small">
+                    <li class="mb-2"><span class="bi bi-pencil"></span> <strong>Elaboración</strong> — @(Model.CreadoPorNombre)</li>
+                    <li class="mb-2"><span class="bi bi-search"></span> <strong>Revisión</strong> — @(Model.RevisadoPor ?? "pendiente") @(Model.RevisadoFecha.HasValue ? $"· {Model.RevisadoFecha.Value:dd/MM/yyyy}" : "")</li>
+                    <li class="mb-2"><span class="bi bi-vector-pen"></span> <strong>Firma / emisión</strong> — @(Model.FirmadoPor ?? "pendiente") @(Model.FirmadoFecha.HasValue ? $"· {Model.FirmadoFecha.Value:dd/MM/yyyy}" : "")</li>
+                    <li class="mb-2"><span class="bi bi-send"></span> <strong>Respuesta</strong> — @(Model.RespondidaFecha.HasValue ? Model.RespondidaFecha.Value.ToString("dd/MM/yyyy") : "pendiente")</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Acciones</div>
+            <div class="card-body d-grid gap-2">
+                @switch (Model.Estado)
+                {
+                    case "Elaboracion":
+                        <a class="btn btn-outline-primary" asp-action="Editar" asp-route-id="@Model.Id"><span class="bi bi-pencil"></span> Editar</a>
+                        <form method="post" asp-action="EnviarARevision" asp-route-id="@Model.Id">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-primary w-100"><span class="bi bi-arrow-right"></span> Enviar a revisión</button>
+                        </form>
+                        break;
+                    case "EnRevision":
+                        <form method="post" asp-action="AprobarRevision" asp-route-id="@Model.Id">
+                            @Html.AntiForgeryToken()
+                            <input class="form-control mb-2" type="text" name="observaciones" maxlength="500" placeholder="Observaciones (opcional)" />
+                            <button class="btn btn-primary w-100"><span class="bi bi-check2"></span> Aprobar revisión</button>
+                        </form>
+                        <form method="post" asp-action="Devolver" asp-route-id="@Model.Id">
+                            @Html.AntiForgeryToken()
+                            <input class="form-control mb-2" type="text" name="observaciones" maxlength="500" placeholder="Motivo de la devolución *" required />
+                            <button class="btn btn-outline-warning w-100"><span class="bi bi-arrow-counterclockwise"></span> Devolver a elaboración</button>
+                        </form>
+                        break;
+                    case "PorFirmar":
+                        <form method="post" asp-action="Firmar" asp-route-id="@Model.Id">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-primary w-100" onclick="return confirm('¿Firmar y emitir el oficio @Model.Codigo?');">
+                                <span class="bi bi-vector-pen"></span> Firmar y emitir
+                            </button>
+                        </form>
+                        break;
+                    case "Emitido":
+                        <form method="post" asp-action="RegistrarRespuesta" asp-route-id="@Model.Id">
+                            @Html.AntiForgeryToken()
+                            <textarea class="form-control mb-2" name="resumen" rows="3" maxlength="2000" placeholder="Resumen de la respuesta recibida *" required></textarea>
+                            <button class="btn btn-primary w-100"><span class="bi bi-inbox"></span> Registrar respuesta</button>
+                        </form>
+                        break;
+                }
+                @if (Model.Estado is "Elaboracion" or "EnRevision" or "PorFirmar" or "Emitido")
+                {
+                    <form method="post" asp-action="Anular" asp-route-id="@Model.Id">
+                        @Html.AntiForgeryToken()
+                        <input class="form-control mb-2" type="text" name="motivo" maxlength="500" placeholder="Motivo de anulación *" required />
+                        <button class="btn btn-outline-danger w-100" onclick="return confirm('¿Anular el oficio @Model.Codigo?');">
+                            <span class="bi bi-x-circle"></span> Anular oficio
+                        </button>
+                    </form>
+                }
+                @if (Model.Estado == "Elaboracion" && !string.IsNullOrEmpty(Model.NombreArchivo))
+                {
+                    <form method="post" asp-action="EliminarAdjunto" asp-route-id="@Model.Id">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-outline-danger w-100"><span class="bi bi-trash"></span> Eliminar adjunto</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

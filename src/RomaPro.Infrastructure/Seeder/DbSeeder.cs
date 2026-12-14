@@ -11,8 +11,10 @@ using RomaPro.Domain.Entities.TalentoHumano;
 using RomaPro.Domain.Entities.Compras;
 using RomaPro.Domain.Entities.Inventarios;
 using RomaPro.Domain.Entities.Mantenimiento;
+using RomaPro.Domain.Entities.Oficios;
 using MPP = RomaPro.Application.Modules.Mantenimiento.MantenimientoPermissions;
 using NPP = RomaPro.Application.Modules.Notificaciones.NotificacionesPermissions;
+using OPP = RomaPro.Application.Modules.Oficios.OficiosPermissions;
 using IPP = RomaPro.Application.Modules.Inventarios.InventariosPermissions;
 using CPP = RomaPro.Application.Modules.Compras.ComprasPermissions;
 using RomaPro.Domain.Entities.Core;
@@ -49,6 +51,7 @@ public class DbSeeder(
         await SembrarCatalogosComprasAsync();
         await SembrarCatalogosInventariosAsync();
         await SembrarCatalogosMantenimientoAsync();
+        await SembrarCatalogosOficiosAsync();
 
         logger.LogInformation("Seeder completado.");
     }
@@ -105,7 +108,8 @@ public class DbSeeder(
             CPP.Acceder, CPP.RequisicionVer, CPP.OrdenVer, CPP.AprobarNivel2, CPP.Exportar,
             IPP.Acceder, IPP.ArticuloVer, IPP.BodegaVer, IPP.MovimientoVer, IPP.KardexVer, IPP.Exportar,
             MPP.Acceder, MPP.ActivoVer, MPP.OrdenVer, MPP.PlanVer, MPP.IndicadoresVer, MPP.Exportar,
-            NPP.Acceder, NPP.BandejaVer, NPP.AlertasVer
+            NPP.Acceder, NPP.BandejaVer, NPP.AlertasVer,
+            OPP.Acceder, OPP.OficioVer, OPP.Exportar
         };
         await AsignarAsync(gerencia!, todos
             .Where(p => (p.Accion is "Ver" or "Acceder" or "Ejecutar" && p.Pantalla != "Homologacion")
@@ -137,13 +141,20 @@ public class DbSeeder(
         {
             NPP.Acceder, NPP.BandejaVer, NPP.AlertasVer
         };
+        // Jefatura en Oficios: flujo completo (crear/revisar/responder) pero sin firmar ni administrar series
+        var codigosJefaturaOfi = new HashSet<string>
+        {
+            OPP.Acceder, OPP.OficioVer, OPP.OficioCrear, OPP.OficioEditar,
+            OPP.OficioRevisar, OPP.OficioResponder, OPP.Exportar
+        };
         await AsignarAsync(jefatura!, todos
             .Where(p => p.Modulo is "Asociados" or "TalentoHumano"
                         || p.Codigo == CorePermissions.AuditoriaVer
                         || (p.Modulo == "Compras" && codigosJefaturaCompras.Contains(p.Codigo))
                         || (p.Modulo == "Inventarios" && codigosJefaturaInv.Contains(p.Codigo))
                         || (p.Modulo == "Mantenimiento" && codigosJefaturaMant.Contains(p.Codigo))
-                        || (p.Modulo == "Notificaciones" && codigosJefaturaNotif.Contains(p.Codigo)))
+                        || (p.Modulo == "Notificaciones" && codigosJefaturaNotif.Contains(p.Codigo))
+                        || (p.Modulo == "Oficios" && codigosJefaturaOfi.Contains(p.Codigo)))
             .Select(p => p.Id));
 
         // Empleado: autoservicio (Ver en Asociados + TH self-service)
@@ -154,8 +165,7 @@ public class DbSeeder(
             CPP.Acceder, CPP.RequisicionVer, CPP.RequisicionCrear,
             IPP.Acceder, IPP.ArticuloVer,
             NPP.Acceder, NPP.BandejaVer
-        };
-        await AsignarAsync(empleado!, todos
+        };        await AsignarAsync(empleado!, todos
             .Where(p => (p.Modulo == "Asociados" && p.Accion is "Ver" or "Acceder")
                         || codigosEmpleado.Contains(p.Codigo))
             .Select(p => p.Id));
@@ -435,6 +445,31 @@ public class DbSeeder(
                 new CategoriaActivo { Nombre = "Herramienta mayor" },
                 new CategoriaActivo { Nombre = "Generador" },
                 new CategoriaActivo { Nombre = "Otro" });
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private async Task SembrarCatalogosOficiosAsync()
+    {
+        if (!await db.OficiosSeries.AnyAsync())
+        {
+            db.OficiosSeries.AddRange(
+                new SerieOficio { Nombre = "Oficios generales", Prefijo = "OFI" },
+                new SerieOficio { Nombre = "Comercio exterior", Prefijo = "COMEX" },
+                new SerieOficio { Nombre = "Correspondencia recibida", Prefijo = "REC" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.OficiosTipos.AnyAsync())
+        {
+            db.OficiosTipos.AddRange(
+                new TipoOficio { Nombre = "Circular" },
+                new TipoOficio { Nombre = "Solicitud" },
+                new TipoOficio { Nombre = "Notificación" },
+                new TipoOficio { Nombre = "Invitación" },
+                new TipoOficio { Nombre = "Constancia" },
+                new TipoOficio { Nombre = "Respuesta" },
+                new TipoOficio { Nombre = "Otro" });
             await db.SaveChangesAsync();
         }
     }

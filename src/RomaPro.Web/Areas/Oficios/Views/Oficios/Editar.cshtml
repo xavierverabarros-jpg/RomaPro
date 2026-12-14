@@ -1,0 +1,79 @@
+@model RomaPro.Application.Modules.Oficios.Dtos.OficioInput
+@{
+    ViewData["Title"] = "Editar oficio";
+    var actual = (RomaPro.Application.Modules.Oficios.Dtos.OficioDto)ViewBag.OficioActual!;
+}
+<h1 class="h3 mb-3">Editar oficio <span class="text-muted">@actual.Codigo</span></h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data" asp-action="Editar" asp-route-id="@ViewBag.OficioId">
+            <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Serie (no editable: fija el código)</label>
+                    <select class="form-select" asp-for="SerieId" asp-items="ViewBag.Series" disabled></select>
+                    <input type="hidden" name="SerieId" value="@Model.SerieId" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Tipo *</label>
+                    <select class="form-select" asp-for="TipoOficioId" asp-items="ViewBag.Tipos" required></select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Dirección *</label>
+                    <select class="form-select" asp-for="Direccion">
+                        <option value="Externa">Externa</option>
+                        <option value="Interna">Interna</option>
+                    </select>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">Asunto *</label>
+                    <input class="form-control" asp-for="Asunto" maxlength="300" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Fecha del oficio *</label>
+                    <input class="form-control" type="date" asp-for="FechaOficio" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Destinatario *</label>
+                    <input class="form-control" asp-for="Destinatario" maxlength="300" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Dependencia</label>
+                    <input class="form-control" asp-for="Dependencia" maxlength="150" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Responde al oficio</label>
+                    <select class="form-select" asp-for="RespondeAOficioId" asp-items="ViewBag.OficiosReferencia">
+                        <option value="">— Ninguno (oficio de origen) —</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Responsable de respuesta</label>
+                    <select class="form-select" asp-for="ResponsableRespuestaId" asp-items="ViewBag.Empleados">
+                        <option value="">— Sin asignar —</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Plazo de respuesta</label>
+                    <input class="form-control" type="date" asp-for="PlazoRespuesta" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Adjunto</label>
+                    @if (!string.IsNullOrEmpty(actual.NombreArchivo))
+                    {
+                        <div class="mb-2 small">
+                            <span class="bi bi-paperclip"></span> Actual: @actual.NombreArchivo
+                        </div>
+                    }
+                    <input class="form-control" type="file" name="archivo" accept=".pdf,.docx,.doc" />
+                    <div class="form-text">Reemplaza el adjunto actual si selecciona uno nuevo.</div>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><span class="bi bi-check2"></span> Guardar</button>
+                <a class="btn btn-outline-secondary" asp-action="Detalle" asp-route-id="@ViewBag.OficioId">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

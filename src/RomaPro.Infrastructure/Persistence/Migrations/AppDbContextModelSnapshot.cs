@@ -2159,6 +2159,244 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.ToTable("Notificaciones", (string)null);
                 });
 
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.Oficio", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("AnuladoFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Asunto")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("CreadoPor")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Dependencia")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Destinatario")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("Direccion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EmitidoFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EmitidoPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaOficio")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FirmadoFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FirmadoPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MotivoAnulacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("NombreArchivo")
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("ObservacionesRevision")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("PlazoRespuesta")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("RespondeAOficioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("RespondidaFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ResponsableRespuestaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ResumenRespuesta")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("RevisadoFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RevisadoPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("RutaAlmacenada")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SerieId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("TamanoBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TipoOficioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("FechaOficio");
+
+                    b.HasIndex("RespondeAOficioId");
+
+                    b.HasIndex("ResponsableRespuestaId");
+
+                    b.HasIndex("SerieId");
+
+                    b.HasIndex("TipoOficioId");
+
+                    b.HasIndex("Direccion", "Estado");
+
+                    b.HasIndex("Estado", "PlazoRespuesta");
+
+                    b.ToTable("Oficios", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.SerieOficio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Prefijo")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<int>("UltimoNumero")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique()
+                        .HasFilter("Anulado = 0");
+
+                    b.ToTable("OficiosSeries", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.TipoOficio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique()
+                        .HasFilter("Anulado = 0");
+
+                    b.ToTable("OficiosTipos", (string)null);
+                });
+
             modelBuilder.Entity("RomaPro.Domain.Entities.TalentoHumano.Area", b =>
                 {
                     b.Property<int>("Id")
@@ -3306,6 +3544,39 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Activo");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.Oficio", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Oficios.Oficio", "RespondeA")
+                        .WithMany()
+                        .HasForeignKey("RespondeAOficioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RomaPro.Domain.Entities.TalentoHumano.Empleado", "ResponsableRespuesta")
+                        .WithMany()
+                        .HasForeignKey("ResponsableRespuestaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RomaPro.Domain.Entities.Oficios.SerieOficio", "Serie")
+                        .WithMany()
+                        .HasForeignKey("SerieId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RomaPro.Domain.Entities.Oficios.TipoOficio", "TipoOficio")
+                        .WithMany()
+                        .HasForeignKey("TipoOficioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RespondeA");
+
+                    b.Navigation("ResponsableRespuesta");
+
+                    b.Navigation("Serie");
+
+                    b.Navigation("TipoOficio");
                 });
 
             modelBuilder.Entity("RomaPro.Domain.Entities.TalentoHumano.Area", b =>

@@ -7,6 +7,7 @@ using RomaPro.Domain.Entities.Compras;
 using RomaPro.Domain.Entities.Inventarios;
 using RomaPro.Domain.Entities.Mantenimiento;
 using RomaPro.Domain.Entities.Notificaciones;
+using RomaPro.Domain.Entities.Oficios;
 using RomaPro.Domain.Entities.Core;
 
 namespace RomaPro.Infrastructure.Persistence;
@@ -69,6 +70,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChang
 
     // Notificaciones
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+
+    // Oficios
+    public DbSet<Oficio> Oficios => Set<Oficio>();
+    public DbSet<SerieOficio> OficiosSeries => Set<SerieOficio>();
+    public DbSet<TipoOficio> OficiosTipos => Set<TipoOficio>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.AddInterceptors(auditoria);

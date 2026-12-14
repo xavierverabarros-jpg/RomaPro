@@ -5,6 +5,7 @@ using RomaPro.Application.Modules.Inventarios.Interfaces;
 using RomaPro.Application.Modules.Mantenimiento.Interfaces;
 using RomaPro.Application.Modules.Notificaciones.Dtos;
 using RomaPro.Application.Modules.Notificaciones.Interfaces;
+using RomaPro.Application.Modules.Oficios.Interfaces;
 using RomaPro.Application.Modules.TalentoHumano.Interfaces;
 using RomaPro.Domain.Entities.Mantenimiento;
 using EstadoContrato = RomaPro.Domain.Entities.TalentoHumano.EstadoContrato;
@@ -26,6 +27,7 @@ public class AlertasService(
     IPlanPreventivoRepository planes,
     IOrdenTrabajoRepository ordenesTrabajo,
     IRequisicionRepository requisiciones,
+    IOficioRepository oficios,
     IPermissionChecker permisos,
     TimeProvider time) : IAlertasService
 {
@@ -155,6 +157,22 @@ public class AlertasService(
                     r.FechaRequerida, (r.FechaRequerida.Date - hoy.Date).Days,
                     r.FechaRequerida.Date < hoy.Date,
                     $"/Compras/Aprobaciones/Pendientes"));
+        }
+
+        // ── Oficios: pendientes de respuesta por vencer/vencidos ───────────────
+        if (await permisos.TienePermisoAsync(usuarioId, "Oficios.Oficio.Ver"))
+        {
+            foreach (var o in await oficios.EmitidosConPlazoAsync())
+            {
+                if (o.PlazoRespuesta is null) continue;
+                var diasRestantes = (o.PlazoRespuesta.Value.Date - hoy.Date).Days;
+                if (diasRestantes > dias) continue; // fuera de la ventana solicitada
+                alertas.Add(new AlertaOperativaDto("Oficios",
+                    $"Respuesta de oficio {o.Codigo} por vencer",
+                    $"{o.Asunto} — destinatario: {o.Destinatario}",
+                    o.PlazoRespuesta, diasRestantes, diasRestantes < 0,
+                    $"/Oficios/Oficios/Detalle/{o.Id}"));
+            }
         }
 
         return alertas

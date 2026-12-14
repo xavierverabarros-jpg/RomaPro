@@ -1,0 +1,84 @@
+@model dynamic
+@{
+    ViewData["Title"] = "Series y tipos de oficio";
+    var series = (IReadOnlyList<RomaPro.Application.Modules.Oficios.Dtos.SerieDto>)ViewBag.Series!;
+    var tipos = (IReadOnlyList<RomaPro.Application.Modules.Oficios.Dtos.TipoOficioDto>)ViewBag.Tipos!;
+}
+<h1 class="h3 mb-3">Series y tipos de oficio</h1>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">Series de numeración</div>
+            <div class="card-body">
+                <table class="table table-sm table-hover align-middle">
+                    <thead><tr><th>Nombre</th><th>Prefijo</th><th>Último Nº</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var s in series)
+                        {
+                            <tr>
+                                <td>
+                                    <form method="post" asp-action="EditarSerie" asp-route-id="@s.Id" class="d-flex gap-1">
+                                        @Html.AntiForgeryToken()
+                                        <input class="form-control form-control-sm" name="nombre" value="@s.Nombre" maxlength="100" required />
+                                        <input class="form-control form-control-sm" name="prefijo" value="@s.Prefijo" maxlength="15" required style="width:110px;" />
+                                        <button class="btn btn-sm btn-outline-primary" title="Guardar"><span class="bi bi-check2"></span></button>
+                                    </form>
+                                </td>
+                                <td class="fw-semibold">@s.Prefijo</td>
+                                <td>@s.UltimoNumero</td>
+                                <td>
+                                    <form method="post" asp-action="Anular" asp-route-esSerie="true" asp-route-id="@s.Id">
+                                        @Html.AntiForgeryToken()
+                                        <button class="btn btn-sm btn-outline-danger" title="Anular serie"
+                                                onclick="return confirm('¿Anular la serie @s.Nombre?');">
+                                            <span class="bi bi-trash"></span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <form method="post" asp-action="CrearSerie" class="row g-2 mt-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-7"><input class="form-control form-control-sm" name="nombre" placeholder="Nueva serie…" maxlength="100" required /></div>
+                    <div class="col-3"><input class="form-control form-control-sm" name="prefijo" placeholder="Prefijo" maxlength="15" required /></div>
+                    <div class="col-2"><button class="btn btn-sm btn-primary w-100"><span class="bi bi-plus-lg"></span></button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">Tipos de oficio</div>
+            <div class="card-body">
+                <table class="table table-sm table-hover align-middle">
+                    <tbody>
+                        @foreach (var t in tipos)
+                        {
+                            <tr>
+                                <td>@t.Nombre</td>
+                                <td class="text-end">
+                                    <form method="post" asp-action="Anular" asp-route-esSerie="false" asp-route-id="@t.Id">
+                                        @Html.AntiForgeryToken()
+                                        <button class="btn btn-sm btn-outline-danger" title="Anular tipo"
+                                                onclick="return confirm('¿Anular el tipo @t.Nombre?');">
+                                            <span class="bi bi-trash"></span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <form method="post" asp-action="CrearTipo" class="row g-2 mt-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-10"><input class="form-control form-control-sm" name="nombre" placeholder="Nuevo tipo…" maxlength="100" required /></div>
+                    <div class="col-2"><button class="btn btn-sm btn-primary w-100"><span class="bi bi-plus-lg"></span></button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

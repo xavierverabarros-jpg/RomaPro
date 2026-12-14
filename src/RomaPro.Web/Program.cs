@@ -21,6 +21,9 @@ using RomaPro.Application.Modules.Mantenimiento.Services;
 using RomaPro.Application.Modules.Notificaciones;
 using RomaPro.Application.Modules.Notificaciones.Interfaces;
 using RomaPro.Application.Modules.Notificaciones.Services;
+using RomaPro.Application.Modules.Oficios;
+using RomaPro.Application.Modules.Oficios.Interfaces;
+using RomaPro.Application.Modules.Oficios.Services;
 using RomaPro.Application.Modules.Asociados.Services;
 using RomaPro.Application.Modules.Core;
 using RomaPro.Infrastructure.Auth;
@@ -120,6 +123,8 @@ builder.Services.AddScoped<IActivoRepository, ActivoRepository>();
 builder.Services.AddScoped<IOrdenTrabajoRepository, OrdenTrabajoRepository>();
 builder.Services.AddScoped<IPlanPreventivoRepository, PlanPreventivoRepository>();
 builder.Services.AddScoped<IChecklistPlantillaRepository, ChecklistPlantillaRepository>();
+builder.Services.AddScoped<IOficioRepository, OficioRepository>();
+builder.Services.AddScoped<IOficiosCatalogoRepository, OficiosCatalogoRepository>();
 
 // Servicios de módulo
 builder.Services.AddScoped<IAsociadoService, AsociadoService>();
@@ -147,6 +152,8 @@ builder.Services.AddScoped<IIndicadoresService, RomaPro.Application.Modules.Mant
 builder.Services.AddScoped<INotificacionService, NotificacionService>();
 builder.Services.AddScoped<IAlertasService, AlertasService>();
 builder.Services.AddScoped<INotificacionDispatcher, RomaPro.Infrastructure.Integracion.NotificacionDispatcher>();
+builder.Services.AddScoped<IOficioService, OficioService>();
+builder.Services.AddScoped<IOficiosCatalogoService, OficiosCatalogoService>();
 builder.Services.AddScoped<RomaPro.Infrastructure.Export.IExportService, RomaPro.Infrastructure.Export.ExportService>();
 
 // Storage de archivos fuera de wwwroot
@@ -162,6 +169,7 @@ builder.Services.AddScoped<IModuloRegistro, ModuloCompras>();
 builder.Services.AddScoped<IModuloRegistro, ModuloInventarios>();
 builder.Services.AddScoped<IModuloRegistro, ModuloMantenimiento>();
 builder.Services.AddScoped<IModuloRegistro, ModuloNotificaciones>();
+builder.Services.AddScoped<IModuloRegistro, ModuloOficios>();
 
 // ─── MVC + antiforgery global ───────────────────────────────────────────────
 builder.Services.AddControllersWithViews();

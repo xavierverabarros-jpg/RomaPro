@@ -1,0 +1,71 @@
+@model RomaPro.Application.Modules.Oficios.Dtos.OficioInput
+@{
+    ViewData["Title"] = "Nuevo oficio";
+}
+<h1 class="h3 mb-3">Nuevo oficio</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data" asp-action="Crear">
+            <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Serie *</label>
+                    <select class="form-select" asp-for="SerieId" asp-items="ViewBag.Series" required></select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Tipo *</label>
+                    <select class="form-select" asp-for="TipoOficioId" asp-items="ViewBag.Tipos" required></select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Dirección *</label>
+                    <select class="form-select" asp-for="Direccion">
+                        <option value="Externa">Externa</option>
+                        <option value="Interna">Interna</option>
+                    </select>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">Asunto *</label>
+                    <input class="form-control" asp-for="Asunto" maxlength="300" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Fecha del oficio *</label>
+                    <input class="form-control" type="date" asp-for="FechaOficio" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Destinatario *</label>
+                    <input class="form-control" asp-for="Destinatario" maxlength="300" placeholder="Persona o dependencia destino" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Dependencia</label>
+                    <input class="form-control" asp-for="Dependencia" maxlength="150" placeholder="Área / departamento clasificador (opcional)" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Responde al oficio</label>
+                    <select class="form-select" asp-for="RespondeAOficioId" asp-items="ViewBag.OficiosReferencia">
+                        <option value="">— Ninguno (oficio de origen) —</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Responsable de respuesta</label>
+                    <select class="form-select" asp-for="ResponsableRespuestaId" asp-items="ViewBag.Empleados">
+                        <option value="">— Sin asignar —</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Plazo de respuesta</label>
+                    <input class="form-control" type="date" asp-for="PlazoRespuesta" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Adjunto (PDF/Word, máx 10 MB)</label>
+                    <input class="form-control" type="file" name="archivo" accept=".pdf,.docx,.doc" />
+                    <div class="form-text">El archivo se guarda fuera de wwwroot con nombre GUID; se valida por extensión y magic bytes.</div>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><span class="bi bi-check2"></span> Crear oficio</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

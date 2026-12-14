@@ -1,0 +1,115 @@
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Oficios.Dtos.OficioDto>
+@{
+    ViewData["Title"] = "Control de Oficios";
+    var (texto, serieId, tipoId, direccion, estado) = ((string?, int?, int?, RomaPro.Domain.Entities.Oficios.DireccionOficio?, RomaPro.Domain.Entities.Oficios.EstadoOficio?))ViewBag.Filtro!;
+}
+<h1 class="h3 mb-3 d-flex justify-content-between align-items-center">
+    Control de Oficios
+    <a class="btn btn-primary" asp-action="Crear"><span class="bi bi-plus-lg"></span> Nuevo oficio</a>
+</h1>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-3">
+        <input class="form-control" type="search" name="texto" value="@texto"
+               placeholder="Código, asunto, destinatario…" maxlength="100" />
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="serieId" asp-items="ViewBag.Series">
+            <option value="">Toda serie</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="tipoId" asp-items="ViewBag.Tipos">
+            <option value="">Todo tipo</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="direccion" asp-items="ViewBag.Direcciones">
+            <option value="">Toda dirección</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="estado" asp-items="ViewBag.Estados">
+            <option value="">Todo estado</option>
+        </select>
+    </div>
+    <div class="col-md-1"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Código</th><th>Tipo</th><th>Asunto</th><th>Destinatario</th><th>Dir.</th><th>Fecha</th><th>Estado</th><th>Plazo</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var o in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@o.Codigo</td>
+                            <td>@o.Tipo</td>
+                            <td class="text-truncate" style="max-width:260px;">@o.Asunto</td>
+                            <td class="text-truncate" style="max-width:200px;" title="@o.Destinatario">@o.Destinatario</td>
+                            <td><span class="badge @(o.Direccion == "Externa" ? "badge-enhomologacion" : "badge-potencial")">@o.Direccion</span></td>
+                            <td class="text-muted small">@o.FechaOficio.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @switch (o.Estado)
+                                {
+                                    case "Elaboracion":
+                                        <span class="badge badge-potencial">Elaboración</span>
+                                        break;
+                                    case "EnRevision":
+                                        <span class="badge badge-enhomologacion">En revisión</span>
+                                        break;
+                                    case "PorFirmar":
+                                        <span class="badge badge-suspendido">Por firmar</span>
+                                        break;
+                                    case "Emitido":
+                                        <span class="badge badge-activo">Emitido</span>
+                                        break;
+                                    case "Respondido":
+                                        <span class="badge badge-activo">Respondido</span>
+                                        break;
+                                    case "Anulado":
+                                        <span class="badge badge-retirado">Anulado</span>
+                                        break;
+                                    default:
+                                        <span class="badge badge-potencial">@o.Estado</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                @if (o.Vencido)
+                                {
+                                    <span class="badge badge-vencido">Vencido</span>
+                                }
+                                else if (o.PorVencer)
+                                {
+                                    <span class="badge badge-porvencer">≤7 días</span>
+                                }
+                                else if (o.PlazoRespuesta.HasValue)
+                                {
+                                    <span class="text-muted small">@o.PlazoRespuesta.Value.ToString("dd/MM/yyyy")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Detalle" asp-route-id="@o.Id" title="Ver ficha">
+                                    <span class="bi bi-box-arrow-up-right"></span>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="9" class="text-center text-muted py-4">Sin oficios que coincidan con el filtro.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<partial name="_Paginador" model="Model" />

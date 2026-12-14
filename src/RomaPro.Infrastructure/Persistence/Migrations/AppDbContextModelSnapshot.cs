@@ -1509,6 +1509,125 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.ToTable("BodegasUbicaciones", (string)null);
                 });
 
+            modelBuilder.Entity("RomaPro.Domain.Entities.Inventarios.ConteoFisico", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("AnuladoFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("BodegaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CerradoFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CerradoPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MotivoAnulacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("BodegaId", "Estado");
+
+                    b.ToTable("ConteosFisicos", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Inventarios.ConteoFisicoLinea", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ArticuloId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("CantidadFisica")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CantidadSistema")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("ConteoFisicoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticuloId");
+
+                    b.HasIndex("ConteoFisicoId", "ArticuloId");
+
+                    b.ToTable("ConteosFisicosLineas", (string)null);
+                });
+
             modelBuilder.Entity("RomaPro.Domain.Entities.Inventarios.KardexLinea", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1558,11 +1677,22 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("FechaModificacion")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FechaVencimiento")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Lote")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("MovimientoId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NumeroSerie")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
 
                     b.Property<decimal>("SaldoCantidad")
                         .HasColumnType("decimal(18,2)");
@@ -1581,6 +1711,8 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.HasIndex("MovimientoId");
 
                     b.HasIndex("ArticuloId", "BodegaId", "Fecha");
+
+                    b.HasIndex("ArticuloId", "BodegaId", "Lote");
 
                     b.ToTable("KardexLineas", (string)null);
                 });
@@ -1614,6 +1746,9 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<Guid?>("ConteoFisicoId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal?>("CostoUnitario")
                         .HasColumnType("decimal(18,2)");
 
@@ -1636,8 +1771,19 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("FechaModificacion")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FechaVencimiento")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Lote")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("ModificadoPor")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NumeroSerie")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
 
                     b.Property<string>("Observaciones")
                         .HasMaxLength(500)
@@ -1664,6 +1810,8 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.HasIndex("Codigo")
                         .IsUnique();
 
+                    b.HasIndex("ConteoFisicoId");
+
                     b.HasIndex("OrdenCompraId");
 
                     b.HasIndex("OrdenTrabajoId");
@@ -1671,6 +1819,8 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.HasIndex("ArticuloId", "Fecha");
 
                     b.HasIndex("BodegaId", "Fecha");
+
+                    b.HasIndex("ArticuloId", "BodegaId", "Lote");
 
                     b.ToTable("MovimientosInventario", (string)null);
                 });
@@ -3504,6 +3654,36 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Navigation("Bodega");
                 });
 
+            modelBuilder.Entity("RomaPro.Domain.Entities.Inventarios.ConteoFisico", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Inventarios.Bodega", "Bodega")
+                        .WithMany()
+                        .HasForeignKey("BodegaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bodega");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Inventarios.ConteoFisicoLinea", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Inventarios.Articulo", "Articulo")
+                        .WithMany()
+                        .HasForeignKey("ArticuloId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RomaPro.Domain.Entities.Inventarios.ConteoFisico", "ConteoFisico")
+                        .WithMany("Lineas")
+                        .HasForeignKey("ConteoFisicoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Articulo");
+
+                    b.Navigation("ConteoFisico");
+                });
+
             modelBuilder.Entity("RomaPro.Domain.Entities.Inventarios.KardexLinea", b =>
                 {
                     b.HasOne("RomaPro.Domain.Entities.Inventarios.MovimientoInventario", "Movimiento")
@@ -3797,6 +3977,11 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("RomaPro.Domain.Entities.Inventarios.Bodega", b =>
                 {
                     b.Navigation("Ubicaciones");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Inventarios.ConteoFisico", b =>
+                {
+                    b.Navigation("Lineas");
                 });
 
             modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.Activo", b =>

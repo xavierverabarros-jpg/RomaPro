@@ -32,7 +32,7 @@ else
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
-                <tr><th>Fecha</th><th>Tipo</th><th>Movimiento</th><th>Entrada</th><th>Salida</th><th>Costo u.</th><th>Costo total</th><th>Saldo cant.</th><th>Saldo valor</th><th>CPP</th><th>Doc.</th></tr>
+                <tr><th>Fecha</th><th>Tipo</th><th>Movimiento</th><th>Entrada</th><th>Salida</th><th>Costo u.</th><th>Costo total</th><th>Saldo cant.</th><th>Saldo valor</th><th>CPP</th><th>Doc.</th><th>Lote / Serie</th></tr>
             </thead>
             <tbody>
                 @foreach (var k in Model.Items)
@@ -51,6 +51,24 @@ else
                         <td>@k.SaldoValor.ToString("N2")</td>
                         <td>@k.CostoPromedio.ToString("N2")</td>
                         <td class="small">@(k.DocumentoOrigen ?? "—")</td>
+                        <td class="small">
+                            @if (!string.IsNullOrEmpty(k.Lote))
+                            {
+                                <span class="badge badge-potencial">@k.Lote</span>
+                            }
+                            @if (!string.IsNullOrEmpty(k.NumeroSerie))
+                            {
+                                <div class="small text-muted">S/N: @k.NumeroSerie</div>
+                            }
+                            @if (k.FechaVencimiento.HasValue)
+                            {
+                                <div class="small text-muted">Vence: @k.FechaVencimiento.Value.ToString("dd/MM/yyyy")</div>
+                            }
+                            @if (string.IsNullOrEmpty(k.Lote) && string.IsNullOrEmpty(k.NumeroSerie) && !k.FechaVencimiento.HasValue)
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>

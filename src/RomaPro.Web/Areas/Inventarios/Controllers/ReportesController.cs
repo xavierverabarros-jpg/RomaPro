@@ -24,4 +24,20 @@ public class ReportesController(
             await bodegas.BuscarAsync(1, 100).ContinueWith(t => t.Result.Items), "Id", "Nombre");
         return View();
     }
+
+    /// <summary>Trazabilidad por lote/serie: stock agrupado por lote con alertas de vencimiento.</summary>
+    [HasPermission(InventariosPermissions.KardexVer)]
+    public async Task<IActionResult> Lotes(Guid? articuloId, Guid? bodegaId, bool soloPorVencer = false)
+    {
+        ViewBag.Lotes = await kardex.StockPorLoteAsync(articuloId, bodegaId, soloPorVencer);
+        ViewBag.ArticuloId = articuloId;
+        ViewBag.BodegaId = bodegaId;
+        ViewBag.SoloPorVencer = soloPorVencer;
+        ViewBag.Articulos = new SelectList(
+            await articulos.BuscarAsync(new ArticuloFiltro(null, null, true), 1, 500).ContinueWith(t => t.Result.Items),
+            "Id", "Nombre");
+        ViewBag.Bodegas = new SelectList(
+            await bodegas.BuscarAsync(1, 100).ContinueWith(t => t.Result.Items), "Id", "Nombre");
+        return View();
+    }
 }

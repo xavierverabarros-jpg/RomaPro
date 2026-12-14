@@ -213,4 +213,86 @@ public class MovimientoInventarioRepository(AppDbContext db) : IMovimientoInvent
         }
         return resultado.OrderBy(s => s.Codigo).ThenBy(s => s.Bodega).ToList();
     }
+
+    /// <summary>Stock agrupado por lote (solo líneas con Lote registrado). El stock de cada
+    /// lote se calcula como suma de entradas − salidas de las líneas con ese lote.</summary>
+    public async Task<IReadOnlyList<StockLoteDto>> StockPorLoteAsync(Guid? articuloId, Guid? bodegaId)
+    {
+        var filas = await db.KardexLineas
+            .Where(k => !k.Anulado && k.Lote != null && k.Lote != ""
+                && (articuloId == null || k.ArticuloId == articuloId.Value)
+                && (bodegaId == null || k.BodegaId == bodegaId.Value))
+            .GroupBy(k => new { k.ArticuloId, k.BodegaId, k.Lote })
+            .Select(g => new
+            {
+                g.Key.ArticuloId, g.Key.BodegaId, g.Key.Lote,
+                Stock = g.Sum(x => x.Entrada - x.Salida),
+                Vencimiento = g.Max(x => x.FechaVencimiento)
+            })
+            .ToListAsync();
+
+        if (filas.Count == 0) return Array.Empty<StockLoteDto>();
+
+        var articuloIds = filas.Select(f => f.ArticuloId).Distinct().ToList();
+        var articulos = await db.Articulos
+            .Where(a => articuloIds.Contains(a.Id))
+            .ToDictionaryAsync(a => a.Id);
+        var bodegaIds = filas.Select(f => f.BodegaId).Distinct().ToList();
+        var bodegas = await db.Bodegas
+            .Where(b => bodegaIds.Contains(b.Id))
+            .ToDictionaryAsync(b => b.Id);
+
+        var hoy = DateTime.Today;
+        var resultado = new List<StockLoteDto>();
+        foreach (var f in filas.Where(f => f.Stock != 0))
+        {
+            articulos.TryGetValue(f.ArticuloId, out var articulo);
+            bodegas.TryGetValue(f.BodegaId, out var bodega);
+            var vence = f.Vencimiento?.Date;
+            var porVencer = vence.HasValue
+                ? (vence.Value < hoy ? $"VENCIDO ({vence.Value:dd/MM/yyyy})"
+                    : vence.Value <= hoy.AddDays(30) ? $"Por vencer ({vence.Value:dd/MM/yyyy})" : null)
+                : null;
+            resultado.Add(new StockLoteDto(
+                f.ArticuloId, articulo?.Codigo ?? "", articulo?.Nombre ?? "",
+                f.BodegaId, bodega?.Nombre ?? "", f.Lote, vence, f.Stock, porVencer));
+        }
+        return resultado
+            .OrderBy(s => s.Codigo).ThenBy(s => s.Bodega).ThenBy(s => s.Lote)
+            .ToList();
+    }
+}
+
+public class ConteoFisicoRepository(AppDbContext db) : IConteoFisicoRepository
+{
+    public Task<ConteoFisico?> ObtenerConDetallesAsync(Guid id) =>
+        db.ConteosFisicos
+            .Include(c => c.Bodega)
+            .Include(c => c.Lineas).ThenInclude(l => l.Articulo)
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+    public async Task<(IReadOnlyList<ConteoFisico> Items, int Total)> BuscarAsync(int pagina, int tamanoPagina, string? estado = null)
+    {
+        var query = db.ConteosFisicos.Include(c => c.Bodega).AsQueryable();
+        if (!string.IsNullOrEmpty(estado) && Enum.TryParse<EstadoConteoFisico>(estado, out var e))
+            query = query.Where(c => c.Estado == e);
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(c => c.FechaCreacion)
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
+            .ToListAsync();
+        return (items, total);
+    }
+
+    public async Task<string> SiguienteCodigoAsync()
+    {
+        var maximo = await db.ConteosFisicos.OrderByDescending(c => c.Codigo).Select(c => c.Codigo).FirstOrDefaultAsync();
+        var numero = 0;
+        if (maximo != null && maximo.Length > 4 && int.TryParse(maximo[4..], out var n)) numero = n;
+        return $"CON-{numero + 1:D4}";
+    }
+
+    public Task<bool> TieneAjustesAsync(Guid conteoId) =>
+        db.MovimientosInventario.AnyAsync(m => m.ConteoFisicoId == conteoId && !m.Anulado);
 }

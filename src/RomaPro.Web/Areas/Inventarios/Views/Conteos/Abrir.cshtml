@@ -1,0 +1,44 @@
+@model RomaPro.Application.Modules.Inventarios.Dtos.ConteoAbrirInput
+@{
+    ViewData["Title"] = "Abrir conteo físico";
+}
+<h1 class="h3 mb-3">Abrir conteo físico</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="post" asp-action="Abrir">
+            <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label">Bodega *</label>
+                    <select class="form-select" asp-for="BodegaId" asp-items="ViewBag.Bodegas" required></select>
+                </div>
+                <div class="col-md-7 d-flex align-items-end">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" asp-for="SoloConStock" checked />
+                        <label class="form-check-label" asp-for="SoloConStock">
+                            Cargar solo artículos con stock en la bodega
+                            <span class="text-muted small">(desmarque para contar todos los artículos activos)</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Observaciones</label>
+                    <input class="form-control" asp-for="Observaciones" maxlength="1000" placeholder="Ej: conteo cíclico de pasillo A" />
+                </div>
+            </div>
+            <div class="mt-3">
+                <div class="alert alert-info small mb-3">
+                    <span class="bi bi-info-circle"></span>
+                    Al abrir, el sistema fija el <strong>stock del sistema</strong> por artículo (kardex al momento del conteo).
+                    El conteo se registra por línea y, al <strong>cerrar</strong> (permiso especial), cada diferencia genera un
+                    ajuste con kardex CPP. Solo puede haber un conteo abierto por bodega.
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><span class="bi bi-play-fill"></span> Abrir conteo</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

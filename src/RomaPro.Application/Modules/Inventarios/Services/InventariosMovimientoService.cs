@@ -54,9 +54,19 @@ public class MovimientoInventarioService(
         }
 
         var ahora = time.GetUtcNow().UtcDateTime;
-        var movimiento = MovimientoInventario.Crear(input.Tipo, input.ArticuloId, input.BodegaId,
-            input.BodegaDestinoId, input.Cantidad, input.CostoUnitario,
-            input.DocumentoOrigen, input.Observaciones, usuarioId, ahora);
+        MovimientoInventario movimiento;
+        try
+        {
+            movimiento = MovimientoInventario.Crear(input.Tipo, input.ArticuloId, input.BodegaId,
+                input.BodegaDestinoId, input.Cantidad, input.CostoUnitario,
+                input.DocumentoOrigen, input.Observaciones, usuarioId, ahora,
+                input.Lote, input.NumeroSerie, input.FechaVencimiento);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Reglas de la fábrica (serie solo cantidad 1, etc.): error de negocio, no de servidor
+            return Result<MovimientoDto>.Fallar(ex.Message);
+        }
         movimiento.Codigo = await movimientos.SiguienteCodigoAsync();
 
         // Kardex: generar línea(s) con CPP
@@ -68,7 +78,8 @@ public class MovimientoInventarioService(
         return Result<MovimientoDto>.Ok(Mapear(movimiento));
     }
 
-    /// <summary>Genera las líneas de kardex aplicando CPP. Transferencia = 2 líneas.</summary>
+    /// <summary>Genera las líneas de kardex aplicando CPP. Transferencia = 2 líneas.
+    /// Copia la trazabilidad lote/serie del movimiento a cada línea.</summary>
     private async Task<List<KardexLinea>> GenerarKardexAsync(
         MovimientoInventario movimiento, Articulo articulo, Bodega bodega, Bodega? bodegaDestino, string usuarioId)
     {
@@ -90,7 +101,10 @@ public class MovimientoInventarioService(
                 CostoUnitario = cuSalida, CostoTotal = costoTotalSalida,
                 SaldoCantidad = saldoCantOrigen, SaldoValor = saldoValorOrigen,
                 CostoPromedio = saldoOrigen?.CostoPromedio ?? 0,
-                DocumentoOrigen = movimiento.DocumentoOrigen
+                DocumentoOrigen = movimiento.DocumentoOrigen,
+                Lote = movimiento.Lote,
+                NumeroSerie = movimiento.NumeroSerie,
+                FechaVencimiento = movimiento.FechaVencimiento
             });
 
             // Entrada en destino (mismo costo unitario; recosteando el CPP destino)
@@ -106,7 +120,10 @@ public class MovimientoInventarioService(
                 CostoUnitario = cuSalida, CostoTotal = Math.Round(movimiento.Cantidad * cuSalida, 2),
                 SaldoCantidad = saldoCantDestino, SaldoValor = saldoValorDestino,
                 CostoPromedio = cppDestino,
-                DocumentoOrigen = movimiento.DocumentoOrigen
+                DocumentoOrigen = movimiento.DocumentoOrigen,
+                Lote = movimiento.Lote,
+                NumeroSerie = movimiento.NumeroSerie,
+                FechaVencimiento = movimiento.FechaVencimiento
             });
         }
         else if (movimiento.Tipo.EsEntrada())
@@ -123,7 +140,10 @@ public class MovimientoInventarioService(
                 CostoUnitario = movimiento.CostoUnitario.Value,
                 CostoTotal = Math.Round(movimiento.Cantidad * movimiento.CostoUnitario.Value, 2),
                 SaldoCantidad = saldoCant, SaldoValor = saldoValor, CostoPromedio = cpp,
-                DocumentoOrigen = movimiento.DocumentoOrigen
+                DocumentoOrigen = movimiento.DocumentoOrigen,
+                Lote = movimiento.Lote,
+                NumeroSerie = movimiento.NumeroSerie,
+                FechaVencimiento = movimiento.FechaVencimiento
             });
         }
         else // Egreso / AjusteNegativo
@@ -140,7 +160,10 @@ public class MovimientoInventarioService(
                 CostoUnitario = cu, CostoTotal = costoTotal,
                 SaldoCantidad = saldoCant, SaldoValor = saldoValor,
                 CostoPromedio = saldo?.CostoPromedio ?? 0,
-                DocumentoOrigen = movimiento.DocumentoOrigen
+                DocumentoOrigen = movimiento.DocumentoOrigen,
+                Lote = movimiento.Lote,
+                NumeroSerie = movimiento.NumeroSerie,
+                FechaVencimiento = movimiento.FechaVencimiento
             });
         }
 
@@ -150,5 +173,6 @@ public class MovimientoInventarioService(
     public static MovimientoDto Mapear(MovimientoInventario m) => new(
         m.Id, m.Codigo, m.Tipo.ToString(), m.ArticuloId, m.Articulo?.Nombre ?? "",
         m.BodegaId, m.Bodega?.Nombre ?? "", m.BodegaDestinoId, m.BodegaDestino?.Nombre,
-        m.Cantidad, m.CostoUnitario, m.DocumentoOrigen, m.Observaciones, m.RegistradoPor, m.Fecha);
+        m.Cantidad, m.CostoUnitario, m.DocumentoOrigen, m.Observaciones, m.RegistradoPor, m.Fecha,
+        m.Lote, m.NumeroSerie, m.FechaVencimiento, m.ConteoFisicoId);
 }

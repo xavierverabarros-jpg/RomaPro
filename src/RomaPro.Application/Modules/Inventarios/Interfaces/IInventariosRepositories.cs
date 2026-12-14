@@ -1,6 +1,5 @@
 using RomaPro.Application.Modules.Inventarios.Dtos;
 using RomaPro.Domain.Entities.Inventarios;
-
 namespace RomaPro.Application.Modules.Inventarios.Interfaces;
 
 public interface IArticuloRepository
@@ -39,4 +38,15 @@ public interface IMovimientoInventarioRepository
     Task AgregarDirectoAsync(Domain.Entities.Inventarios.MovimientoInventario movimiento, Domain.Entities.Inventarios.KardexLinea linea);
     Task<(IReadOnlyList<KardexLinea> Lineas, int Total)> KardexAsync(Guid articuloId, Guid? bodegaId, DateTime? desde, DateTime? hasta, int pagina, int tamanoPagina);
     Task<IReadOnlyList<StockFilaDto>> StockPorBodegaAsync(Guid? bodegaId);
+    /// <summary>Stock agrupado por lote (solo líneas con Lote registrado).</summary>
+    Task<IReadOnlyList<StockLoteDto>> StockPorLoteAsync(Guid? articuloId, Guid? bodegaId);
+}
+
+public interface IConteoFisicoRepository
+{
+    Task<ConteoFisico?> ObtenerConDetallesAsync(Guid id);
+    Task<(IReadOnlyList<ConteoFisico> Items, int Total)> BuscarAsync(int pagina, int tamanoPagina, string? estado = null);
+    Task<string> SiguienteCodigoAsync();
+    /// <summary>¿Ya se generaron los ajustes de este conteo? (idempotencia del cierre).</summary>
+    Task<bool> TieneAjustesAsync(Guid conteoId);
 }

@@ -39,11 +39,19 @@ public class MovimientoInventario : EntityBase
     public Guid? OrdenCompraId { get; set; }
     /// <summary>Trazabilidad + idempotencia del egreso automático desde Mantenimiento.</summary>
     public Guid? OrdenTrabajoId { get; set; }
+    /// <summary>Trazabilidad + idempotencia de los ajustes generados por un conteo físico.</summary>
+    public Guid? ConteoFisicoId { get; set; }
+
+    // ── Trazabilidad por lote/serie (opcional; para insumos con vencimiento o activos seriados) ──
+    public string? Lote { get; set; }
+    public string? NumeroSerie { get; set; }
+    public DateTime? FechaVencimiento { get; set; }
 
     /// <summary>Fábrica validada: construye el movimiento aplicando las reglas de dominio.</summary>
     public static MovimientoInventario Crear(TipoMovimientoInventario tipo, Guid articuloId,
         Guid bodegaId, Guid? bodegaDestinoId, decimal cantidad, decimal? costoUnitario,
-        string? documentoOrigen, string? observaciones, string registradoPor, DateTime fecha)
+        string? documentoOrigen, string? observaciones, string registradoPor, DateTime fecha,
+        string? lote = null, string? numeroSerie = null, DateTime? fechaVencimiento = null)
     {
         if (cantidad <= 0)
             throw new InvalidOperationException("La cantidad debe ser mayor que cero.");
@@ -73,6 +81,10 @@ public class MovimientoInventario : EntityBase
             throw new InvalidOperationException("El costo de las salidas se calcula con el costo promedio vigente; no se acepta costo manual.");
         }
 
+        // Número de serie solo tiene sentido unitario (cantidad 1) — regla de negocio
+        if (!string.IsNullOrWhiteSpace(numeroSerie) && cantidad != 1)
+            throw new InvalidOperationException("El número de serie solo aplica a movimientos de cantidad 1.");
+
         return new MovimientoInventario
         {
             Tipo = tipo,
@@ -84,7 +96,13 @@ public class MovimientoInventario : EntityBase
             DocumentoOrigen = documentoOrigen?.Trim(),
             Observaciones = observaciones?.Length > 500 ? observaciones[..500] : observaciones,
             RegistradoPor = registradoPor,
-            Fecha = fecha
+            Fecha = fecha,
+            Lote = Truncar(lote, 50),
+            NumeroSerie = Truncar(numeroSerie, 80),
+            FechaVencimiento = fechaVencimiento
         };
     }
+
+    private static string? Truncar(string? texto, int max) =>
+        texto == null ? null : (texto.Length > max ? texto[..max] : texto);
 }

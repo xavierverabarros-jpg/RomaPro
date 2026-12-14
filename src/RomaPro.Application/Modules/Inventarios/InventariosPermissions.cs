@@ -16,6 +16,9 @@ public static class InventariosPermissions
     public const string MovimientoVer = "Inventarios.Movimiento.Ver";
     public const string MovimientoRegistrar = "Inventarios.Movimiento.Registrar";
     public const string KardexVer = "Inventarios.Kardex.Ver";
+    /// <summary>Crear/gestionar conteos físicos y registrar conteos.</summary>
+    public const string ConteoVer = "Inventarios.Conteo.Ver";
+    public const string ConteoCerrar = "Inventarios.Conteo.Cerrar";
     public const string Exportar = "Inventarios.Exportar";
 
     public static readonly PermissionDefinition[] Catalogo =
@@ -30,6 +33,8 @@ public static class InventariosPermissions
         new(MovimientoVer, "Inventarios", "Movimiento", "Ver", "Ver movimientos de inventario"),
         new(MovimientoRegistrar, "Inventarios", "Movimiento", "Registrar", "Registrar movimientos (ingreso/egreso/transferencia/ajuste)"),
         new(KardexVer, "Inventarios", "Kardex", "Ver", "Consultar kardex valorizado y stock por bodega"),
+        new(ConteoVer, "Inventarios", "Conteo", "Ver", "Ver y gestionar conteos físicos"),
+        new(ConteoCerrar, "Inventarios", "Conteo", "Cerrar", "Cerrar conteos y autorizar ajustes de inventario"),
         new(Exportar, "Inventarios", "Exportar", "Ejecutar", "Exportar reportes de inventario")
     ];
 }

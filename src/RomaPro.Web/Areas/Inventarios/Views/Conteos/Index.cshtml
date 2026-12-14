@@ -1,0 +1,77 @@
+@model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.ConteoFisicoDto>
+@{
+    ViewData["Title"] = "Conteos físicos";
+    var estado = (string?)ViewBag.EstadoFiltro;
+}
+<h1 class="h3 mb-3 d-flex justify-content-between align-items-center">
+    Conteos físicos
+    <a class="btn btn-primary" asp-action="Abrir"><span class="bi bi-plus-lg"></span> Abrir conteo</a>
+</h1>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-3">
+        <select class="form-select" name="estado" asp-items="ViewBag.Estados">
+            <option value="">Todos los estados</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Código</th><th>Bodega</th><th>Estado</th><th>Artículos</th><th>Contados</th><th>Con diferencia</th><th>Fecha</th><th>Cerrado por</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.Codigo</td>
+                            <td>@c.Bodega</td>
+                            <td>
+                                @switch (c.Estado)
+                                {
+                                    case "Abierto":
+                                        <span class="badge badge-enhomologacion">Abierto</span>
+                                        break;
+                                    case "Cerrado":
+                                        <span class="badge badge-activo">Cerrado</span>
+                                        break;
+                                    case "Anulado":
+                                        <span class="badge badge-retirado">Anulado</span>
+                                        break;
+                                    default:
+                                        <span class="badge badge-potencial">@c.Estado</span>
+                                        break;
+                                }
+                            </td>
+                            <td>@c.TotalLineas</td>
+                            <td>@c.Contadas</td>
+                            <td>@if (c.ConDiferencia > 0)
+                            {
+                                <span class="badge badge-porvencer">@c.ConDiferencia</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">0</span>
+                            }</td>
+                            <td class="text-muted small">@c.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@(c.CerradoPor ?? "—")</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Detalle" asp-route-id="@c.Id" title="Ver detalle">
+                                    <span class="bi bi-box-arrow-up-right"></span>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="9" class="text-center text-muted py-4">Sin conteos registrados.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<partial name="_Paginador" model="Model" />

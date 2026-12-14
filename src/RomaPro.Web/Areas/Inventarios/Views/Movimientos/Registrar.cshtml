@@ -62,6 +62,19 @@
             <label class="form-label">Documento origen</label>
             <input class="form-control" asp-for="DocumentoOrigen" maxlength="50" placeholder="OC-0001, vale, factura…" />
         </div>
+        <div class="col-md-4">
+            <label class="form-label">Lote</label>
+            <input class="form-control" asp-for="Lote" maxlength="50" placeholder="Ej: L-2026-014 (opcional)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Número de serie</label>
+            <input class="form-control" asp-for="NumeroSerie" maxlength="80" placeholder="Solo cantidades de 1" />
+            <div class="form-text">La serie exige cantidad = 1.</div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Fecha vencimiento</label>
+            <input class="form-control" type="date" asp-for="FechaVencimiento" />
+        </div>
         <div class="col-md-12">
             <label class="form-label">Observaciones</label>
             <textarea class="form-control" asp-for="Observaciones" rows="2" maxlength="500"></textarea>

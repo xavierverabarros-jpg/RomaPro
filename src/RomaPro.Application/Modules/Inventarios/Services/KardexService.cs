@@ -139,8 +139,25 @@ public class KardexService(
         return System.Text.Encoding.UTF8.GetBytes(sb.ToString());
     }
 
+    /// <summary>Stock agrupado por lote con alerta de vencimiento (30 días).</summary>
+    public async Task<IReadOnlyList<StockLoteDto>> StockPorLoteAsync(Guid? articuloId, Guid? bodegaId, bool soloPorVencer)
+    {
+        var filas = await movimientos.StockPorLoteAsync(articuloId, bodegaId);
+        return soloPorVencer
+            ? filas.Where(f => f.PorVencer != null).ToList()
+            : filas;
+    }
+
+    /// <summary>Última línea de kardex de un artículo+bodega (helper para conteos).</summary>
+    public async Task<KardexLineaDto?> UltimaLineaAsync(Guid articuloId, Guid bodegaId)
+    {
+        var ultima = await movimientos.UltimaLineaAsync(articuloId, bodegaId);
+        return ultima is null ? null : MapearLinea(ultima);
+    }
+
     private static KardexLineaDto MapearLinea(KardexLinea k) => new(
         k.Fecha, k.Tipo.ToString(), k.Movimiento?.Codigo ?? "",
         k.Entrada, k.Salida, k.CostoUnitario, k.CostoTotal,
-        k.SaldoCantidad, k.SaldoValor, k.CostoPromedio, k.DocumentoOrigen);
+        k.SaldoCantidad, k.SaldoValor, k.CostoPromedio, k.DocumentoOrigen,
+        k.Lote, k.NumeroSerie, k.FechaVencimiento);
 }

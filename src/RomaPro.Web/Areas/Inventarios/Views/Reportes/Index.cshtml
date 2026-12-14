@@ -6,6 +6,10 @@
 }
 <h1 class="h3 mb-3">Reportes de Inventarios</h1>
 
+<div class="mb-3">
+    <a class="btn btn-outline-primary" asp-action="Lotes"><span class="bi bi-boxes"></span> Trazabilidad por lote</a>
+</div>
+
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-3">
         <select class="form-select" name="bodegaId" asp-items="ViewBag.Bodegas">

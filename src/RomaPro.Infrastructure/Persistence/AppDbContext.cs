@@ -60,6 +60,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChang
     public DbSet<BodegaUbicacion> BodegasUbicaciones => Set<BodegaUbicacion>();
     public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
     public DbSet<KardexLinea> KardexLineas => Set<KardexLinea>();
+    public DbSet<ConteoFisico> ConteosFisicos => Set<ConteoFisico>();
+    public DbSet<ConteoFisicoLinea> ConteosFisicosLineas => Set<ConteoFisicoLinea>();
 
     // Mantenimiento
     public DbSet<Activo> Activos => Set<Activo>();

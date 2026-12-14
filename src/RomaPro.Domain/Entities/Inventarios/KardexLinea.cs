@@ -25,6 +25,11 @@ public class KardexLinea : EntityBase
     public decimal CostoPromedio { get; set; }
 
     public string? DocumentoOrigen { get; set; }
+
+    // Copia de la trazabilidad lote/serie del movimiento (consulta sin join)
+    public string? Lote { get; set; }
+    public string? NumeroSerie { get; set; }
+    public DateTime? FechaVencimiento { get; set; }
 }
 
 /// <summary>

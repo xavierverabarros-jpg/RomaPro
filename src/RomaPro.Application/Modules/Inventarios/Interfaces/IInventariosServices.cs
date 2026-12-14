@@ -37,6 +37,23 @@ public interface IKardexService
     /// <summary>Filas de stock valorizado sin paginar (para exportación).</summary>
     Task<IReadOnlyList<StockFilaDto>> FilasStockAsync(Guid? bodegaId);
     Task<byte[]> ExportarStockAsync(Guid? bodegaId);
+    /// <summary>Stock por lote (artículos con lote registrado en kardex) para consulta de trazabilidad.</summary>
+    Task<IReadOnlyList<StockLoteDto>> StockPorLoteAsync(Guid? articuloId, Guid? bodegaId, bool soloPorVencer);
+    /// <summary>Última línea de kardex de un artículo+bodega (helper público para conteos).</summary>
+    Task<KardexLineaDto?> UltimaLineaAsync(Guid articuloId, Guid bodegaId);
+}
+
+/// <summary>Conteos físicos: abrir (snapshot de stock), contar, cerrar con ajustes automáticos.</summary>
+public interface IConteoFisicoService
+{
+    Task<PagedResult<ConteoFisicoDto>> BuscarAsync(int pagina, int tamanoPagina, string? estado = null);
+    Task<ConteoFisicoDto?> ObtenerAsync(Guid id);
+    /// <summary>Abre el conteo fijando el stock del sistema por artículo (snapshot del kardex).</summary>
+    Task<Result<ConteoFisicoDto>> AbrirAsync(ConteoAbrirInput input, string usuarioId);
+    Task<Result> ContarAsync(Guid conteoId, Guid lineaId, ConteoContarInput input, string usuarioId);
+    /// <summary>Cierra el conteo y genera los ajustes por diferencia (idempotente por ConteoFisicoId).</summary>
+    Task<Result> CerrarAsync(Guid conteoId, string usuarioId);
+    Task<Result> AnularAsync(Guid conteoId, string motivo, string usuarioId);
 }
 
 /// <summary>

@@ -1,0 +1,76 @@
+@model dynamic
+@{
+    ViewData["Title"] = "Stock por lote";
+    var lotes = (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Inventarios.Dtos.StockLoteDto>)ViewBag.Lotes!;
+    var articuloId = (Guid?)ViewBag.ArticuloId;
+    var bodegaId = (Guid?)ViewBag.BodegaId;
+    var soloPorVencer = (bool)ViewBag.SoloPorVencer!;
+}
+<h1 class="h3 mb-1">Trazabilidad por lote</h1>
+<p class="text-muted">Stock agrupado por lote (movimientos que registraron lote), con alertas de vencimiento a 30 días.</p>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-4">
+        <select class="form-select" name="articuloId" asp-items="ViewBag.Articulos">
+            <option value="">Todos los artículos</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="bodegaId" asp-items="ViewBag.Bodegas">
+            <option value="">Todas las bodegas</option>
+        </select>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="soloPorVencer" value="true" @(soloPorVencer ? "checked" : "") id="chkVencer" />
+            <label class="form-check-label" for="chkVencer">Solo por vencer/vencidos</label>
+        </div>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead><tr><th>SKU</th><th>Artículo</th><th>Bodega</th><th>Lote</th><th>Vencimiento</th><th>Stock</th><th>Situación</th></tr></thead>
+                <tbody>
+                    @foreach (var l in lotes)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@l.Codigo</td>
+                            <td>@l.Articulo</td>
+                            <td>@l.Bodega</td>
+                            <td><span class="badge badge-potencial">@l.Lote</span></td>
+                            <td>@(l.FechaVencimiento?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td class="fw-semibold">@l.Stock.ToString("0.##")</td>
+                            <td>
+                                @if (l.PorVencer != null)
+                                {
+                                    if (l.PorVencer.StartsWith("VENCIDO"))
+                                    {
+                                        <span class="badge badge-vencido">@l.PorVencer</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-porvencer">@l.PorVencer</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="badge badge-activo">Vigente</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (lotes.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4">
+                            Sin lotes registrados. Los lotes se capturan al registrar movimientos (campo opcional).
+                        </td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

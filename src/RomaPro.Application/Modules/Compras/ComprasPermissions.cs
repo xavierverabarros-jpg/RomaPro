@@ -26,6 +26,9 @@ public static class ComprasPermissions
     /// <summary>Registrar recepciones detalladas de OC (ingresos a Inventarios).</summary>
     public const string RecepcionVer = "Compras.Recepcion.Ver";
     public const string RecepcionRegistrar = "Compras.Recepcion.Registrar";
+    /// <summary>Registrar facturas del proveedor, conciliar y resolver discrepancias.</summary>
+    public const string FacturaVer = "Compras.Factura.Ver";
+    public const string FacturaEditar = "Compras.Factura.Editar";
     public const string Exportar = "Compras.Exportar";
 
     public static readonly PermissionDefinition[] Catalogo =
@@ -45,6 +48,8 @@ public static class ComprasPermissions
         new(CotizacionEditar, "Compras", "Cotizacion", "Editar", "Solicitar cotizaciones, registrar respuestas y adjudicar"),
         new(RecepcionVer, "Compras", "Recepcion", "Ver", "Ver recepciones detalladas de órdenes de compra"),
         new(RecepcionRegistrar, "Compras", "Recepcion", "Registrar", "Registrar recepciones (genera ingresos a inventario)"),
+        new(FacturaVer, "Compras", "Factura", "Ver", "Ver facturas de proveedores y su conciliación"),
+        new(FacturaEditar, "Compras", "Factura", "Editar", "Registrar facturas, conciliar y resolver discrepancias"),
         new(Exportar, "Compras", "Exportar", "Ejecutar", "Exportar listados a Excel")
     ];
 }

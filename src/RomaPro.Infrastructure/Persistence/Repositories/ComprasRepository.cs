@@ -192,3 +192,47 @@ public class RecepcionRepository(AppDbContext db) : IRecepcionRepository
 
     public async Task AgregarAsync(RecepcionOC recepcion) => await db.RecepcionesOC.AddAsync(recepcion);
 }
+
+public class FacturaRepository(AppDbContext db) : IFacturaRepository
+{
+    public Task<FacturaOC?> ObtenerConDetallesAsync(Guid id) =>
+        db.FacturasOC
+            .Include(f => f.OrdenCompra).ThenInclude(o => o.Asociado)
+            .FirstOrDefaultAsync(f => f.Id == id);
+
+    public async Task<(IReadOnlyList<FacturaOC> Items, int Total)> BuscarAsync(string? texto, string? estado, int pagina, int tamanoPagina)
+    {
+        var query = db.FacturasOC.Include(f => f.OrdenCompra).ThenInclude(o => o.Asociado).AsQueryable();
+        if (!string.IsNullOrWhiteSpace(texto))
+        {
+            var t = texto.Trim();
+            query = query.Where(f => f.Codigo.Contains(t) || f.NumeroFactura.Contains(t)
+                || f.OrdenCompra.Codigo.Contains(t)
+                || f.OrdenCompra.Asociado.RazonSocial.Contains(t));
+        }
+        if (!string.IsNullOrEmpty(estado) && Enum.TryParse<EstadoFacturaOC>(estado, out var e))
+            query = query.Where(f => f.Estado == e);
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(f => f.FechaCreacion)
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
+            .ToListAsync();
+        return (items, total);
+    }
+
+    public Task<bool> ExisteNumeroAsync(Guid ordenCompraId, string numeroFactura, Guid? excluyendoId = null) =>
+        db.FacturasOC.AnyAsync(f => f.OrdenCompraId == ordenCompraId
+            && f.NumeroFactura == numeroFactura && !f.Anulado
+            && (excluyendoId == null || f.Id != excluyendoId.Value));
+
+    public async Task<string> SiguienteCodigoAsync()
+    {
+        var maximo = await db.FacturasOC.OrderByDescending(f => f.Codigo).Select(f => f.Codigo).FirstOrDefaultAsync();
+        var numero = 0;
+        if (maximo != null && maximo.Length > 4 && int.TryParse(maximo[4..], out var n)) numero = n;
+        return $"FAC-{numero + 1:D4}";
+    }
+
+    public async Task AgregarAsync(FacturaOC factura) => await db.FacturasOC.AddAsync(factura);
+}

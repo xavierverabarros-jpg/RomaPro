@@ -1,0 +1,128 @@
+@model RomaPro.Application.Modules.Compras.Dtos.FacturaOCDto
+@{
+    ViewData["Title"] = $"Factura {Model.Codigo}";
+    var tolerancia = (Model.MontoOC ?? 0) * 0.01m;
+    var fueraTolerancia = Model.Diferencia.HasValue && Math.Abs(Model.Diferencia.Value) > tolerancia;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">
+        <span class="bi bi-file-earmark-ruled"></span> Factura @Model.Codigo
+        @switch (Model.Estado)
+        {
+            case "Registrada":
+                <span class="badge badge-potencial ms-2">Por conciliar</span>
+                break;
+            case "Conciliada":
+                <span class="badge badge-activo ms-2">Conciliada</span>
+                break;
+            case "EnDiscrepancia":
+                <span class="badge badge-vencido ms-2">En discrepancia</span>
+                break;
+            case "Anulada":
+                <span class="badge badge-retirado ms-2">Anulada</span>
+                break;
+        }
+    </h1>
+    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">Datos de la factura</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Orden de compra</dt>
+                    <dd class="col-sm-8"><a asp-controller="Ordenes" asp-action="Detalle" asp-route-id="@Model.OrdenCompraId">@Model.OrdenCodigo</a></dd>
+                    <dt class="col-sm-4">Proveedor</dt><dd class="col-sm-8">@Model.ProveedorNombre</dd>
+                    <dt class="col-sm-4">Nº factura</dt><dd class="col-sm-8">@Model.NumeroFactura</dd>
+                    <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@Model.FechaFactura.ToString("dd/MM/yyyy")</dd>
+                    <dt class="col-sm-4">Monto facturado</dt><dd class="col-sm-8 fw-semibold">@Model.MontoFacturado.ToString("N2")</dd>
+                    <dt class="col-sm-4">Condición de pago</dt><dd class="col-sm-8">@(Model.CondicionPago ?? "—")</dd>
+                    <dt class="col-sm-4">Observaciones</dt><dd class="col-sm-8">@(Model.Observaciones ?? "—")</dd>
+                    @if (!string.IsNullOrEmpty(Model.NombreArchivo))
+                    {
+                        <dt class="col-sm-4">Adjunto</dt>
+                        <dd class="col-sm-8">
+                            <a class="btn btn-sm btn-outline-primary" asp-action="DescargarAdjunto" asp-route-id="@Model.Id">
+                                <span class="bi bi-download"></span> @Model.NombreArchivo
+                            </a>
+                        </dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.MotivoAnulacion))
+                    {
+                        <dt class="col-sm-4 text-danger">Anulada</dt>
+                        <dd class="col-sm-8 text-danger">@Model.MotivoAnulacion</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-3 @(Model.Estado == "EnDiscrepancia" ? "border-danger" : "")">
+            <div class="card-header bg-white fw-semibold">Conciliación</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-6">Monto de la OC</dt>
+                    <dd class="col-sm-6">@(Model.MontoOC?.ToString("N2") ?? "—")</dd>
+                    <dt class="col-sm-6">Monto facturado</dt>
+                    <dd class="col-sm-6 fw-semibold">@Model.MontoFacturado.ToString("N2")</dd>
+                    <dt class="col-sm-6">Recibido valorizado</dt>
+                    <dd class="col-sm-6">@(Model.MontoRecibidoValorizado?.ToString("N2") ?? "—")</dd>
+                    <dt class="col-sm-6">Diferencia</dt>
+                    <dd class="col-sm-6">
+                        @if (Model.Diferencia.HasValue)
+                        {
+                            <span class="@(fueraTolerancia ? "text-danger fw-semibold" : Model.Diferencia.Value == 0 ? "text-success" : "text-warning")">
+                                @(Model.Diferencia.Value > 0 ? "+" : "")@Model.Diferencia.Value.ToString("N2")
+                            </span>
+                            <div class="small text-muted">Tolerancia ±@tolerancia.ToString("N2")</div>
+                        }
+                        else
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                    </dd>
+                    @if (!string.IsNullOrEmpty(Model.ComentarioConciliacion))
+                    {
+                        <dt class="col-sm-6">Comentario</dt><dd class="col-sm-8">@Model.ComentarioConciliacion</dd>
+                    }
+                    <dt class="col-sm-6">Conciliada por</dt>
+                    <dd class="col-sm-6">@(Model.ConciliadaPor ?? "—") @(Model.ConciliadaFecha.HasValue ? $"· {Model.ConciliadaFecha.Value.ToLocalTime():dd/MM/yyyy HH:mm}" : "")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Acciones</div>
+            <div class="card-body d-grid gap-2">
+                @if (Model.Estado == "EnDiscrepancia")
+                {
+                    <form method="post" asp-action="AceptarDiscrepancia" asp-route-id="@Model.Id">
+                        @Html.AntiForgeryToken()
+                        <input class="form-control mb-2" type="text" name="comentario" maxlength="1000"
+                               placeholder="Justificación del pago (obligatoria) *" required />
+                        <button class="btn btn-primary w-100" onclick="return confirm('¿Aceptar la discrepancia y conciliar la factura?');">
+                            <span class="bi bi-check2-circle"></span> Aceptar discrepancia
+                        </button>
+                    </form>
+                }
+                @if (Model.Estado is "Registrada" or "Conciliada" or "EnDiscrepancia")
+                {
+                    <form method="post" asp-action="Recalcular" asp-route-id="@Model.Id">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-outline-secondary w-100"><span class="bi bi-arrow-clockwise"></span> Recalcular conciliación</button>
+                    </form>
+                    <form method="post" asp-action="Anular" asp-route-id="@Model.Id" class="d-flex gap-1">
+                        @Html.AntiForgeryToken()
+                        <input class="form-control form-control-sm" name="motivo" maxlength="500" placeholder="Motivo de anulación *" required />
+                        <button class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Anular la factura?');">
+                            <span class="bi bi-x-circle"></span>
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -55,6 +55,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChang
     public DbSet<CotizacionDetalle> CotizacionesDetalles => Set<CotizacionDetalle>();
     public DbSet<RecepcionOC> RecepcionesOC => Set<RecepcionOC>();
     public DbSet<RecepcionOCLinea> RecepcionesOCLineas => Set<RecepcionOCLinea>();
+    public DbSet<FacturaOC> FacturasOC => Set<FacturaOC>();
 
     // Inventarios
     public DbSet<Articulo> Articulos => Set<Articulo>();

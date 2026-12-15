@@ -968,6 +968,116 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.ToTable("CotizacionesDetalles", (string)null);
                 });
 
+            modelBuilder.Entity("RomaPro.Domain.Entities.Compras.FacturaOC", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AnuladaFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AnuladaPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ComentarioConciliacion")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ConciliadaFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ConciliadaPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("CondicionPago")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Diferencia")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaFactura")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("MontoFacturado")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MontoOC")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MontoRecibidoValorizado")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MotivoAnulacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("NombreArchivo")
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("NumeroFactura")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("OrdenCompraId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RutaAlmacenada")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("TamanoBytes")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("Estado", "FechaFactura");
+
+                    b.HasIndex("OrdenCompraId", "NumeroFactura");
+
+                    b.ToTable("FacturasOC", (string)null);
+                });
+
             modelBuilder.Entity("RomaPro.Domain.Entities.Compras.OrdenDeCompra", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3829,6 +3939,17 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Navigation("Cotizacion");
 
                     b.Navigation("RequisicionItem");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Compras.FacturaOC", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Compras.OrdenDeCompra", "OrdenCompra")
+                        .WithMany()
+                        .HasForeignKey("OrdenCompraId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OrdenCompra");
                 });
 
             modelBuilder.Entity("RomaPro.Domain.Entities.Compras.OrdenDeCompra", b =>

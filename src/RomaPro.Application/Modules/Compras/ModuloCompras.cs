@@ -17,6 +17,7 @@ public class ModuloCompras : IModuloRegistro
         new("Compras", "Órdenes de compra", "Compras", "Ordenes", "Index", "bi-receipt", 43, ComprasPermissions.OrdenVer),
         new("Compras", "Cotizaciones", "Compras", "Cotizaciones", "Index", "bi-tags", 44, ComprasPermissions.CotizacionVer),
         new("Compras", "Recepciones", "Compras", "Recepciones", "Index", "bi-box-arrow-in-down", 45, ComprasPermissions.RecepcionVer),
-        new("Compras", "Reportes Compras", "Compras", "Reportes", "Index", "bi-bar-chart", 46, ComprasPermissions.OrdenVer)
+        new("Compras", "Facturas", "Compras", "Facturas", "Index", "bi-file-earmark-ruled", 46, ComprasPermissions.FacturaVer),
+        new("Compras", "Reportes Compras", "Compras", "Reportes", "Index", "bi-bar-chart", 47, ComprasPermissions.OrdenVer)
     ];
 }

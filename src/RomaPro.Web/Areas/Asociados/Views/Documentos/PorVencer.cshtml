@@ -8,7 +8,7 @@
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-auto">
-        <select class="form-select" name="dias">
+        <select class="form-select form-select-sm" name="dias">
             @foreach (var d in new[] { 7, 15, 30, 60, 90 })
             {
                 if (d == dias)
@@ -22,7 +22,7 @@
             }
         </select>
     </div>
-    <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Aplicar</button></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-secondary" type="submit">Aplicar</button></div>
 </form>
 
 <div class="table-responsive">

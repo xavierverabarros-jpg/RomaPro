@@ -10,43 +10,43 @@
     <div class="row g-3">
         <div class="col-md-8">
             <label class="form-label">Nombre *</label>
-            <input class="form-control" asp-for="Nombre" maxlength="200" required />
+            <input class="form-control form-control-sm" asp-for="Nombre" maxlength="200" required />
         </div>
         <div class="col-md-4">
             <label class="form-label">Categoría *</label>
-            <select class="form-select" asp-for="CategoriaId" asp-items="ViewBag.Categorias"></select>
+            <select class="form-select form-select-sm" asp-for="CategoriaId" asp-items="ViewBag.Categorias"></select>
         </div>
         <div class="col-md-6">
             <label class="form-label">Ubicación física *</label>
-            <input class="form-control" asp-for="UbicacionFisica" maxlength="200" placeholder="Planta 1 / Sala de máquinas" required />
+            <input class="form-control form-control-sm" asp-for="UbicacionFisica" maxlength="200" placeholder="Planta 1 / Sala de máquinas" required />
         </div>
         <div class="col-md-6">
             <label class="form-label">Criticidad *</label>
-            <select class="form-select" asp-for="Criticidad" asp-items="Html.GetEnumSelectList<CriticidadActivo>()"></select>
+            <select class="form-select form-select-sm" asp-for="Criticidad" asp-items="Html.GetEnumSelectList<CriticidadActivo>()"></select>
         </div>
         <div class="col-md-4">
             <label class="form-label">Fecha de compra</label>
-            <input class="form-control" type="date" asp-for="FechaCompra" />
+            <input class="form-control form-control-sm" type="date" asp-for="FechaCompra" />
         </div>
         <div class="col-md-4">
             <label class="form-label">Costo de compra</label>
-            <input class="form-control" type="number" step="0.01" min="0" asp-for="CostoCompra" />
+            <input class="form-control form-control-sm" type="number" step="0.01" min="0" asp-for="CostoCompra" />
         </div>
         <div class="col-md-4">
             <label class="form-label">Nº de serie</label>
-            <input class="form-control" asp-for="NumeroSerie" maxlength="100" />
+            <input class="form-control form-control-sm" asp-for="NumeroSerie" maxlength="100" />
         </div>
         <div class="col-md-4">
             <label class="form-label">Fabricante</label>
-            <input class="form-control" asp-for="Fabricante" maxlength="100" />
+            <input class="form-control form-control-sm" asp-for="Fabricante" maxlength="100" />
         </div>
         <div class="col-md-4">
             <label class="form-label">Modelo</label>
-            <input class="form-control" asp-for="Modelo" maxlength="100" />
+            <input class="form-control form-control-sm" asp-for="Modelo" maxlength="100" />
         </div>
         <div class="col-md-4">
             <label class="form-label">Responsable</label>
-            <select class="form-select" asp-for="ResponsableEmpleadoId">
+            <select class="form-select form-select-sm" asp-for="ResponsableEmpleadoId">
                 <option value="">Sin responsable</option>
                 @foreach (var e in (System.Collections.Generic.IReadOnlyList<RomaPro.Domain.Entities.TalentoHumano.Empleado>)ViewBag.EmpleadosList!)
                 {
@@ -56,13 +56,13 @@
         </div>
         <div class="col-md-12">
             <label class="form-label">Notas</label>
-            <textarea class="form-control" asp-for="Notas" rows="2" maxlength="1000"></textarea>
+            <textarea class="form-control form-control-sm" asp-for="Notas" rows="2" maxlength="1000"></textarea>
         </div>
     </div>
     <div asp-validation-summary="All" class="text-danger small mt-3"></div>
     <div class="mt-3 d-flex gap-2">
-        <button class="btn btn-primary" type="submit">Guardar</button>
-        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+        <button class="btn btn-sm btn-primary" type="submit">Guardar</button>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Index">Cancelar</a>
     </div>
 </form>
 </div></div>

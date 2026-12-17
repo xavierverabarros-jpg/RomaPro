@@ -6,21 +6,21 @@
 }
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h1 class="h3 mb-0">Órdenes de compra</h1>
-    <a class="btn btn-outline-success" asp-action="ExportarExcel"><span class="bi bi-file-earmark-excel"></span> Excel</a>
-    <a class="btn btn-primary" asp-action="Emitir"><span class="bi bi-receipt"></span> Emitir orden</a>
+    <a class="btn btn-sm btn-outline-success" asp-action="ExportarExcel"><span class="bi bi-file-earmark-excel"></span> Excel</a>
+    <a class="btn btn-sm btn-primary" asp-action="Emitir"><span class="bi bi-receipt"></span> Emitir orden</a>
 </div>
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4">
-        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Código u observaciones…" />
+        <input class="form-control form-control-sm" type="search" name="texto" value="@texto" placeholder="Código u observaciones…" />
     </div>
     <div class="col-md-3">
-        <select class="form-select" name="estado" asp-items="ViewBag.Estados">
+        <select class="form-select form-select-sm" name="estado" asp-items="ViewBag.Estados">
             <option value="">Todos los estados</option>
         </select>
     </div>
     <div class="col-md-2">
-        <button class="btn btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span> Filtrar</button>
+        <button class="btn btn-sm btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span> Filtrar</button>
     </div>
 </form>
 

@@ -9,7 +9,7 @@
         <h1 class="h3 mb-0">Contactos e interacciones</h1>
         <p class="text-muted mb-0">@asociado.Codigo · @asociado.RazonSocial</p>
     </div>
-    <a class="btn btn-outline-secondary" asp-area="Asociados" asp-controller="Asociados"
+    <a class="btn btn-sm btn-outline-secondary" asp-area="Asociados" asp-controller="Asociados"
        asp-action="Detalle" asp-route-id="@asociado.Id"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 
@@ -47,10 +47,10 @@
                 <hr />
                 <form method="post" asp-action="Crear" class="row g-2">
                     <input type="hidden" name="asociadoId" value="@asociado.Id" />
-                    <div class="col-12"><input class="form-control" name="Nombre" placeholder="Nombre *" required maxlength="150" /></div>
-                    <div class="col-6"><input class="form-control" name="Cargo" placeholder="Cargo" maxlength="100" /></div>
-                    <div class="col-6"><input class="form-control" name="Telefono" placeholder="Teléfono" maxlength="30" /></div>
-                    <div class="col-12"><input class="form-control" type="email" name="Email" placeholder="Correo" maxlength="150" /></div>
+                    <div class="col-12"><input class="form-control form-control-sm" name="Nombre" placeholder="Nombre *" required maxlength="150" /></div>
+                    <div class="col-6"><input class="form-control form-control-sm" name="Cargo" placeholder="Cargo" maxlength="100" /></div>
+                    <div class="col-6"><input class="form-control form-control-sm" name="Telefono" placeholder="Teléfono" maxlength="30" /></div>
+                    <div class="col-12"><input class="form-control form-control-sm" type="email" name="Email" placeholder="Correo" maxlength="150" /></div>
                     <div class="col-12">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" name="EsPrincipal" value="true" id="esPrincipal" />
@@ -71,12 +71,12 @@
             <div class="card-body">
                 <form method="post" asp-action="RegistrarInteraccion" class="row g-2 mb-3">
                     <input type="hidden" name="asociadoId" value="@asociado.Id" />
-                    <div class="col-md-3"><input class="form-control" type="datetime-local" name="Fecha" required /></div>
+                    <div class="col-md-3"><input class="form-control form-control-sm" type="datetime-local" name="Fecha" required /></div>
                     <div class="col-md-2">
-                        <select class="form-select" name="Tipo" asp-items="Html.GetEnumSelectList<RomaPro.Domain.Entities.Asociados.TipoInteraccion>()"></select>
+                        <select class="form-select form-select-sm" name="Tipo" asp-items="Html.GetEnumSelectList<RomaPro.Domain.Entities.Asociados.TipoInteraccion>()"></select>
                     </div>
                     <div class="col-md-3">
-                        <select class="form-select" name="ContactoId">
+                        <select class="form-select form-select-sm" name="ContactoId">
                             <option value="">Sin contacto</option>
                             @foreach (var c in contactos)
                             {
@@ -84,7 +84,7 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-4"><input class="form-control" name="Resumen" placeholder="Resumen *" required maxlength="1000" /></div>
+                    <div class="col-md-4"><input class="form-control form-control-sm" name="Resumen" placeholder="Resumen *" required maxlength="1000" /></div>
                     <div class="col-12">
                         <button class="btn btn-sm btn-outline-primary" type="submit">
                             <span class="bi bi-journal-plus"></span> Registrar interacción

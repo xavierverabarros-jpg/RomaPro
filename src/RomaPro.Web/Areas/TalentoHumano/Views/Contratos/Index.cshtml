@@ -8,7 +8,7 @@
         <h1 class="h3 mb-0">Contratos</h1>
         <p class="text-muted mb-0">@empleado.Codigo · @empleado.NombreCompleto</p>
     </div>
-    <a class="btn btn-outline-secondary" asp-area="TalentoHumano" asp-controller="Empleados"
+    <a class="btn btn-sm btn-outline-secondary" asp-area="TalentoHumano" asp-controller="Empleados"
        asp-action="Detalle" asp-route-id="@empleado.Id"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 
@@ -27,16 +27,16 @@
         <form method="post" asp-action="Crear" enctype="multipart/form-data" class="row g-2">
             <input type="hidden" name="empleadoId" value="@empleado.Id" />
             <div class="col-md-2">
-                <select class="form-select" name="TipoContratoId" asp-items="ViewBag.TiposContrato" required></select>
+                <select class="form-select form-select-sm" name="TipoContratoId" asp-items="ViewBag.TiposContrato" required></select>
             </div>
-            <div class="col-md-2"><input class="form-control" type="date" name="FechaInicio" required title="Inicio" /></div>
-            <div class="col-md-2"><input class="form-control" type="date" name="FechaFin" title="Fin (vacío = indefinido)" /></div>
-            <div class="col-md-2"><input class="form-control" type="number" step="0.01" min="0" name="Salario" placeholder="Salario" required /></div>
+            <div class="col-md-2"><input class="form-control form-control-sm" type="date" name="FechaInicio" required title="Inicio" /></div>
+            <div class="col-md-2"><input class="form-control form-control-sm" type="date" name="FechaFin" title="Fin (vacío = indefinido)" /></div>
+            <div class="col-md-2"><input class="form-control form-control-sm" type="number" step="0.01" min="0" name="Salario" placeholder="Salario" required /></div>
             <div class="col-md-3">
-                <input class="form-control" type="file" name="archivo" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" title="Adjunto opcional (PDF/DOCX… máx 10 MB)" />
+                <input class="form-control form-control-sm" type="file" name="archivo" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" title="Adjunto opcional (PDF/DOCX… máx 10 MB)" />
             </div>
             <div class="col-md-1">
-                <button class="btn btn-primary w-100" type="submit"><span class="bi bi-plus-lg"></span></button>
+                <button class="btn btn-sm btn-primary w-100" type="submit"><span class="bi bi-plus-lg"></span></button>
             </div>
         </form>
     </div>

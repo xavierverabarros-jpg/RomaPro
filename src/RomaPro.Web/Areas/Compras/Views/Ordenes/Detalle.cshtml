@@ -14,7 +14,7 @@
             · @Model.ProveedorNombre · Monto: <strong>@Model.MontoTotal.ToString("N2")</strong>
         </p>
     </div>
-    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
 </div>
 
 @if (TempData["Ok"] is string ok)
@@ -66,7 +66,7 @@
                 {
                     <form method="post" asp-action="MarcarEnviada" class="mb-2">
                         <input type="hidden" name="id" value="@Model.Id" />
-                        <button class="btn btn-outline-primary"><span class="bi bi-send"></span> Marcar como enviada al proveedor</button>
+                        <button class="btn btn-sm btn-outline-primary"><span class="bi bi-send"></span> Marcar como enviada al proveedor</button>
                     </form>
                     <form method="post" asp-action="Anular" class="d-flex gap-1">
                         <input type="hidden" name="id" value="@Model.Id" />
@@ -76,18 +76,18 @@
                 }
                 else if (Model.Estado == "Enviada")
                 {
-                    <a class="btn btn-primary mb-2 w-100" asp-area="Compras" asp-controller="Recepciones" asp-action="PorOrden" asp-route-id="@Model.Id">
+                    <a class="btn btn-sm btn-primary mb-2 w-100" asp-area="Compras" asp-controller="Recepciones" asp-action="PorOrden" asp-route-id="@Model.Id">
                         <span class="bi bi-box-arrow-in-down"></span> Recepción detallada por ítem
                     </a>
                     <form method="post" asp-action="MarcarRecibida" class="mb-2">
                         <input type="hidden" name="id" value="@Model.Id" />
                         <input type="hidden" name="parcial" value="false" />
-                        <button class="btn btn-success"><span class="bi bi-check2-all"></span> Recibida completa (sin detalle)</button>
+                        <button class="btn btn-sm btn-success"><span class="bi bi-check2-all"></span> Recibida completa (sin detalle)</button>
                     </form>
                     <form method="post" asp-action="MarcarRecibida" class="mb-2">
                         <input type="hidden" name="id" value="@Model.Id" />
                         <input type="hidden" name="parcial" value="true" />
-                        <button class="btn btn-outline-warning"><span class="bi bi-box-seam"></span> Recepción parcial (sin detalle)</button>
+                        <button class="btn btn-sm btn-outline-warning"><span class="bi bi-box-seam"></span> Recepción parcial (sin detalle)</button>
                     </form>
                     <form method="post" asp-action="Anular" class="d-flex gap-1">
                         <input type="hidden" name="id" value="@Model.Id" />
@@ -97,13 +97,13 @@
                 }
                 else if (Model.Estado == "RecibidaParcial")
                 {
-                    <a class="btn btn-primary mb-2 w-100" asp-area="Compras" asp-controller="Recepciones" asp-action="PorOrden" asp-route-id="@Model.Id">
+                    <a class="btn btn-sm btn-primary mb-2 w-100" asp-area="Compras" asp-controller="Recepciones" asp-action="PorOrden" asp-route-id="@Model.Id">
                         <span class="bi bi-box-arrow-in-down"></span> Continuar recepción detallada
                     </a>
                     <form method="post" asp-action="MarcarRecibida" class="mb-2">
                         <input type="hidden" name="id" value="@Model.Id" />
                         <input type="hidden" name="parcial" value="false" />
-                        <button class="btn btn-success"><span class="bi bi-check2-all"></span> Completar recepción</button>
+                        <button class="btn btn-sm btn-success"><span class="bi bi-check2-all"></span> Completar recepción</button>
                     </form>
                     <form method="post" asp-action="Anular" class="d-flex gap-1">
                         <input type="hidden" name="id" value="@Model.Id" />

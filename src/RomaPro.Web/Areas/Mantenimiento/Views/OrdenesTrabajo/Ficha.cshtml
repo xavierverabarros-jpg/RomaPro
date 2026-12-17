@@ -21,7 +21,7 @@
             @Model.Tipo · Activo: <strong>@Model.ActivoNombre</strong> (@Model.ActivoCodigo)
         </p>
     </div>
-    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span></a>
 </div>
 
 @if (TempData["Ok"] is string ok)
@@ -73,12 +73,12 @@
                     {
                         <form method="post" asp-action="Iniciar" class="mb-2">
                             <input type="hidden" name="id" value="@Model.Id" />
-                            <button class="btn btn-outline-primary w-100"><span class="bi bi-play"></span> Iniciar trabajo</button>
+                            <button class="btn btn-sm btn-outline-primary w-100"><span class="bi bi-play"></span> Iniciar trabajo</button>
                         </form>
                     }
                     @if (Model.Estado == "EnProceso")
                     {
-                        <a class="btn btn-success w-100 mb-2" asp-action="Completar" asp-route-id="@Model.Id">
+                        <a class="btn btn-sm btn-success w-100 mb-2" asp-action="Completar" asp-route-id="@Model.Id">
                             <span class="bi bi-check2-all"></span> Completar (descarga repuestos)
                         </a>
                     }
@@ -96,7 +96,7 @@
                 <div class="card-body">
                     <form method="post" asp-action="ReintentarConsumo">
                         <input type="hidden" name="id" value="@Model.Id" />
-                        <button class="btn btn-warning w-100"><span class="bi bi-arrow-clockwise"></span> Reintentar consumo de repuestos</button>
+                        <button class="btn btn-sm btn-warning w-100"><span class="bi bi-arrow-clockwise"></span> Reintentar consumo de repuestos</button>
                     </form>
                 </div>
             </div>

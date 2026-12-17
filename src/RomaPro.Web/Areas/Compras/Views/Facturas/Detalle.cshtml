@@ -23,7 +23,7 @@
                 break;
         }
     </h1>
-    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 
 <div class="row g-3">
@@ -101,9 +101,9 @@
                 {
                     <form method="post" asp-action="AceptarDiscrepancia" asp-route-id="@Model.Id">
                         @Html.AntiForgeryToken()
-                        <input class="form-control mb-2" type="text" name="comentario" maxlength="1000"
+                        <input class="form-control form-control-sm mb-2" type="text" name="comentario" maxlength="1000"
                                placeholder="Justificación del pago (obligatoria) *" required />
-                        <button class="btn btn-primary w-100" onclick="return confirm('¿Aceptar la discrepancia y conciliar la factura?');">
+                        <button class="btn btn-sm btn-primary w-100" onclick="return confirm('¿Aceptar la discrepancia y conciliar la factura?');">
                             <span class="bi bi-check2-circle"></span> Aceptar discrepancia
                         </button>
                     </form>
@@ -112,7 +112,7 @@
                 {
                     <form method="post" asp-action="Recalcular" asp-route-id="@Model.Id">
                         @Html.AntiForgeryToken()
-                        <button class="btn btn-outline-secondary w-100"><span class="bi bi-arrow-clockwise"></span> Recalcular conciliación</button>
+                        <button class="btn btn-sm btn-outline-secondary w-100"><span class="bi bi-arrow-clockwise"></span> Recalcular conciliación</button>
                     </form>
                     <form method="post" asp-action="Anular" asp-route-id="@Model.Id" class="d-flex gap-1">
                         @Html.AntiForgeryToken()

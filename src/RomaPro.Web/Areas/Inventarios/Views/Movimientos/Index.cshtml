@@ -6,16 +6,16 @@
 }
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h1 class="h3 mb-0">Movimientos de inventario</h1>
-    <a class="btn btn-outline-success" asp-action="ExportarExcel"><span class="bi bi-file-earmark-excel"></span> Excel</a>
-    <a class="btn btn-primary" asp-action="Registrar"><span class="bi bi-plus-lg"></span> Registrar movimiento</a>
+    <a class="btn btn-sm btn-outline-success" asp-action="ExportarExcel"><span class="bi bi-file-earmark-excel"></span> Excel</a>
+    <a class="btn btn-sm btn-primary" asp-action="Registrar"><span class="bi bi-plus-lg"></span> Registrar movimiento</a>
 </div>
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-3">
-        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Código, OC, observaciones…" />
+        <input class="form-control form-control-sm" type="search" name="texto" value="@texto" placeholder="Código, OC, observaciones…" />
     </div>
     <div class="col-md-3">
-        <select class="form-select" name="articuloId">
+        <select class="form-select form-select-sm" name="articuloId">
             <option value="">Todos los artículos</option>
             @foreach (var a in (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Inventarios.Dtos.ArticuloDto>)ViewBag.Articulos!)
             {
@@ -31,7 +31,7 @@
         </select>
     </div>
     <div class="col-md-3">
-        <select class="form-select" name="bodegaId">
+        <select class="form-select form-select-sm" name="bodegaId">
             <option value="">Todas las bodegas</option>
             @foreach (var b in (System.Collections.Generic.IReadOnlyList<RomaPro.Application.Modules.Inventarios.Dtos.BodegaDto>)ViewBag.Bodegas!)
             {
@@ -47,12 +47,12 @@
         </select>
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="tipo" asp-items="ViewBag.Tipos">
+        <select class="form-select form-select-sm" name="tipo" asp-items="ViewBag.Tipos">
             <option value="">Todos</option>
         </select>
     </div>
     <div class="col-md-1">
-        <button class="btn btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span></button>
+        <button class="btn btn-sm btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span></button>
     </div>
 </form>
 

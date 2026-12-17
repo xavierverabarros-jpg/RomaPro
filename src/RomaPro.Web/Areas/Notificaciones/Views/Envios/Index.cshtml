@@ -40,7 +40,7 @@
     {
         <form method="post" asp-action="ReencolarTodos">
             @Html.AntiForgeryToken()
-            <button class="btn btn-outline-primary" onclick="return confirm('¿Reencolar todos los envíos fallidos/abandonados?');">
+            <button class="btn btn-sm btn-outline-primary" onclick="return confirm('¿Reencolar todos los envíos fallidos/abandonados?');">
                 <span class="bi bi-arrow-clockwise"></span> Reencolar todos (@resumen.Fallidos + @resumen.Abandonados)
             </button>
         </form>
@@ -49,10 +49,10 @@
 
 <form method="get" class="row g-2 mb-3 align-items-end">
     <div class="col-md-4">
-        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Destinatario o asunto…" maxlength="100" />
+        <input class="form-control form-control-sm" type="search" name="texto" value="@texto" placeholder="Destinatario o asunto…" maxlength="100" />
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="estado">
+        <select class="form-select form-select-sm" name="estado">
             <option value="">Todos los estados</option>
             @foreach (var e in (string[])ViewBag.Estados)
             {
@@ -67,7 +67,7 @@
             }
         </select>
     </div>
-    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+    <div class="col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filtrar</button></div>
 </form>
 
 <div class="card shadow-sm">

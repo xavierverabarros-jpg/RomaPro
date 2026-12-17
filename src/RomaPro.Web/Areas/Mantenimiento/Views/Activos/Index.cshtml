@@ -6,30 +6,30 @@
 }
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h1 class="h3 mb-0">Inventario técnico de activos</h1>
-    <a class="btn btn-primary" asp-action="Crear"><span class="bi bi-plus-lg"></span> Nuevo activo</a>
+    <a class="btn btn-sm btn-primary" asp-action="Crear"><span class="bi bi-plus-lg"></span> Nuevo activo</a>
 </div>
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-3">
-        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Código, nombre, fabricante…" />
+        <input class="form-control form-control-sm" type="search" name="texto" value="@texto" placeholder="Código, nombre, fabricante…" />
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="categoriaId" asp-items="ViewBag.Categorias">
+        <select class="form-select form-select-sm" name="categoriaId" asp-items="ViewBag.Categorias">
             <option value="">Todas las categorías</option>
         </select>
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="criticidad" asp-items="ViewBag.Criticidades">
+        <select class="form-select form-select-sm" name="criticidad" asp-items="ViewBag.Criticidades">
             <option value="">Toda criticidad</option>
         </select>
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="estado" asp-items="ViewBag.Estados">
+        <select class="form-select form-select-sm" name="estado" asp-items="ViewBag.Estados">
             <option value="">Todos los estados</option>
         </select>
     </div>
     <div class="col-md-2">
-        <button class="btn btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span> Filtrar</button>
+        <button class="btn btn-sm btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span> Filtrar</button>
     </div>
 </form>
 

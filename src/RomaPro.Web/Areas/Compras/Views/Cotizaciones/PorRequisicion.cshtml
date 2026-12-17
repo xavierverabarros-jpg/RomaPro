@@ -10,7 +10,7 @@
     <h1 class="h3 mb-0">
         <span class="bi bi-tags"></span> Cotizaciones de @requisicion.Codigo
     </h1>
-    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 <p class="text-muted">
     @requisicion.SolicitantePor · monto estimado @requisicion.MontoTotal.ToString("N2") · @requisicion.Items.Count ítem(s)
@@ -28,15 +28,15 @@
             <form method="post" asp-action="Solicitar" asp-route-requisicionId="@requisicion.Id" class="row g-2 align-items-end">
                 @Html.AntiForgeryToken()
                 <div class="col-md-5">
-                    <select class="form-select" name="asociadoId" asp-items="ViewBag.Proveedores" required>
+                    <select class="form-select form-select-sm" name="asociadoId" asp-items="ViewBag.Proveedores" required>
                         <option value="">— Proveedor activo —</option>
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <input class="form-control" type="text" name="observaciones" maxlength="1000" placeholder="Instrucciones para el proveedor (opcional)" />
+                    <input class="form-control form-control-sm" type="text" name="observaciones" maxlength="1000" placeholder="Instrucciones para el proveedor (opcional)" />
                 </div>
                 <div class="col-md-3">
-                    <button class="btn btn-primary w-100"><span class="bi bi-send"></span> Solicitar</button>
+                    <button class="btn btn-sm btn-primary w-100"><span class="bi bi-send"></span> Solicitar</button>
                 </div>
             </form>
         </div>

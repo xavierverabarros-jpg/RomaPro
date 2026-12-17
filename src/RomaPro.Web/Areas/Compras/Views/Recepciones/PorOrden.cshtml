@@ -19,7 +19,7 @@
             <span class="badge badge-activo ms-2">@orden.Estado</span>
         }
     </h1>
-    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 <p class="text-muted">@orden.ProveedorNombre · requisición @orden.RequisicionCodigo · @orden.MontoTotal.ToString("N2")</p>
 
@@ -38,21 +38,21 @@
                 <div class="row g-2 mb-3">
                     <div class="col-md-3">
                         <label class="form-label small">Fecha de recepción *</label>
-                        <input class="form-control" type="date" name="fechaRecepcion" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        <input class="form-control form-control-sm" type="date" name="fechaRecepcion" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small">Documento proveedor</label>
-                        <input class="form-control" type="text" name="documentoProveedor" maxlength="100" placeholder="Guía / factura de entrega" />
+                        <input class="form-control form-control-sm" type="text" name="documentoProveedor" maxlength="100" placeholder="Guía / factura de entrega" />
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small">Bodega destino</label>
-                        <select class="form-select" name="bodegaDestinoId" asp-items="ViewBag.Bodegas">
+                        <select class="form-select form-select-sm" name="bodegaDestinoId" asp-items="ViewBag.Bodegas">
                             <option value="">Bodega principal (default)</option>
                         </select>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small">Observaciones</label>
-                        <input class="form-control" type="text" name="observaciones" maxlength="1000" />
+                        <input class="form-control form-control-sm" type="text" name="observaciones" maxlength="1000" />
                     </div>
                 </div>
                 <div class="table-responsive">
@@ -90,7 +90,7 @@
                     Deje vacío o 0 los ítems que no vinieron en esta entrega. Al completarse el total pedido, la orden pasa a
                     <strong>Recibida</strong> y se genera el ingreso a Inventarios (ítems con artículo del catálogo).
                 </div>
-                <button class="btn btn-primary" onclick="return confirm('¿Registrar la recepción con las cantidades indicadas?');">
+                <button class="btn btn-sm btn-primary" onclick="return confirm('¿Registrar la recepción con las cantidades indicadas?');">
                     <span class="bi bi-check2"></span> Registrar recepción
                 </button>
             </form>

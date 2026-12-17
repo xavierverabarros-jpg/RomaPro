@@ -47,18 +47,18 @@
     <div class="d-flex gap-2">
         <form method="post" asp-action="Aprobar">
             <input type="hidden" name="homologacionId" value="@Model.Id" />
-            <button class="btn btn-success" type="submit">
+            <button class="btn btn-sm btn-success" type="submit">
                 <span class="bi bi-check2-circle"></span> Aprobar y activar
             </button>
         </form>
         <form method="post" asp-action="Rechazar" class="d-flex gap-1">
             <input type="hidden" name="homologacionId" value="@Model.Id" />
-            <input class="form-control" name="observaciones" placeholder="Motivo del rechazo" maxlength="1000" />
-            <button class="btn btn-danger" type="submit">Rechazar</button>
+            <input class="form-control form-control-sm" name="observaciones" placeholder="Motivo del rechazo" maxlength="1000" />
+            <button class="btn btn-sm btn-danger" type="submit">Rechazar</button>
         </form>
         <form method="post" asp-action="Desechar">
             <input type="hidden" name="homologacionId" value="@Model.Id" />
-            <button class="btn btn-outline-secondary" type="submit">Desechar (volver a Potencial)</button>
+            <button class="btn btn-sm btn-outline-secondary" type="submit">Desechar (volver a Potencial)</button>
         </form>
     </div>
 }

@@ -11,16 +11,16 @@
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4">
-        <select class="form-select" name="articuloId" asp-items="ViewBag.Articulos" required></select>
+        <select class="form-select form-select-sm" name="articuloId" asp-items="ViewBag.Articulos" required></select>
     </div>
     <div class="col-md-3">
-        <select class="form-select" name="bodegaId" asp-items="ViewBag.Bodegas">
+        <select class="form-select form-select-sm" name="bodegaId" asp-items="ViewBag.Bodegas">
             <option value="">Todas las bodegas</option>
         </select>
     </div>
-    <div class="col-md-2"><input class="form-control" type="date" name="desde" value="@desde?.ToString("yyyy-MM-dd")" title="Desde" /></div>
-    <div class="col-md-2"><input class="form-control" type="date" name="hasta" value="@hasta?.ToString("yyyy-MM-dd")" title="Hasta" /></div>
-    <div class="col-md-1"><button class="btn btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span></button></div>
+    <div class="col-md-2"><input class="form-control form-control-sm" type="date" name="desde" value="@desde?.ToString("yyyy-MM-dd")" title="Desde" /></div>
+    <div class="col-md-2"><input class="form-control form-control-sm" type="date" name="hasta" value="@hasta?.ToString("yyyy-MM-dd")" title="Hasta" /></div>
+    <div class="col-md-1"><button class="btn btn-sm btn-outline-secondary w-100" type="submit"><span class="bi bi-search"></span></button></div>
 </form>
 
 @if (Model.Items.Count == 0)

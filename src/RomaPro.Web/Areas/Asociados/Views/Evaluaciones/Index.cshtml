@@ -9,7 +9,7 @@
         <h1 class="h3 mb-0">Evaluaciones de desempeño</h1>
         <p class="text-muted mb-0">@asociado.Codigo · @asociado.RazonSocial · promedio general: <strong>@promedioGeneral</strong></p>
     </div>
-    <a class="btn btn-outline-secondary" asp-area="Asociados" asp-controller="Asociados"
+    <a class="btn btn-sm btn-outline-secondary" asp-area="Asociados" asp-controller="Asociados"
        asp-action="Detalle" asp-route-id="@asociado.Id"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 
@@ -21,17 +21,17 @@
                 <form method="post" asp-action="Crear" class="row g-2">
                     <input type="hidden" name="asociadoId" value="@asociado.Id" />
                     <div class="col-6"><label class="form-label small">Año *</label>
-                        <input class="form-control" type="number" name="Anio" min="2000" max="2100" value="2026" required /></div>
+                        <input class="form-control form-control-sm" type="number" name="Anio" min="2000" max="2100" value="2026" required /></div>
                     <div class="col-6"><label class="form-label small">Mes *</label>
-                        <input class="form-control" type="number" name="Mes" min="1" max="12" value="12" required /></div>
+                        <input class="form-control form-control-sm" type="number" name="Mes" min="1" max="12" value="12" required /></div>
                     <div class="col-4"><label class="form-label small">Cumplimiento *</label>
-                        <input class="form-control" type="number" name="Cumplimiento" min="0" max="100" required /></div>
+                        <input class="form-control form-control-sm" type="number" name="Cumplimiento" min="0" max="100" required /></div>
                     <div class="col-4"><label class="form-label small">Calidad *</label>
-                        <input class="form-control" type="number" name="Calidad" min="0" max="100" required /></div>
+                        <input class="form-control form-control-sm" type="number" name="Calidad" min="0" max="100" required /></div>
                     <div class="col-4"><label class="form-label small">Plazos *</label>
-                        <input class="form-control" type="number" name="Plazos" min="0" max="100" required /></div>
+                        <input class="form-control form-control-sm" type="number" name="Plazos" min="0" max="100" required /></div>
                     <div class="col-12"><label class="form-label small">Comentarios</label>
-                        <textarea class="form-control" name="Comentarios" rows="2" maxlength="1000"></textarea></div>
+                        <textarea class="form-control form-control-sm" name="Comentarios" rows="2" maxlength="1000"></textarea></div>
                     <div class="col-12">
                         <button class="btn btn-sm btn-primary" type="submit">Registrar</button>
                     </div>

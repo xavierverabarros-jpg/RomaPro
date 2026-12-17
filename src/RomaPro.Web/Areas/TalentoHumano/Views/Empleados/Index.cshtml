@@ -7,37 +7,37 @@
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h1 class="h3 mb-0">Empleados</h1>
     <div class="d-flex gap-2">
-        <a class="btn btn-outline-secondary" asp-action="MiFicha">
+        <a class="btn btn-sm btn-outline-secondary" asp-action="MiFicha">
             <span class="bi bi-person"></span> Mi ficha
         </a>
-        <a class="btn btn-outline-success" asp-action="ExportarExcel"><span class="bi bi-file-earmark-excel"></span> Excel</a>
-        <a class="btn btn-primary" asp-action="Crear">
-            <span class="bi bi-plus-lg"></span> Nuevo empleado
+        <a class="btn btn-sm btn-outline-success" asp-action="ExportarExcel"><span class="bi bi-file-earmark-excel"></span> Excel</a>
+        <a class="btn btn-sm btn-primary" asp-action="Crear">
+            <span class="bi bi-plus-sm"></span> Nuevo empleado
         </a>
     </div>
 </div>
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4">
-        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Nombre, código o documento…" />
+        <input class="form-control form-control-sm" type="search" name="texto" value="@texto" placeholder="Nombre, código o documento…" />
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="areaId" asp-items="ViewBag.Areas">
+        <select class="form-select form-select-sm" name="areaId" asp-items="ViewBag.Areas">
             <option value="">Todas las áreas</option>
         </select>
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="cargoId" asp-items="ViewBag.Cargos">
+        <select class="form-select form-select-sm" name="cargoId" asp-items="ViewBag.Cargos">
             <option value="">Todos los cargos</option>
         </select>
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="estado" asp-items="ViewBag.Estados">
+        <select class="form-select form-select-sm" name="estado" asp-items="ViewBag.Estados">
             <option value="">Todos los estados</option>
         </select>
     </div>
     <div class="col-md-2">
-        <button class="btn btn-outline-secondary w-100" type="submit">
+        <button class="btn btn-sm btn-outline-secondary w-100" type="submit">
             <span class="bi bi-search"></span> Filtrar
         </button>
     </div>

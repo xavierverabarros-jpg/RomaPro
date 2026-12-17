@@ -7,16 +7,16 @@
 <h1 class="h3 mb-3">Reportes de Inventarios</h1>
 
 <div class="mb-3">
-    <a class="btn btn-outline-primary" asp-action="Lotes"><span class="bi bi-boxes"></span> Trazabilidad por lote</a>
+    <a class="btn btn-sm btn-outline-primary" asp-action="Lotes"><span class="bi bi-boxes"></span> Trazabilidad por lote</a>
 </div>
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-3">
-        <select class="form-select" name="bodegaId" asp-items="ViewBag.Bodegas">
+        <select class="form-select form-select-sm" name="bodegaId" asp-items="ViewBag.Bodegas">
             <option value="">Todas las bodegas</option>
         </select>
     </div>
-    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+    <div class="col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filtrar</button></div>
 </form>
 
 <div class="card shadow-sm">

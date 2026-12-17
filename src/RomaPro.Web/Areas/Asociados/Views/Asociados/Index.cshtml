@@ -7,10 +7,10 @@
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h1 class="h3 mb-0">Directorio de Asociados</h1>
     <div class="d-flex gap-2">
-        <a class="btn btn-outline-success" asp-action="ExportarExcel" asp-route-texto="@texto" asp-route-tipoId="@tipoId" asp-route-estado="@estado">
+        <a class="btn btn-sm btn-outline-success" asp-action="ExportarExcel" asp-route-texto="@texto" asp-route-tipoId="@tipoId" asp-route-estado="@estado">
             <span class="bi bi-file-earmark-excel"></span> Excel
         </a>
-        <a class="btn btn-primary" asp-action="Crear">
+        <a class="btn btn-sm btn-primary" asp-action="Crear">
             <span class="bi bi-plus-lg"></span> Nuevo asociado
         </a>
     </div>
@@ -18,20 +18,20 @@
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4">
-        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Razón social, código o identificación…" />
+        <input class="form-control form-control-sm" type="search" name="texto" value="@texto" placeholder="Razón social, código o identificación…" />
     </div>
     <div class="col-md-3">
-        <select class="form-select" name="tipoId" asp-items="ViewBag.Tipos">
+        <select class="form-select form-select-sm" name="tipoId" asp-items="ViewBag.Tipos">
             <option value="">Todos los tipos</option>
         </select>
     </div>
     <div class="col-md-3">
-        <select class="form-select" name="estado" asp-items="ViewBag.Estados">
+        <select class="form-select form-select-sm" name="estado" asp-items="ViewBag.Estados">
             <option value="">Todos los estados</option>
         </select>
     </div>
     <div class="col-md-2">
-        <button class="btn btn-outline-secondary w-100" type="submit">
+        <button class="btn btn-sm btn-outline-secondary w-100" type="submit">
             <span class="bi bi-search"></span> Filtrar
         </button>
     </div>

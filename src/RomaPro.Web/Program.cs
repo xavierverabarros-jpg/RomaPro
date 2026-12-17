@@ -39,6 +39,18 @@ QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ─── Cultura fija: español latinoamericano (fechas, números y consultas) ────
+var culturaEs419 = new System.Globalization.CultureInfo("es-419");
+culturaEs419.NumberFormat.NumberDecimalSeparator = ".";
+culturaEs419.NumberFormat.NumberGroupSeparator = ",";
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+    {
+        options.DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture("es-419");
+        options.SupportedCultures = [culturaEs419];
+        options.SupportedUICultures = [culturaEs419];
+    });
+builder.Services.AddLocalization();
+
 // ─── Persistencia ───────────────────────────────────────────────────────────
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("RomaPro")));
@@ -167,6 +179,7 @@ builder.Services.AddScoped<RomaPro.Application.Modules.Notificaciones.Interfaces
 builder.Services.AddHostedService<RomaPro.Infrastructure.Notificaciones.EnvioEmailWorker>();
 builder.Services.AddScoped<IOficioService, OficioService>();
 builder.Services.AddScoped<IOficiosCatalogoService, OficiosCatalogoService>();
+builder.Services.AddScoped<RomaPro.Application.Modules.Oficios.Interfaces.IPdfFirmaVerifier, RomaPro.Infrastructure.Oficios.PdfFirmaVerifier>();
 builder.Services.AddScoped<ICotizacionService, CotizacionService>();
 builder.Services.AddScoped<IRecepcionService, RecepcionService>();
 builder.Services.AddScoped<IFacturaService, FacturaService>();
@@ -215,7 +228,11 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// 404 y otros códigos de estado: reutiliza la página de error con el layout (no la página fea del servidor)
+app.UseStatusCodePagesWithReExecute("/Home/Error", "?codigo={0}");
+
 app.UseHttpsRedirection();
+app.UseRequestLocalization();
 app.UseStaticFiles();
 app.UseRouting();
 

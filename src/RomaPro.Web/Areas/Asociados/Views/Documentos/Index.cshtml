@@ -8,7 +8,7 @@
         <h1 class="h3 mb-0">Documentos</h1>
         <p class="text-muted mb-0">@asociado.Codigo · @asociado.RazonSocial</p>
     </div>
-    <a class="btn btn-outline-secondary" asp-area="Asociados" asp-controller="Asociados"
+    <a class="btn btn-sm btn-outline-secondary" asp-area="Asociados" asp-controller="Asociados"
        asp-action="Detalle" asp-route-id="@asociado.Id">
         <span class="bi bi-arrow-left"></span> Volver
     </a>
@@ -29,17 +29,17 @@
         <form method="post" asp-action="Subir" enctype="multipart/form-data" class="row g-2">
             <input type="hidden" name="asociadoId" value="@asociado.Id" />
             <div class="col-md-3">
-                <select class="form-select" name="tipoDocumentoId" asp-items="ViewBag.TiposDocumento" required></select>
+                <select class="form-select form-select-sm" name="tipoDocumentoId" asp-items="ViewBag.TiposDocumento" required></select>
             </div>
             <div class="col-md-3">
-                <input class="form-control" type="file" name="archivo"
+                <input class="form-control form-control-sm" type="file" name="archivo"
                        accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" required />
                 <div class="form-text">PDF, PNG, JPG, DOCX o XLSX · máx. 10 MB</div>
             </div>
-            <div class="col-md-2"><input class="form-control" type="date" name="fechaEmision" title="Fecha de emisión" /></div>
-            <div class="col-md-2"><input class="form-control" type="date" name="fechaVencimiento" title="Fecha de vencimiento" /></div>
+            <div class="col-md-2"><input class="form-control form-control-sm" type="date" name="fechaEmision" title="Fecha de emisión" /></div>
+            <div class="col-md-2"><input class="form-control form-control-sm" type="date" name="fechaVencimiento" title="Fecha de vencimiento" /></div>
             <div class="col-md-2">
-                <button class="btn btn-primary w-100" type="submit">
+                <button class="btn btn-sm btn-primary w-100" type="submit">
                     <span class="bi bi-upload"></span> Cargar
                 </button>
             </div>

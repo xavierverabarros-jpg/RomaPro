@@ -12,11 +12,11 @@
     <div class="row g-3">
         <div class="col-md-6">
             <label class="form-label">Correo</label>
-            <input class="form-control" value="@Model.Email" disabled />
+            <input class="form-control form-control-sm" value="@Model.Email" disabled />
         </div>
         <div class="col-md-6">
             <label class="form-label">Nombre completo</label>
-            <input class="form-control" name="nombreCompleto" value="@Model.NombreCompleto" maxlength="150" required />
+            <input class="form-control form-control-sm" name="nombreCompleto" value="@Model.NombreCompleto" maxlength="150" required />
         </div>
         <div class="col-md-12">
             <div class="form-check form-switch">
@@ -40,8 +40,8 @@
         </div>
     </div>
     <div class="mt-3 d-flex gap-2">
-        <button class="btn btn-primary" type="submit">Guardar</button>
-        <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+        <button class="btn btn-sm btn-primary" type="submit">Guardar</button>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Index">Cancelar</a>
     </div>
 </form>
 </div></div>

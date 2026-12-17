@@ -1,138 +1,161 @@
 @model RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Notificaciones.Dtos.NotificacionDto>
+@using Microsoft.AspNetCore.Html
 @{
     ViewData["Title"] = "Mi bandeja";
     var (texto, tipo, leida) = ((string?, string?, bool?))ViewBag.Filtro!;
-}
-<h1 class="h3 mb-3">Mi bandeja de notificaciones</h1>
+    var hayFiltros = !string.IsNullOrWhiteSpace(texto) || !string.IsNullOrEmpty(tipo) || leida.HasValue;
 
-<form method="get" class="row g-2 mb-3 align-items-end">
+    IHtmlContent ChipTipo(string tipo)
+    {
+        var (icono, clase, titulo) = tipo switch
+        {
+            "Aprobacion" => ("bi-check2-circle", "rp-icon-chip--exito", "Aprobación"),
+            "Rechazo" => ("bi-x-circle", "rp-icon-chip--error", "Rechazo"),
+            "Alerta" => ("bi-exclamation-triangle", "rp-icon-chip--alerta", "Alerta"),
+            _ => ("bi-info-circle", "rp-icon-chip--info", "Informativa"),
+        };
+        return Html.Raw(
+            $"<span class=\"rp-icon-chip {clase}\" title=\"{titulo}\" aria-label=\"{titulo}\">" +
+            $"<span class=\"bi {icono}\"></span></span>");
+    }
+}
+<div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Mi bandeja de notificaciones</h1>
+    <form method="post" asp-action="MarcarTodasLeidas">
+        @Html.AntiForgeryToken()
+        <button class="btn btn-sm btn-outline-primary" type="submit" title="Marcar todas como leídas">
+            <span class="bi bi-check2-all"></span> Marcar todas como leídas
+        </button>
+    </form>
+</div>
+<p class="text-muted mb-3">Aprobaciones, alertas y avisos que te corresponden.</p>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<form method="get" class="row g-2 mb-3 align-items-center rp-filtros">
     <div class="col-md-4">
-        <input class="form-control" type="search" name="texto" value="@texto" placeholder="Buscar en título o mensaje…" maxlength="100" />
+        <input class="form-control form-control-sm" type="search" name="texto" value="@texto"
+               placeholder="Buscar en título o mensaje…" maxlength="100" aria-label="Buscar notificaciones" />
     </div>
-    <div class="col-md-2">
-        <select class="form-select" name="tipo">
+    <div class="col-md-3">
+        <select class="form-select form-select-sm" name="tipo" data-auto-submit aria-label="Tipo de notificación">
             <option value="">Todos los tipos</option>
             @foreach (var t in (string[])ViewBag.Tipos)
             {
-                if (t == tipo)
-                {
-                    <option value="@t" selected="selected">@t</option>
-                }
-                else
-                {
-                    <option value="@t">@t</option>
-                }
+                <option value="@t" selected="@(t == tipo)">@t</option>
             }
         </select>
     </div>
-    <div class="col-md-2">
-        <select class="form-select" name="leida">
-            <option value="">Todas</option>
-            @if (leida == true)
-            {
-                <option value="true" selected="selected">No leídas</option>
-            }
-            else
-            {
-                <option value="true">No leídas</option>
-            }
-            @if (leida == false)
-            {
-                <option value="false" selected="selected">Leídas</option>
-            }
-            else
-            {
-                <option value="false">Leídas</option>
-            }
-        </select>
+    <div class="col-md-3">
+        <div class="rp-segment" role="group" aria-label="Estado de lectura">
+            <input type="radio" name="leida" value="" id="f-todas" checked="@(!leida.HasValue)" data-auto-submit />
+            <label for="f-todas">Todas</label>
+            <input type="radio" name="leida" value="false" id="f-noleidas" checked="@(leida == false)" data-auto-submit />
+            <label for="f-noleidas">No leídas</label>
+            <input type="radio" name="leida" value="true" id="f-leidas" checked="@(leida == true)" data-auto-submit />
+            <label for="f-leidas">Leídas</label>
+        </div>
     </div>
-    <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
-    <div class="col-md-2 text-end">
-        <form method="post" asp-action="MarcarTodasLeidas" class="d-inline">
-            @Html.AntiForgeryToken()
-            <button class="btn btn-outline-primary w-100" type="submit" title="Marcar todas como leídas">
-                <span class="bi bi-check2-all"></span> Marcar todas
-            </button>
-        </form>
+    <div class="col-md-2 text-md-end">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">
+            <span class="bi bi-search"></span> Filtrar
+        </button>
     </div>
 </form>
 
 <div class="card shadow-sm">
     <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th></th><th>Tipo</th><th>Título</th><th>Mensaje</th><th>Fecha</th><th class="text-end">Acciones</th></tr></thead>
-                <tbody>
-                    @foreach (var n in Model.Items)
-                    {
-                        <tr class="@(n.Leida ? "" : "fw-semibold tabla-fila-noleida")">
-                            <td>
-                                @if (!n.Leida)
-                                {
-                                    <span class="badge rounded-pill bg-primary" title="No leída">&nbsp;</span>
-                                }
-                                else
-                                {
-                                    <span class="badge rounded-pill bg-secondary-subtle" title="Leída">&nbsp;</span>
-                                }
-                            </td>
-                            <td>
-                                @switch (n.Tipo)
-                                {
-                                    case "Aprobacion":
-                                        <text><span class="bi bi-check2-circle text-success" title="Aprobación"></span></text>
-                                        break;
-                                    case "Rechazo":
-                                        <text><span class="bi bi-x-circle text-danger" title="Rechazo"></span></text>
-                                        break;
-                                    case "Alerta":
-                                        <text><span class="bi bi-exclamation-triangle text-warning" title="Alerta"></span></text>
-                                        break;
-                                    default:
-                                        <text><span class="bi bi-info-circle text-secondary" title="Informativa"></span></text>
-                                        break;
-                                }
-                            </td>
-                            <td>
-                                @if (!string.IsNullOrEmpty(n.Url))
-                                {
-                                    <a href="@n.Url">@n.Titulo</a>
-                                }
-                                else
-                                {
-                                    @n.Titulo
-                                }
-                            </td>
-                            <td class="text-truncate" style="max-width: 320px;" title="@n.Mensaje">@(n.Mensaje ?? "—")</td>
-                            <td class="text-muted small">@n.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                            <td class="text-end">
-                                @if (!n.Leida)
-                                {
-                                    <form method="post" asp-action="MarcarLeida" asp-route-id="@n.Id" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <button class="btn btn-sm btn-outline-primary" title="Marcar como leída">
-                                            <span class="bi bi-check2"></span>
-                                        </button>
-                                    </form>
-                                }
-                                <form method="post" asp-action="Eliminar" asp-route-id="@n.Id" class="d-inline">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="rp-vacio text-center py-5 px-3">
+                <span class="bi @(hayFiltros ? "bi-funnel" : "bi-bell-slash") fs-2 text-muted"></span>
+                <p class="fw-semibold mb-1 mt-2">
+                    @(hayFiltros ? "Ninguna notificación coincide con los filtros" : "No tienes notificaciones")
+                </p>
+                <p class="text-muted small mb-2">
+                    @(hayFiltros
+                        ? "Prueba con otros términos o cambia el estado de lectura."
+                        : "Cuando haya aprobaciones, alertas o avisos para ti, aparecerán aquí.")
+                </p>
+                @if (hayFiltros)
+                {
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Index">
+                        <span class="bi bi-x-lg"></span> Limpiar filtros
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <ul class="rp-inbox">
+                @foreach (var n in Model.Items)
+                {
+                    <li class="rp-inbox-row @(n.Leida ? "" : "rp-inbox-row--noleida")">
+                        @ChipTipo(n.Tipo)
+                        <div class="rp-inbox-cuerpo min-w-0">
+                            @if (!string.IsNullOrEmpty(n.Url))
+                            {
+                                <a class="rp-inbox-titulo @(n.Leida ? "" : "fw-semibold")" href="@n.Url">@n.Titulo</a>
+                            }
+                            else
+                            {
+                                <span class="rp-inbox-titulo @(n.Leida ? "" : "fw-semibold")">@n.Titulo</span>
+                            }
+                            <div class="rp-inbox-mensaje text-truncate" title="@n.Mensaje">@(n.Mensaje ?? "—")</div>
+                        </div>
+                        <div class="rp-inbox-meta text-nowrap">
+                            <time datetime="@n.FechaCreacion.ToString("o")"
+                                  title="@n.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")">
+                                @n.FechaCreacion.ToLocalTime().ToString("dd/MM HH:mm")
+                            </time>
+                            @if (!n.Leida)
+                            {
+                                <span class="rp-dot" title="No leída" aria-label="No leída"></span>
+                            }
+                        </div>
+                        <div class="rp-inbox-acciones">
+                            @if (!n.Leida)
+                            {
+                                <form method="post" asp-action="MarcarLeida" asp-route-id="@n.Id">
                                     @Html.AntiForgeryToken()
-                                    <button class="btn btn-sm btn-outline-danger" title="Eliminar"
-                                            onclick="return confirm('¿Eliminar esta notificación?');">
-                                        <span class="bi bi-trash"></span>
+                                    <button class="btn btn-sm btn-outline-primary" title="Marcar como leída"
+                                            aria-label="Marcar como leída">
+                                        <span class="bi bi-check2"></span>
                                     </button>
                                 </form>
-                            </td>
-                        </tr>
-                    }
-                    @if (Model.Items.Count == 0)
-                    {
-                        <tr><td colspan="6" class="text-center text-muted py-4">No hay notificaciones. 🎉</td></tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                            }
+                            <form method="post" asp-action="Eliminar" asp-route-id="@n.Id">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-danger" title="Eliminar" aria-label="Eliminar"
+                                        onclick="return confirm('¿Eliminar esta notificación?');">
+                                    <span class="bi bi-trash"></span>
+                                </button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
     </div>
 </div>
 
 <partial name="_Paginador" model="Model" />
+
+@section Scripts {
+    <script>
+        // Filtros que se aplican al cambiar (select y segmento de lectura)
+        document.querySelectorAll('[data-auto-submit]').forEach(function (el) {
+            el.addEventListener('change', function () {
+                if (el.form && el.form.requestSubmit) el.form.requestSubmit();
+                else if (el.form) el.form.submit();
+            });
+        });
+    </script>
+}

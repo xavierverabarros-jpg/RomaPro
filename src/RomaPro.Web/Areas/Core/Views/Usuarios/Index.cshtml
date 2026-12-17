@@ -15,13 +15,13 @@
     <div class="card-header bg-white fw-semibold">Crear usuario</div>
     <div class="card-body">
         <form method="post" asp-action="Crear" class="row g-2">
-            <div class="col-md-4"><input class="form-control" type="email" name="email" placeholder="Correo *" required maxlength="150" /></div>
-            <div class="col-md-3"><input class="form-control" name="nombreCompleto" placeholder="Nombre completo *" required maxlength="150" /></div>
+            <div class="col-md-4"><input class="form-control form-control-sm" type="email" name="email" placeholder="Correo *" required maxlength="150" /></div>
+            <div class="col-md-3"><input class="form-control form-control-sm" name="nombreCompleto" placeholder="Nombre completo *" required maxlength="150" /></div>
             <div class="col-md-3">
-                <input class="form-control" type="password" name="password" placeholder="Contraseña *"
+                <input class="form-control form-control-sm" type="password" name="password" placeholder="Contraseña *"
                        required minlength="10" title="Mín. 10 caracteres con dígito, mayúscula y símbolo" />
             </div>
-            <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Crear</button></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" type="submit">Crear</button></div>
         </form>
         <div class="form-text">La contraseña debe tener mínimo 10 caracteres, con dígito, mayúscula y símbolo.</div>
     </div>

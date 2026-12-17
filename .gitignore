@@ -7,3 +7,6 @@ App_Data/
 secrets.json
 *.pfx
 *.key
+
+# Archivos locales de trabajo (credenciales, notas)
+_*.txt

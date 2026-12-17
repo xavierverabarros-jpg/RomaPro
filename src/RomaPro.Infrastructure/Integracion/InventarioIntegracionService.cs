@@ -17,7 +17,6 @@ namespace RomaPro.Infrastructure.Integracion;
 public class InventarioIntegracionService(
     IOrdenDeCompraRepository ordenes,
     IOrdenTrabajoRepository ordenesTrabajo,
-    IArticuloRepository articulos,
     IMovimientoInventarioRepository movimientos,
     IBodegaRepository bodegas,
     IUnitOfWork uow,

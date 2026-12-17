@@ -14,7 +14,6 @@ public class MovimientosController(
     IMovimientoInventarioService movimientos,
     IArticuloService articulos,
     IBodegaService bodegas,
-    IKardexService kardex,
     RomaPro.Infrastructure.Export.IExportService export) : Controller
 {
     [HasPermission(InventariosPermissions.MovimientoVer)]

@@ -19,16 +19,14 @@ namespace RomaPro.Infrastructure.Integracion;
 /// </summary>
 public class NotificacionDispatcher(
     AppDbContext db,
-    IPermissionChecker permisos,
-    ILogger<NotificacionDispatcher> logger,
-    TimeProvider time) : INotificacionDispatcher
+    ILogger<NotificacionDispatcher> logger) : INotificacionDispatcher
 {
     public async Task NotificarAsync(string usuarioDestinoId, TipoDto tipo, string titulo, string? mensaje = null, string? url = null)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(usuarioDestinoId)) return;
-            titulo = Truncar(titulo, 200);
+            titulo = Truncar(titulo, 200) ?? titulo;
             mensaje = Truncar(mensaje, 1000);
             url = Truncar(url, 300);
             // Solo URLs relativas de la plataforma (anti inyección de esquemas externos)

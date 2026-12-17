@@ -35,8 +35,7 @@ public static class IndicadoresCalculadora
 }
 
 public class IndicadoresService(
-    IOrdenTrabajoRepository ordenes,
-    IUnitOfWork uow) : IIndicadoresService
+    IOrdenTrabajoRepository ordenes) : IIndicadoresService
 {
     public async Task<IndicadoresDto> ResumenAsync(DateTime desde, DateTime hasta)
     {

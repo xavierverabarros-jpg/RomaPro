@@ -20,7 +20,6 @@ public class ConteoFisico : EntityBase
     /// <summary>Tras cerrar: qué usuario autorizó los ajustes (permiso ConteoCerrar).</summary>
     public string? CerradoPor { get; set; }
     public DateTime? CerradoFecha { get; set; }
-    public string? AnuladoPor { get; set; }
     public DateTime? AnuladoFecha { get; set; }
     public string? MotivoAnulacion { get; set; }
 

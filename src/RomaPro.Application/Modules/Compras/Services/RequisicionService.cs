@@ -18,7 +18,6 @@ namespace RomaPro.Application.Modules.Compras.Services;
 /// </summary>
 public class RequisicionService(
     IRequisicionRepository requisiciones,
-    IOrdenDeCompraRepository ordenes,
     IEmpleadoRepository empleados,
     IAsociadoRepository asociados,
     ICatalogoRepository<ConfiguracionCompras> configuraciones,

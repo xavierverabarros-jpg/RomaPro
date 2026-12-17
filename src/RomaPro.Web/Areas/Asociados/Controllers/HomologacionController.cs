@@ -7,8 +7,7 @@ namespace RomaPro.Web.Areas.Asociados.Controllers;
 
 [Area("Asociados")]
 public class HomologacionController(
-    IHomologacionService homologacion,
-    IAsociadoService asociados) : Controller
+    IHomologacionService homologacion) : Controller
 {
     [HasPermission(AsociadosPermissions.HomologacionEjecutar)]
     public async Task<IActionResult> Detalle(Guid id)

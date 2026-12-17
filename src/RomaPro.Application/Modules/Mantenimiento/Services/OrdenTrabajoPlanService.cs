@@ -13,7 +13,6 @@ namespace RomaPro.Application.Modules.Mantenimiento.Services;
 public class OrdenTrabajoService(
     IOrdenTrabajoRepository ordenes,
     IActivoRepository activos,
-    IPlanPreventivoRepository planes,
     IEmpleadoRepository empleados,
     IInventarioIntegracionService inventario,
     INotificacionDispatcher notificaciones,

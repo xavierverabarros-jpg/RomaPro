@@ -255,7 +255,7 @@ public class MovimientoInventarioRepository(AppDbContext db) : IMovimientoInvent
                 : null;
             resultado.Add(new StockLoteDto(
                 f.ArticuloId, articulo?.Codigo ?? "", articulo?.Nombre ?? "",
-                f.BodegaId, bodega?.Nombre ?? "", f.Lote, vence, f.Stock, porVencer));
+                f.BodegaId, bodega?.Nombre ?? "", f.Lote ?? "", vence, f.Stock, porVencer));
         }
         return resultado
             .OrderBy(s => s.Codigo).ThenBy(s => s.Bodega).ThenBy(s => s.Lote)

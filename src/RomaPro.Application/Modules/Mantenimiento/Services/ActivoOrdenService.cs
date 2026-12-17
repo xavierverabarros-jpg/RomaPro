@@ -11,9 +11,7 @@ namespace RomaPro.Application.Modules.Mantenimiento.Services;
 public class ActivoService(
     IActivoRepository activos,
     IRepository<Activo> repoBase,
-    ICatalogoRepository<CategoriaActivo> categorias,
-    IUnitOfWork uow,
-    TimeProvider time) : IActivoService
+    IUnitOfWork uow) : IActivoService
 {
     public async Task<PagedResult<ActivoDto>> BuscarAsync(ActivoFiltro filtro, int pagina, int tamanoPagina)
     {

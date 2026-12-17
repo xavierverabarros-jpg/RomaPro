@@ -11,8 +11,7 @@ public class EmpleadoService(
     IRepository<Empleado> repoBase,
     ICatalogoRepository<Area> areas,
     ICatalogoRepository<Cargo> cargos,
-    IUnitOfWork uow,
-    TimeProvider time) : IEmpleadoService
+    IUnitOfWork uow) : IEmpleadoService
 {
     public async Task<PagedResult<EmpleadoDto>> BuscarAsync(EmpleadoFiltro filtro, int pagina, int tamanoPagina)
     {

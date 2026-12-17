@@ -38,8 +38,7 @@ public class Oficio : EntityBase
     public DateTime? RespondidaFecha { get; set; }
     public string? ResumenRespuesta { get; set; }
 
-    // Flujo con trazabilidad
-    public string CreadoPor { get; set; } = string.Empty;           // nombre del autor
+    // Flujo con trazabilidad (CreadoPor/AnuladoPor heredan de EntityBase)
     public string? RevisadoPor { get; set; }
     public DateTime? RevisadoFecha { get; set; }
     public string? ObservacionesRevision { get; set; }
@@ -47,7 +46,6 @@ public class Oficio : EntityBase
     public DateTime? FirmadoFecha { get; set; }
     public string? EmitidoPor { get; set; }
     public DateTime? EmitidoFecha { get; set; }
-    public string? AnuladoPor { get; set; }
     public DateTime? AnuladoFecha { get; set; }
     public string? MotivoAnulacion { get; set; }
 

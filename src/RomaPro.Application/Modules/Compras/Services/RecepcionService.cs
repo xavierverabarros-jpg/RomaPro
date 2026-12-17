@@ -18,7 +18,6 @@ public class RecepcionService(
     IRecepcionRepository recepciones,
     IOrdenDeCompraRepository ordenes,
     IInventarioIntegracionService inventario,
-    IRepository<RecepcionOC> repoBase,
     IUnitOfWork uow,
     TimeProvider time) : IRecepcionService
 {

@@ -18,7 +18,6 @@ public class ConteoFisicoService(
     IArticuloRepository articulos,
     IBodegaRepository bodegas,
     IRepository<ConteoFisico> repoBase,
-    IRepository<ConteoFisicoLinea> repoLineas,
     IUnitOfWork uow,
     TimeProvider time) : IConteoFisicoService
 {

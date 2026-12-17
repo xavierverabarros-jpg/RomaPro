@@ -11,7 +11,6 @@ namespace RomaPro.Web.Areas.Inventarios.Controllers;
 [Area("Inventarios")]
 public class ReportesController(
     IKardexService kardex,
-    IMovimientoInventarioService movimientos,
     IArticuloService articulos,
     IBodegaService bodegas) : Controller
 {

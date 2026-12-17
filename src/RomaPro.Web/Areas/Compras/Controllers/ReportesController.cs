@@ -10,8 +10,7 @@ namespace RomaPro.Web.Areas.Compras.Controllers;
 
 [Area("Compras")]
 public class ReportesController(
-    IOrdenCompraService ordenes,
-    IRequisicionService requisiciones) : Controller
+    IOrdenCompraService ordenes) : Controller
 {
     [HasPermission(ComprasPermissions.OrdenVer)]
     public async Task<IActionResult> Index(EstadoOrdenCompra? estado)

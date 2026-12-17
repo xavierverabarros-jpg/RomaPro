@@ -100,9 +100,7 @@ public class BodegaService(
 }
 
 public class KardexService(
-    IMovimientoInventarioRepository movimientos,
-    IArticuloRepository articulos,
-    IUnitOfWork uow) : IKardexService
+    IMovimientoInventarioRepository movimientos) : IKardexService
 {
     public async Task<PagedResult<KardexLineaDto>> KardexArticuloAsync(Guid articuloId, Guid? bodegaId, DateTime? desde, DateTime? hasta, int pagina, int tamanoPagina)
     {

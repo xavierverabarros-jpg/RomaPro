@@ -14,8 +14,6 @@ namespace RomaPro.Web.Areas.Mantenimiento.Controllers;
 public class OrdenesTrabajoController(
     IOrdenTrabajoService ordenes,
     IActivoService activos,
-    IArticuloRepository articulosInv,
-    IBodegaRepository bodegasInv,
     IEmpleadoRepository empleados,
     RomaPro.Infrastructure.Export.IExportService export) : Controller
 {

@@ -10,8 +10,7 @@ public class ArticuloService(
     IArticuloRepository articulos,
     IRepository<Articulo> repoBase,
     IFileStorage storage,
-    IUnitOfWork uow,
-    TimeProvider time) : IArticuloService
+    IUnitOfWork uow) : IArticuloService
 {
     public async Task<PagedResult<ArticuloDto>> BuscarAsync(ArticuloFiltro filtro, int pagina, int tamanoPagina)
     {

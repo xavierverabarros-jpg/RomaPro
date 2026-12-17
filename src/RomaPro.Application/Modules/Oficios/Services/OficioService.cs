@@ -23,7 +23,6 @@ public class OficioService(
     IPdfFirmaVerifier firmaVerifier,
     INotificacionDispatcher notificaciones,
     IRepository<Oficio> repoBase,
-    IRepository<OficioDocumento> repoDocumentos,
     IUnitOfWork uow,
     TimeProvider time) : IOficioService
 {
@@ -474,7 +473,7 @@ public class OficioService(
         o.FechaOficio, o.RespondeAOficioId, o.RespondeA?.Codigo,
         o.ResponsableRespuestaId, o.ResponsableRespuesta?.NombreCompleto, o.PlazoRespuesta,
         o.RespondidaFecha, o.ResumenRespuesta,
-        o.CreadoPor, o.RevisadoPor, o.RevisadoFecha, o.ObservacionesRevision,
+        o.CreadoPor ?? "", o.RevisadoPor, o.RevisadoFecha, o.ObservacionesRevision,
         o.FirmadoPor, o.FirmadoFecha, o.EmitidoPor, o.EmitidoFecha,
         o.MotivoAnulacion,
         o.Documentos.Any(d => d.Estado == EstadoDocumentoOficio.Vigente),

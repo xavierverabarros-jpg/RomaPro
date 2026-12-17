@@ -36,20 +36,6 @@
         grupoItems.Any(i => string.Equals(controlador, i.Controlador, StringComparison.OrdinalIgnoreCase)
             && string.Equals(area ?? "", i.Area ?? "", StringComparison.OrdinalIgnoreCase));
 
-    async System.Threading.Tasks.Task RenderItem(MenuItemVm item)
-    {
-        var esActivo = string.Equals(controladorActual, item.Controlador, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(areaActual ?? "", item.Area ?? "", StringComparison.OrdinalIgnoreCase);
-        <a class="nav-link text-truncate @(esActivo ? "active" : "")" href="@Url.Action(item.Accion, item.Controlador, new { area = item.Area })"
-           aria-current="@(esActivo ? "page" : null)">
-            @if (!string.IsNullOrEmpty(item.IconoCss))
-            {
-                <i class="bi @item.IconoCss me-2"></i>
-            }
-            @item.Titulo
-        </a>
-    }
-
     async System.Threading.Tasks.Task RenderGrupo(string modulo, List<MenuItemVm> grupoItems)
     {
         var (icono, etiqueta) = EstiloGrupo(modulo, grupoItems[0]);

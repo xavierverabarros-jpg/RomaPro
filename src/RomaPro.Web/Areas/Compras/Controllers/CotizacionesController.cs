@@ -60,7 +60,7 @@ public class CotizacionesController(
         var precios = Request.Form
             .Where(kv => kv.Key.StartsWith("precio_") && !string.IsNullOrWhiteSpace(kv.Value))
             .Select(kv => new CotizacionPrecioInput(
-                Guid.Parse(kv.Key["precio_".Length..]), decimal.Parse(kv.Value)))
+                Guid.Parse(kv.Key["precio_".Length..]), decimal.Parse(kv.Value.ToString())))
             .ToList();
 
         var resultado = await cotizaciones.RegistrarRespuestaAsync(id,

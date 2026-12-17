@@ -19,7 +19,6 @@ public class CotizacionService(
     IAsociadoRepository asociados,
     ICatalogoRepository<TipoAsociado> tiposAsociado,
     IRepository<Cotizacion> repoBase,
-    IRepository<CotizacionDetalle> repoDetalles,
     IUnitOfWork uow,
     TimeProvider time) : ICotizacionService
 {

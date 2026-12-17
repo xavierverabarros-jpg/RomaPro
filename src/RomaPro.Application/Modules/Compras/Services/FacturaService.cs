@@ -16,8 +16,6 @@ public class FacturaService(
     IOrdenDeCompraRepository ordenes,
     IRecepcionRepository recepciones,
     IFileStorage storage,
-    IRepository<FacturaOC> repoBase,
-    ICatalogoRepository<ConfiguracionCompras> configuraciones,
     IUnitOfWork uow,
     TimeProvider time) : IFacturaService
 {

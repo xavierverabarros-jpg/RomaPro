@@ -73,7 +73,7 @@ public class ContactoService(
 
     public async Task<IReadOnlyList<InteraccionDto>> ListarInteraccionesAsync(Guid asociadoId)
     {
-        var lista = await interacciones.ListarAsync(i => i.AsociadoId == asociadoId, i => i.Contacto);
+        var lista = await interacciones.ListarAsync(i => i.AsociadoId == asociadoId, i => (object?)i.Contacto!);
         return lista.Select(MapearInteraccion).OrderByDescending(i => i.Fecha).ToList();
     }
 

@@ -14,10 +14,8 @@ namespace RomaPro.Web.Areas.Asociados.Controllers;
 public class AsociadosController(
     IAsociadoService asociados,
     ICatalogoRepository<TipoAsociado> tipos,
-    ICatalogoRepository<TipoDocumento> tiposDocumento,
     IHomologacionService homologacion,
-    RomaPro.Infrastructure.Export.IExportService exportService,
-    ICurrentUserService currentUser) : Controller
+    RomaPro.Infrastructure.Export.IExportService exportService) : Controller
 {
     [HasPermission(AsociadosPermissions.AsociadoVer)]
     public async Task<IActionResult> Index(string? texto, int? tipoId, EstadoAsociado? estado, int pagina = 1)

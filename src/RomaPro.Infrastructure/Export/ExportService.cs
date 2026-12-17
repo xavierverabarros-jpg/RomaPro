@@ -24,7 +24,6 @@ public class ExportService(
     IRequisicionService requisiciones,
     IOrdenCompraService ordenesCompra,
     IMovimientoInventarioService movimientos,
-    IKardexService kardex,
     IOrdenTrabajoService ordenesTrabajo,
     IIndicadoresService indicadores,
     IOficioService oficios,

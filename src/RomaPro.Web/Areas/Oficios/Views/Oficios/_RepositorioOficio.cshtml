@@ -33,7 +33,7 @@
                                 </span>
                                 <div class="min-w-0 flex-grow-1">
                                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                                        <span class="fw-semibold">v@d.Version</span>
+                                        <span class="fw-semibold">v@(d.Version)</span>
                                         @switch (d.Estado)
                                         {
                                             case "Vigente":
@@ -61,13 +61,12 @@
                                         @d.NombreOriginal · @((d.TamanoBytes / 1024.0).ToString("N0")) KB ·
                                         subió @d.SubidoPor el @d.SubidoFecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
                                     </div>
-                                    <div class="small text-muted font-monospace" style="font-size:0.72rem;" title="SHA-256 del contenido">
-                                        @d.HashSha256
-                                    </div>
+                                    <div class="small text-muted font-monospace rp-hash" style="font-size:0.72rem;"
+                                         title="SHA-256: @d.HashSha256">@d.HashSha256</div>
                                 </div>
                                 <div class="rp-inbox-acciones">
                                     <a class="btn btn-sm btn-outline-primary" asp-action="DescargarDocumento"
-                                       asp-route-id="@Model" asp-route-documentoId="@d.Id" title="Descargar v@d.Version">
+                                       asp-route-id="@Model" asp-route-documentoId="@d.Id" title="Descargar v@(d.Version)">
                                         <span class="bi bi-download"></span>
                                     </a>
                                     <form method="post" asp-action="VerificarIntegridad" asp-route-id="@Model" asp-route-documentoId="@d.Id">

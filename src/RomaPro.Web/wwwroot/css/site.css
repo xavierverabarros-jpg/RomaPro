@@ -609,3 +609,24 @@ a { transition: color var(--dur-fast) ease; }
 .rp-ribbon--exito { background: #198754; }
 .rp-ribbon--alerta { background: #b58105; }
 .rp-ribbon--peligro { background: #dc3545; }
+
+/* ─── Anti-desborde en cards ───────────────── */
+/* hijos de flex nunca más anchos que el contenedor */
+.rp-catalogo-row > *,
+.rp-inbox-row > * { min-width: 0; }
+/* hashes, GUIDs, URLs: cortar en cualquier carácter */
+.rp-hash,
+.rp-catalogo .font-monospace {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  max-width: 100%;
+}
+/* texto largo dentro de dd/dl de fichas */
+.card-body dd,
+.card-body dt {
+  overflow-wrap: break-word;
+}
+/* labels de tablas no rompen */
+.table td, .table th {
+  overflow-wrap: break-word;
+}

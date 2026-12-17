@@ -83,7 +83,7 @@
                     {
                         <dt class="col-sm-3">Documento</dt>
                         <dd class="col-sm-9">
-                            <span class="bi bi-file-earmark-pdf text-danger"></span> PDF v@Model.DocumentoVersion
+                            <span class="bi bi-file-earmark-pdf text-danger"></span> <text>PDF v@(Model.DocumentoVersion)</text>
                             @if (Model.DocumentoFirma == "FirmaVerificada")
                             {
                                 <span class="badge badge-activo ms-1" title="Firma electrónica verificada @(Model.DocumentoFirmante is null ? "" : $"por {Model.DocumentoFirmante}")">

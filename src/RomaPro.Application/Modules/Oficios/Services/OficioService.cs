@@ -218,7 +218,7 @@ public class OficioService(
     }
 
     /// <summary>Descarga una versión concreta del repositorio (queda registrada en la bitácora).</summary>
-    public async Task<Result<(byte[] Contenido, string NombreOriginal, string Hash)>> DescargarDocumentoAsync(Guid oficioId, Guid documentoId)
+    public async Task<Result<(byte[] Contenido, string NombreOriginal, string Hash)>> DescargarDocumentoAsync(Guid oficioId, Guid documentoId, bool registrarBitacora = true)
     {
         var oficio = await oficios.ObtenerConDetallesAsync(oficioId);
         if (oficio is null) return Result<(byte[], string, string)>.Fallar("Oficio no encontrado.");
@@ -235,9 +235,12 @@ public class OficioService(
             return Result<(byte[], string, string)>.Fallar("El archivo físico no está disponible. Verifique la integridad.");
         }
 
-        RegistrarBitacora(oficio, "descarga", "DocumentoDescargado",
-            $"Descargada la versión {documento.Version} ({documento.NombreOriginal})");
-        await uow.GuardarCambiosAsync();
+        if (registrarBitacora)
+        {
+            RegistrarBitacora(oficio, "descarga", "DocumentoDescargado",
+                $"Descargada la versión {documento.Version} ({documento.NombreOriginal})");
+            await uow.GuardarCambiosAsync();
+        }
 
         return Result<(byte[], string, string)>.Ok((contenido, documento.NombreOriginal, documento.HashSha256));
     }

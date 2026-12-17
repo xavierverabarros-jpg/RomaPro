@@ -188,6 +188,16 @@ public class OficiosController(
         return File(resultado.Valor!.Contenido, "application/pdf", resultado.Valor.NombreOriginal);
     }
 
+    /// <summary>Sirve el documento inline (Content-Disposition: attachment no) para el preview embebido.</summary>
+    [HasPermission(OficiosPermissions.OficioVer)]
+    [HttpGet]
+    public async Task<IActionResult> VerDocumento(Guid id, Guid documentoId)
+    {
+        var resultado = await oficios.DescargarDocumentoAsync(id, documentoId, registrarBitacora: false);
+        if (!resultado.Exito) return NotFound();
+        return File(resultado.Valor!.Contenido, "application/pdf; inline=true");
+    }
+
     [HasPermission(OficiosPermissions.OficioVer)]
     [HttpPost]
     [ValidateAntiForgeryToken]

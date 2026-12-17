@@ -15,7 +15,7 @@ public interface IOficioService
     // Repositorio documental (versiones de PDF, bitácora e integridad)
     Task<Result<OficioDto>> SubirDocumentoAsync(Guid id, Stream archivo, string nombreArchivo, string usuario);
     Task<Result<OficioDto>> RetirarDocumentoAsync(Guid id, string usuario);
-    Task<Result<(byte[] Contenido, string NombreOriginal, string Hash)>> DescargarDocumentoAsync(Guid oficioId, Guid documentoId);
+    Task<Result<(byte[] Contenido, string NombreOriginal, string Hash)>> DescargarDocumentoAsync(Guid oficioId, Guid documentoId, bool registrarBitacora = true);
     Task<Result<(bool Integro, string HashActual)>> VerificarIntegridadAsync(Guid oficioId, Guid documentoId);
     Task<IReadOnlyList<DocumentoOficioDto>> DocumentosAsync(Guid oficioId);
     Task<IReadOnlyList<BitacoraOficioDto>> BitacoraAsync(Guid oficioId);

@@ -65,6 +65,14 @@
                                          title="SHA-256: @d.HashSha256">@d.HashSha256</div>
                                 </div>
                                 <div class="rp-inbox-acciones">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            data-bs-toggle="modal" data-bs-target="#modalPreview"
+                                            data-documento-id="@d.Id" data-documento-version="@(d.Version)"
+                                            data-url="@Url.Action("VerDocumento", "Oficios", new { id = Model, documentoId = d.Id })"
+                                            data-descargar="@Url.Action("DescargarDocumento", "Oficios", new { id = Model, documentoId = d.Id })"
+                                            title="Ver v@(d.Version)">
+                                        <span class="bi bi-eye"></span>
+                                    </button>
                                     <a class="btn btn-sm btn-outline-primary" asp-action="DescargarDocumento"
                                        asp-route-id="@Model" asp-route-documentoId="@d.Id" title="Descargar v@(d.Version)">
                                         <span class="bi bi-download"></span>
@@ -114,3 +122,38 @@
         </div>
     </div>
 </div>
+
+@* ─── Modal de preview del documento ─── *@
+<div class="modal fade" id="modalPreview" tabindex="-1" aria-labelledby="modalPreviewTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title" id="modalPreviewTitulo">Preview del documento</h6>
+                <a class="btn btn-sm btn-outline-primary ms-auto me-2" id="previewDescargar" href="#" title="Descargar">
+                    <span class="bi bi-download"></span>
+                </a>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-0">
+                <iframe id="previewIframe" style="width:100%; height:75vh; border:0;" title="Preview del PDF"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        // Preview: cargar el PDF inline en el iframe al abrir el modal
+        document.getElementById('modalPreview').addEventListener('show.bs.modal', function (event) {
+            var trigger = event.relatedTarget;
+            if (!trigger) return;
+            var url = trigger.getAttribute('data-url');
+            document.getElementById('previewIframe').src = url;
+            document.getElementById('previewDescargar').href = trigger.getAttribute('data-descargar');
+            document.getElementById('modalPreviewTitulo').textContent =
+                'Preview del documento v' + (trigger.getAttribute('data-documento-version') || '');
+        });
+        document.getElementById('modalPreview').addEventListener('hidden.bs.modal', function () {
+            document.getElementById('previewIframe').src = 'about:blank'; // liberar memoria
+        });
+    </script>
+}

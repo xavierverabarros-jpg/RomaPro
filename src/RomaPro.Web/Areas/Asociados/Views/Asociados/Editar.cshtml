@@ -4,7 +4,10 @@
     ViewData["Title"] = "Editar " + Model.Codigo;
     var tipos = (List<RomaPro.Domain.Entities.Asociados.TipoAsociado>)ViewBag.Tipos!;
 }
-<h1 class="h3 mb-3">Editar @Model.Codigo</h1>
+<div class="d-flex align-items-center gap-2 mb-2">
+    <span class="bi bi-building fs-5 text-muted"></span>
+    <span class="fw-semibold">Editar @Model.Codigo</span>
+</div>
 <div class="row">
     <div class="col-lg-8">
         <div class="card shadow-sm">

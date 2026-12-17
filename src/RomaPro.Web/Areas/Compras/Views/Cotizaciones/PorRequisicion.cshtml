@@ -7,10 +7,7 @@
     var adjudicada = cotizaciones.FirstOrDefault(c => c.Adjudicada);
 }
 <div class="d-flex justify-content-between align-items-center mb-1">
-    <h1 class="h3 mb-0">
-        <span class="bi bi-tags"></span> Cotizaciones de @requisicion.Codigo
-    </h1>
-    <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 <p class="text-muted">
     @requisicion.SolicitantePor · monto estimado @requisicion.MontoTotal.ToString("N2") · @requisicion.Items.Count ítem(s)

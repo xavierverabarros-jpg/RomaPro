@@ -4,8 +4,6 @@
     var bodegaId = (Guid?)ViewBag.BodegaId;
     var stock = ViewBag.Stock as RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto> ?? new RomaPro.Application.Common.PagedResult<RomaPro.Application.Modules.Inventarios.Dtos.StockFilaDto>();
 }
-<h1 class="h3 mb-3">Reportes de Inventarios</h1>
-
 <div class="mb-3">
     <a class="btn btn-sm btn-outline-primary" asp-action="Lotes"><span class="bi bi-boxes"></span> Trazabilidad por lote</a>
 </div>

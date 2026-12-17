@@ -3,8 +3,6 @@
     ViewData["Title"] = "Editar oficio";
     var actual = (RomaPro.Application.Modules.Oficios.Dtos.OficioDto)ViewBag.OficioActual!;
 }
-<h1 class="h3 mb-3">Editar oficio <span class="text-muted">@actual.Codigo</span></h1>
-
 <div class="card shadow-sm">
     <div class="card-body">
         <form method="post" enctype="multipart/form-data" asp-action="Editar" asp-route-id="@ViewBag.OficioId">

@@ -2,45 +2,59 @@
 @{
     ViewData["Title"] = $"Oficio {Model.Codigo}";
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">
-        <span class="bi bi-envelope-paper"></span> Oficio @Model.Codigo
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="bi bi-envelope-paper fs-5 text-muted"></span>
+        <span class="fw-semibold">Oficio @Model.Codigo</span>
         @switch (Model.Estado)
         {
             case "Elaboracion":
-                <span class="badge badge-potencial ms-2">Elaboración</span>
+                <span class="badge badge-potencial">Elaboración</span>
                 break;
             case "EnRevision":
-                <span class="badge badge-enhomologacion ms-2">En revisión</span>
+                <span class="badge badge-enhomologacion">En revisión</span>
                 break;
             case "PorFirmar":
-                <span class="badge badge-suspendido ms-2">Por firmar</span>
+                <span class="badge badge-suspendido">Por firmar</span>
                 break;
             case "Emitido":
-                <span class="badge badge-activo ms-2">Emitido</span>
+                <span class="badge badge-activo">Emitido</span>
                 break;
             case "Respondido":
-                <span class="badge badge-activo ms-2">Respondido</span>
+                <span class="badge badge-activo">Respondido</span>
                 break;
             case "Anulado":
-                <span class="badge badge-retirado ms-2">Anulado</span>
+                <span class="badge badge-retirado">Anulado</span>
                 break;
         }
         @if (Model.Vencido)
         {
-            <span class="badge badge-vencido ms-1">Plazo vencido</span>
+            <span class="badge badge-vencido">Plazo vencido</span>
         }
         else if (Model.PorVencer)
         {
-            <span class="badge badge-porvencer ms-1">Plazo ≤7 días</span>
+            <span class="badge badge-porvencer">Plazo ≤7 días</span>
         }
-    </h1>
+    </div>
     <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 
+@{
+    var claseRibbon = Model.Estado switch
+    {
+        "Emitido" or "Respondido" => "rp-ribbon--exito",
+        "Anulado" => "rp-ribbon--peligro",
+        "PorFirmar" => "rp-ribbon--alerta",
+        _ => "",
+    };
+}
 <div class="row g-3">
     <div class="col-lg-8">
-        <div class="card shadow-sm mb-3">
+        <div class="card shadow-sm mb-3 rp-ribbon-box">
+            @if (claseRibbon != "")
+            {
+                <div class="rp-ribbon @claseRibbon">@Model.Estado</div>
+            }
             <div class="card-header bg-white fw-semibold">Datos del oficio</div>
             <div class="card-body">
                 <dl class="row mb-0">

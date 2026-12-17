@@ -1,0 +1,82 @@
+@using RomaPro.Application.Common.Interfaces
+@using RomaPro.Application.Common
+@inject IMenuService Menu
+@{
+    var areaActual = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
+    var controladorActual = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var accionActual = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    // Ocultar en la raíz (Home): el breadcrumb es para páginas dentro de módulos
+    var mostrar = !string.Equals(controladorActual, "Home", StringComparison.OrdinalIgnoreCase);
+
+    // Match contra el menú real (respeta permisos del usuario):
+    //   1. Acción exacta (p.ej. PendientesJefatura vs Index del mismo controlador)
+    //   2. Acción Index del controlador (Detalle/Crear/Editar caen en el padre listado)
+    MenuItemVm? paginaActual = null;
+    MenuItemVm? moduloActual = null;
+    if (mostrar)
+    {
+        var items = await Menu.ObtenerMenuAsync();
+
+        static bool Igual(string? a, string b) =>
+            string.Equals(a ?? "", b, StringComparison.OrdinalIgnoreCase);
+
+        foreach (var raiz in items)
+        {
+            var candidatos = new List<MenuItemVm> { raiz };
+            candidatos.AddRange(raiz.Hijos);
+
+            // 1) acción exacta (p.ej. PendientesJefatura vs Index del mismo controlador)
+            var exacto = candidatos.FirstOrDefault(c =>
+                Igual(c.Area, areaActual) && Igual(c.Controlador, controladorActual)
+                && Igual(c.Accion, accionActual));
+            if (exacto is not null)
+            {
+                moduloActual = raiz.Hijos.Contains(exacto) ? raiz : null;
+                paginaActual = exacto;
+                break;
+            }
+
+            // 2) página del listado con acción Index (Detalle/Crear/Editar caen en el padre)
+            var listado = candidatos.FirstOrDefault(c =>
+                Igual(c.Area, areaActual) && Igual(c.Controlador, controladorActual)
+                && Igual(c.Accion, "Index"));
+            if (listado is not null)
+            {
+                moduloActual = raiz.Hijos.Contains(listado) ? raiz : null;
+                paginaActual = listado;
+                break;
+            }
+        }
+    }
+
+    // Título mostrado: menú para listados; ViewData para vistas de acción (Crear/Detalle/Editar)
+    var esListado = string.Equals(accionActual, "Index", StringComparison.OrdinalIgnoreCase);
+    var tituloViewData = ViewData["Title"] is string t && !string.IsNullOrEmpty(t)
+        ? t.Split(" - ")[0] : null;
+    var tituloPagina = esListado
+        ? (paginaActual?.Titulo ?? tituloViewData ?? controladorActual)
+        : (tituloViewData ?? paginaActual?.Titulo ?? controladorActual);
+}
+@if (mostrar)
+{
+    <nav aria-label="breadcrumb" class="rp-breadcrumb mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="/" title="Inicio"><i class="bi bi-house-door"></i> Inicio</a>
+            </li>
+            @if (moduloActual is not null)
+            {
+                <li class="breadcrumb-item">
+                    <a href="#@("menu-" + moduloActual.Modulo.ToLowerInvariant())" data-bs-toggle="collapse"
+                       aria-expanded="false">@moduloActual.Titulo</a>
+                </li>
+            }
+            @if (paginaActual is not null && !esListado && tituloViewData != null)
+            {
+                <li class="breadcrumb-item"><a href="@Url.Action(paginaActual.Accion, paginaActual.Controlador, new { area = paginaActual.Area })">@paginaActual.Titulo</a></li>
+            }
+            <li class="breadcrumb-item active" aria-current="page">@tituloPagina</li>
+        </ol>
+    </nav>
+}

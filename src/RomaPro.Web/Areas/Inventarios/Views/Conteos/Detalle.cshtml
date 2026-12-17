@@ -3,22 +3,23 @@
     ViewData["Title"] = $"Conteo {Model.Codigo}";
     var abierto = Model.Estado == "Abierto";
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">
-        <span class="bi bi-clipboard2-check"></span> Conteo @Model.Codigo
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="bi bi-clipboard2-check fs-5 text-muted"></span>
+        <span class="fw-semibold">Conteo @Model.Codigo</span>
         @switch (Model.Estado)
         {
             case "Abierto":
-                <span class="badge badge-enhomologacion ms-2">Abierto</span>
+                <span class="badge badge-enhomologacion">Abierto</span>
                 break;
             case "Cerrado":
-                <span class="badge badge-activo ms-2">Cerrado</span>
+                <span class="badge badge-activo">Cerrado</span>
                 break;
             case "Anulado":
-                <span class="badge badge-retirado ms-2">Anulado</span>
+                <span class="badge badge-retirado">Anulado</span>
                 break;
         }
-    </h1>
+    </div>
     <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 
@@ -42,7 +43,19 @@
     </div>
 }
 
-<div class="card shadow-sm mb-3">
+@{
+    var claseRibbon = Model.Estado switch
+    {
+        "Cerrado" => "rp-ribbon--exito",
+        "Anulado" => "rp-ribbon--peligro",
+        _ => "",
+    };
+}
+<div class="card shadow-sm mb-3 rp-ribbon-box">
+    @if (claseRibbon != "")
+    {
+        <div class="rp-ribbon @claseRibbon">@Model.Estado</div>
+    }
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <span class="fw-semibold">Líneas del conteo</span>
         @if (abierto)

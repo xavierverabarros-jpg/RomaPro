@@ -5,8 +5,6 @@
     var proveedores = (IReadOnlyList<(Guid Id, string RazonSocial)>)ViewBag.Proveedores!;
     var (nivel1, nivel2) = ((decimal, decimal))ViewBag.Config!;
 }
-<h1 class="h3 mb-3">Emitir orden de compra</h1>
-
 @if (requisiciones.Count == 0)
 {
     <div class="alert alert-info">No hay requisiciones Aprobadas pendientes de orden.</div>

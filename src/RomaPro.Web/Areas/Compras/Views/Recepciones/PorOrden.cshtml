@@ -7,18 +7,19 @@
     var errorPendientes = (string?)ViewBag.ErrorPendientes;
     var puedeRecibir = orden.Estado is "Enviada" or "RecibidaParcial";
 }
-<div class="d-flex justify-content-between align-items-center mb-1">
-    <h1 class="h3 mb-0">
-        <span class="bi bi-box-arrow-in-down"></span> Recepción de @orden.Codigo
+<div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="bi bi-box-arrow-in-down fs-5 text-muted"></span>
+        <span class="fw-semibold">Recepción de @orden.Codigo</span>
         @if (orden.Estado == "RecibidaParcial")
         {
-            <span class="badge badge-porvencer ms-2">Recepción parcial</span>
+            <span class="badge badge-porvencer">Recepción parcial</span>
         }
         else
         {
-            <span class="badge badge-activo ms-2">@orden.Estado</span>
+            <span class="badge badge-activo">@orden.Estado</span>
         }
-    </h1>
+    </div>
     <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 <p class="text-muted">@orden.ProveedorNombre · requisición @orden.RequisicionCodigo · @orden.MontoTotal.ToString("N2")</p>

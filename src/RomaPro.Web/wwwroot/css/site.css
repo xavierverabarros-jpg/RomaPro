@@ -464,6 +464,23 @@ a.rp-inbox-titulo:hover { color: var(--rp-accent); text-decoration: underline; }
 }
 .auth-card .btn { padding-block: 0.55rem; font-weight: 600; }
 
+/* ─── Breadcrumb global (título de página) ─── */
+.rp-breadcrumb { margin-top: -0.5rem; }
+.rp-breadcrumb .breadcrumb {
+  margin-bottom: 0;
+  font-size: 0.85rem;
+}
+.rp-breadcrumb .breadcrumb-item a {
+  color: var(--rp-muted);
+  text-decoration: none;
+  transition: color var(--dur-fast) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rp-breadcrumb .breadcrumb-item a:hover { color: var(--rp-accent); }
+}
+.rp-breadcrumb .breadcrumb-item.active { color: var(--rp-ink); font-weight: 600; }
+.rp-breadcrumb .breadcrumb-item + .breadcrumb-item::before { color: var(--rp-line); }
+
 /* ─── Detalles finos ───────────────────────── */
 /* Links de texto: transición de color, no de decoración */
 a { transition: color var(--dur-fast) ease; }
@@ -572,3 +589,23 @@ a { transition: color var(--dur-fast) ease; }
 /* Collapse del submenú: Bootstrap anima la altura internamente; aquí solo
    mantenemos el color de los enlaces — la altura la gestiona el collapse JS */
 .sidebar .nav-link { will-change: auto; }
+
+/* ─── Ribbon (esquina de card) ─────────────── */
+.rp-ribbon-box { position: relative; overflow: hidden; }
+.rp-ribbon {
+  position: absolute;
+  top: 14px;
+  right: -34px;
+  transform: rotate(45deg);
+  padding: 3px 38px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: var(--rp-accent);
+  color: #fff;
+  z-index: 1;
+  pointer-events: none;
+}
+.rp-ribbon--exito { background: #198754; }
+.rp-ribbon--alerta { background: #b58105; }
+.rp-ribbon--peligro { background: #dc3545; }

@@ -3,8 +3,6 @@
     ViewData["Title"] = "Mi saldo de vacaciones";
     var sinExpediente = (bool)ViewBag.SinExpediente!;
 }
-<h1 class="h3 mb-3">Mi saldo de vacaciones</h1>
-
 @if (sinExpediente || Model is null)
 {
     <div class="alert alert-info">Su usuario aún no está vinculado a un expediente de empleado.</div>

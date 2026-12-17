@@ -4,31 +4,44 @@
     var tolerancia = (Model.MontoOC ?? 0) * 0.01m;
     var fueraTolerancia = Model.Diferencia.HasValue && Math.Abs(Model.Diferencia.Value) > tolerancia;
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">
-        <span class="bi bi-file-earmark-ruled"></span> Factura @Model.Codigo
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="bi bi-file-earmark-ruled fs-5 text-muted"></span>
+        <span class="fw-semibold">Factura @Model.Codigo</span>
         @switch (Model.Estado)
         {
             case "Registrada":
-                <span class="badge badge-potencial ms-2">Por conciliar</span>
+                <span class="badge badge-potencial">Por conciliar</span>
                 break;
             case "Conciliada":
-                <span class="badge badge-activo ms-2">Conciliada</span>
+                <span class="badge badge-activo">Conciliada</span>
                 break;
             case "EnDiscrepancia":
-                <span class="badge badge-vencido ms-2">En discrepancia</span>
+                <span class="badge badge-vencido">En discrepancia</span>
                 break;
             case "Anulada":
-                <span class="badge badge-retirado ms-2">Anulada</span>
+                <span class="badge badge-retirado">Anulada</span>
                 break;
         }
-    </h1>
+    </div>
     <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 
+@{
+    var claseRibbon = Model.Estado switch
+    {
+        "Conciliada" => "rp-ribbon--exito",
+        "EnDiscrepancia" => "rp-ribbon--peligro",
+        _ => "",
+    };
+}
 <div class="row g-3">
-    <div class="col-lg-7">
-        <div class="card shadow-sm mb-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-3 rp-ribbon-box">
+            @if (claseRibbon != "")
+            {
+                <div class="rp-ribbon @claseRibbon">@Model.Estado</div>
+            }
             <div class="card-header bg-white fw-semibold">Datos de la factura</div>
             <div class="card-body">
                 <dl class="row mb-0">

@@ -20,8 +20,7 @@
     }
 }
 <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
-    <h1 class="h3 mb-0">Mi bandeja de notificaciones</h1>
-    <form method="post" asp-action="MarcarTodasLeidas">
+        <form method="post" asp-action="MarcarTodasLeidas">
         @Html.AntiForgeryToken()
         <button class="btn btn-sm btn-outline-primary" type="submit" title="Marcar todas como leídas">
             <span class="bi bi-check2-all"></span> Marcar todas como leídas

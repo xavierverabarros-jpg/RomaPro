@@ -65,12 +65,12 @@
                                          title="SHA-256: @d.HashSha256">@d.HashSha256</div>
                                 </div>
                                 <div class="rp-inbox-acciones">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    <button type="button" class="btn btn-sm btn-outline-warning"
                                             data-bs-toggle="modal" data-bs-target="#modalPreview"
                                             data-documento-id="@d.Id" data-documento-version="@(d.Version)"
                                             data-url="@Url.Action("VerDocumento", "Oficios", new { id = Model, documentoId = d.Id })"
                                             data-descargar="@Url.Action("DescargarDocumento", "Oficios", new { id = Model, documentoId = d.Id })"
-                                            title="Ver v@(d.Version)">
+                                            title="Ver v@(d.Version)">Ver
                                         <span class="bi bi-eye"></span>
                                     </button>
                                     <a class="btn btn-sm btn-outline-primary" asp-action="DescargarDocumento"

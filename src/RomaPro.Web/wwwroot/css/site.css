@@ -275,20 +275,17 @@ a.rp-inbox-titulo:hover { color: var(--rp-accent); text-decoration: underline; }
   border-radius: 50%;
   background: var(--rp-focus);
 }
-/* Acciones visibles en hover/focus-within; siempre accesibles por teclado */
+/* Acciones siempre visibles (atenuadas en reposo, plenas en hover) */
 .rp-inbox-acciones {
   display: flex;
   gap: 0.25rem;
   flex-shrink: 0;
-  opacity: 0;
+  opacity: 0.85;
   transition: opacity var(--dur-fast) ease;
 }
 .rp-inbox-row:hover .rp-inbox-acciones,
 .rp-inbox-row:focus-within .rp-inbox-acciones {
   opacity: 1;
-}
-@media (hover: none) {
-  .rp-inbox-acciones { opacity: 1; }
 }
 /* Chip de tipo: cuadrado redondeado con tinte semántico */
 .rp-icon-chip {

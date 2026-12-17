@@ -140,20 +140,18 @@
         </div>
     </div>
 </div>
-@section Scripts {
-    <script>
-        // Preview: cargar el PDF inline en el iframe al abrir el modal
-        document.getElementById('modalPreview').addEventListener('show.bs.modal', function (event) {
-            var trigger = event.relatedTarget;
-            if (!trigger) return;
-            var url = trigger.getAttribute('data-url');
-            document.getElementById('previewIframe').src = url;
-            document.getElementById('previewDescargar').href = trigger.getAttribute('data-descargar');
-            document.getElementById('modalPreviewTitulo').textContent =
-                'Preview del documento v' + (trigger.getAttribute('data-documento-version') || '');
-        });
-        document.getElementById('modalPreview').addEventListener('hidden.bs.modal', function () {
-            document.getElementById('previewIframe').src = 'about:blank'; // liberar memoria
-        });
-    </script>
-}
+<script>
+    // Preview: cargar el PDF inline en el iframe al abrir el modal
+    // (script inline del partial: las secciones no se renderizan desde partials)
+    document.getElementById('modalPreview').addEventListener('show.bs.modal', function (event) {
+        var trigger = event.relatedTarget;
+        if (!trigger) return;
+        document.getElementById('previewIframe').src = trigger.getAttribute('data-url');
+        document.getElementById('previewDescargar').href = trigger.getAttribute('data-descargar');
+        document.getElementById('modalPreviewTitulo').textContent =
+            'Preview del documento v' + (trigger.getAttribute('data-documento-version') || '');
+    });
+    document.getElementById('modalPreview').addEventListener('hidden.bs.modal', function () {
+        document.getElementById('previewIframe').src = 'about:blank'; // liberar memoria
+    });
+</script>

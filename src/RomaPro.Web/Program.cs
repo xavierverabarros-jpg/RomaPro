@@ -244,7 +244,11 @@ app.UseAuthorization();
 app.Use(async (context, next) =>
     {
         context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
-        context.Response.Headers.Append("X-Frame-Options", "DENY");
+        // DENY salvo el visor de documentos (el preview embebido es un iframe del mismo origen)
+        if (context.Request.Path.StartsWithSegments("/Oficios/Oficios/VerDocumento"))
+            context.Response.Headers.Append("X-Frame-Options", "SAMEORIGIN");
+        else
+            context.Response.Headers.Append("X-Frame-Options", "DENY");
         context.Response.Headers.Append("Referrer-Policy", "no-referrer");
         await next();
     });

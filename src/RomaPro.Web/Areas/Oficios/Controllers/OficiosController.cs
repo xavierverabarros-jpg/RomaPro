@@ -195,7 +195,7 @@ public class OficiosController(
     {
         var resultado = await oficios.DescargarDocumentoAsync(id, documentoId, registrarBitacora: false);
         if (!resultado.Exito) return NotFound();
-        return File(resultado.Valor!.Contenido, "application/pdf; inline=true");
+        return File(resultado.Valor!.Contenido, "application/pdf");
     }
 
     [HasPermission(OficiosPermissions.OficioVer)]

@@ -80,10 +80,19 @@ public class OficiosController(
             await CargarSelectoresAsync();
             return View(input);
         }
-        Stream? stream = archivo is { Length: > 0 } ? archivo.OpenReadStream() : null;
         var resultado = await oficios.CrearAsync(input, User.Identity?.Name ?? "");
         if (archivo is { Length: > 0 } && resultado.Exito)
-            await oficios.EditarAsync(resultado.Valor!.Id, input, stream, archivo.FileName);
+        {
+            await using var stream = archivo.OpenReadStream();
+            var subida = await oficios.SubirDocumentoAsync(resultado.Valor!.Id, stream, archivo.FileName,
+                User.Identity?.Name ?? "");
+            if (!subida.Exito)
+            {
+                ModelState.AddModelError(string.Empty, subida.Error!);
+                await CargarSelectoresAsync();
+                return View(input);
+            }
+        }
         if (!resultado.Exito)
         {
             ModelState.AddModelError(string.Empty, resultado.Error);
@@ -125,8 +134,8 @@ public class OficiosController(
             await CargarSelectoresAsync();
             return View(input);
         }
-        Stream? stream = archivo is { Length: > 0 } ? archivo.OpenReadStream() : null;
-        var resultado = await oficios.EditarAsync(id, input, stream, archivo?.FileName);
+        var resultado = await oficios.EditarAsync(id, input,
+            archivo is { Length: > 0 } ? archivo.OpenReadStream() : null, archivo?.FileName);
         if (!resultado.Exito)
         {
             ModelState.AddModelError(string.Empty, resultado.Error);
@@ -138,13 +147,65 @@ public class OficiosController(
         return RedirectToAction(nameof(Detalle), new { id });
     }
 
+    // ── Repositorio documental ──────────────────────────────────────────────
+
     [HasPermission(OficiosPermissions.OficioEditar)]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EliminarAdjunto(Guid id)
+    public async Task<IActionResult> SubirDocumento(Guid id, IFormFile? archivo)
     {
-        var resultado = await oficios.EliminarAdjuntoAsync(id);
-        TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito ? "Adjunto eliminado." : resultado.Error;
+        if (archivo is not { Length: > 0 })
+        {
+            TempData["Error"] = "Selecciona un PDF.";
+            return RedirectToAction(nameof(Detalle), new { id });
+        }
+        await using var stream = archivo.OpenReadStream();
+        var resultado = await oficios.SubirDocumentoAsync(id, stream, archivo.FileName, User.Identity?.Name ?? "");
+        TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito
+            ? "Documento subido al repositorio."
+            : resultado.Error!;
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HasPermission(OficiosPermissions.OficioEditar)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RetirarDocumento(Guid id, Guid documentoId)
+    {
+        var resultado = await oficios.RetirarDocumentoAsync(id, User.Identity?.Name ?? "");
+        TempData[resultado.Exito ? "Ok" : "Error"] = resultado.Exito
+            ? "Documento retirado (queda en el histórico del repositorio)."
+            : resultado.Error!;
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HasPermission(OficiosPermissions.OficioVer)]
+    [HttpGet]
+    public async Task<IActionResult> DescargarDocumento(Guid id, Guid documentoId)
+    {
+        var resultado = await oficios.DescargarDocumentoAsync(id, documentoId);
+        if (!resultado.Exito) return NotFound();
+        return File(resultado.Valor!.Contenido, "application/pdf", resultado.Valor.NombreOriginal);
+    }
+
+    [HasPermission(OficiosPermissions.OficioVer)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> VerificarIntegridad(Guid id, Guid documentoId)
+    {
+        var resultado = await oficios.VerificarIntegridadAsync(id, documentoId);
+        if (!resultado.Exito)
+        {
+            TempData["Error"] = resultado.Error;
+        }
+        else if (resultado.Valor!.Integro)
+        {
+            TempData["Ok"] = $"Integridad verificada: el SHA-256 del archivo coincide ({resultado.Valor.HashActual[..16]}…).";
+        }
+        else
+        {
+            TempData["Error"] = $"¡Fallo de integridad! El hash del archivo ({resultado.Valor.HashActual[..16]}…) no coincide con el registrado.";
+        }
         return RedirectToAction(nameof(Detalle), new { id });
     }
 

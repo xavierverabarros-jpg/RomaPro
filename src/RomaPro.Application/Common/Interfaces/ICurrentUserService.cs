@@ -34,4 +34,11 @@ public interface IFileStorage
     Task<string> GuardarAsync(Guid carpeta, string nombreArchivoOriginal, Stream contenido);
     Task<(byte[] Contenido, string ContentType)> LeerAsync(string rutaRelativa);
     void Eliminar(string rutaRelativa);
+
+    /// <summary>Repositorio documental: guarda por SHA-256 (content-addressed, idempotente). Devuelve ruta y hash.</summary>
+    Task<(string RutaRelativa, string HashSha256)> GuardarPorHashAsync(Guid carpeta, byte[] contenido);
+    /// <summary>Lee un archivo guardado por hash.</summary>
+    Task<byte[]> LeerPorHashAsync(string rutaRelativa);
+    /// <summary>SHA-256 del archivo físico en disco (verificación de integridad).</summary>
+    Task<string> HashFisicoAsync(string rutaRelativa);
 }

@@ -1,3 +1,4 @@
+using System.Text;
 using RomaPro.Application.Common;
 using RomaPro.Application.Common.Interfaces;
 using RomaPro.Application.Modules.Notificaciones.Interfaces;
@@ -19,11 +20,16 @@ public class OficioService(
     IOficiosCatalogoRepository catalogos,
     IEmpleadoRepository empleados,
     IFileStorage storage,
+    IPdfFirmaVerifier firmaVerifier,
     INotificacionDispatcher notificaciones,
     IRepository<Oficio> repoBase,
+    IRepository<OficioDocumento> repoDocumentos,
     IUnitOfWork uow,
     TimeProvider time) : IOficioService
 {
+    /// <summary>Tamaño máximo de PDF del repositorio documental (10 MB).</summary>
+    public const long FileStorageTamanoMaximo = 10 * 1024 * 1024;
+
     public async Task<PagedResult<OficioDto>> BuscarAsync(OficioFiltro filtro, int pagina, int tamanoPagina)
     {
         var (items, total) = await oficios.BuscarAsync(filtro, pagina, tamanoPagina);
@@ -72,6 +78,7 @@ public class OficioService(
         // Correlativo atómico por serie: se incrementa con el oficio en la misma transacción
         serie.UltimoNumero = numero;
 
+        RegistrarBitacora(oficio, usuarioNombre, "Creado", $"Oficio {codigo} creado en Elaboración");
         await repoBase.AgregarAsync(oficio);
         await uow.GuardarCambiosAsync();
 
@@ -100,49 +107,199 @@ public class OficioService(
         oficio.ResponsableRespuestaId = input.ResponsableRespuestaId;
         oficio.PlazoRespuesta = input.PlazoRespuesta;
 
-        if (archivo != null)
+        // Repositorio documental: si llegó un PDF nuevo en la misma edición se sube
+        // como versión nueva (SubirDocumentoAsync); EditarAsync ya no toca archivos.
+        if (archivo is { Length: > 0 })
         {
-            try
-            {
-                var ruta = await storage.GuardarAsync(id, nombreArchivo!, archivo);
-                if (oficio.RutaAlmacenada != null) storage.Eliminar(oficio.RutaAlmacenada);
-                oficio.NombreArchivo = Sanitizar(nombreArchivo!);
-                oficio.RutaAlmacenada = ruta;
-                oficio.TamanoBytes = archivo.Length;
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Result<OficioDto>.Fallar(ex.Message);
-            }
+            await uow.GuardarCambiosAsync();
+            var subida = await SubirDocumentoAsync(id, archivo, nombreArchivo!, "sistema");
+            if (!subida.Exito) return Result<OficioDto>.Fallar(subida.Error!);
         }
-
-        await uow.GuardarCambiosAsync();
+        else
+        {
+            await uow.GuardarCambiosAsync();
+        }
         await NotificarResponsableAsync(oficio);
         var ficha = await oficios.ObtenerConDetallesAsync(id);
         return Result<OficioDto>.Ok(Mapear(ficha!));
     }
 
-    public async Task<Result> EliminarAdjuntoAsync(Guid id)
+    // ── Repositorio documental: versiones de PDF, bitácora e integridad ─────
+
+    /// <summary>
+    /// Sube una versión nueva de documento (solo PDF). En Elaboración: acepta
+    /// firmado o sin firma (queda marcado). Fuera de Elaboración: el documento
+    /// está sellado — solo se exige firma verificada al emitir (FirmarAsync).
+    /// Versiones anteriores quedan "Sustituidas"; nunca se borran ni se pisan.
+    /// </summary>
+    public async Task<Result<OficioDto>> SubirDocumentoAsync(Guid id, Stream archivo, string nombreArchivo, string usuario)
     {
         var oficio = await oficios.ObtenerConDetallesAsync(id);
-        if (oficio is null) return Result.Fallar("Oficio no encontrado.");
+        if (oficio is null) return Result<OficioDto>.Fallar("Oficio no encontrado.");
         if (oficio.Estado != EstadoOficio.Elaboracion)
-            return Result.Fallar("Solo los oficios en Elaboración permiten quitar el adjunto.");
-        if (oficio.RutaAlmacenada is null) return Result.Fallar("El oficio no tiene adjunto.");
-        storage.Eliminar(oficio.RutaAlmacenada);
-        oficio.NombreArchivo = null;
-        oficio.RutaAlmacenada = null;
-        oficio.TamanoBytes = 0;
+            return Result<OficioDto>.Fallar("El documento está sellado: solo puede reemplazarse mientras el oficio está en Elaboración.");
+
+        if (archivo.Length > FileStorageTamanoMaximo)
+            return Result<OficioDto>.Fallar($"El PDF excede el máximo de {FileStorageTamanoMaximo / 1024 / 1024} MB.");
+
+        using var ms = new MemoryStream();
+        await archivo.CopyToAsync(ms);
+        var bytes = ms.ToArray();
+
+        if (bytes.Length < 5 || Encoding.ASCII.GetString(bytes, 0, 5) != "%PDF-")
+            return Result<OficioDto>.Fallar("Solo se admiten documentos PDF (el contenido no es un PDF válido).");
+
+        // Firma electrónica: verificada, o sin firma (en Elaboración se permite subir
+        // sin firmar; la firma se exige al firmar/emitir el oficio)
+        var firma = firmaVerifier.Verificar(bytes);
+        if (firma.Estado == EstadoFirmaPdf.FirmaInvalida)
+            return Result<OficioDto>.Fallar($"El PDF tiene una firma electrónica inválida: {firma.Error}. " +
+                "El documento fue alterado después de firmarse o la firma está corrupta.");
+
+        try
+        {
+            var (ruta, hash) = await storage.GuardarPorHashAsync(id, bytes);
+            var version = oficio.Documentos.Count == 0 ? 1 : oficio.Documentos.Max(d => d.Version) + 1;
+
+            foreach (var d in oficio.Documentos.Where(d => d.Estado == EstadoDocumentoOficio.Vigente))
+                d.Estado = EstadoDocumentoOficio.Sustituida;
+
+            var documento = new OficioDocumento
+            {
+                OficioId = id,
+                Version = version,
+                Estado = EstadoDocumentoOficio.Vigente,
+                EstadoFirma = firma.Estado,
+                Firmante = firma.Firmante,
+                NombreOriginal = Sanitizar(nombreArchivo),
+                RutaAlmacenada = ruta,
+                HashSha256 = hash,
+                TamanoBytes = bytes.Length,
+                SubidoPor = usuario,
+                SubidoFecha = time.GetUtcNow().UtcDateTime
+            };
+            oficios.AgregarDocumento(documento); // Added explícito
+
+            RegistrarBitacora(oficio, usuario,
+                version == 1 ? "DocumentoSubido" : "DocumentoReemplazado",
+                version == 1
+                    ? $"Versión {version}: {documento.NombreOriginal} (SHA-256 {hash[..12]}…, firma: {(firma.Estado == EstadoFirmaPdf.FirmaVerificada ? $"verificada, firmante {firma.Firmante}" : "sin firma")})"
+                    : $"Versión {version} reemplaza a la {version - 1}: {documento.NombreOriginal} (SHA-256 {hash[..12]}…)");
+
+            await uow.GuardarCambiosAsync();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        {
+            return Result<OficioDto>.Fallar($"No se pudo guardar el documento: {ex.Message}");
+        }
+
+        var ficha = await oficios.ObtenerConDetallesAsync(id);
+        return Result<OficioDto>.Ok(Mapear(ficha!));
+    }
+
+    /// <summary>Retira el documento vigente (solo en Elaboración). La versión queda "Retirada" como histórico.</summary>
+    public async Task<Result<OficioDto>> RetirarDocumentoAsync(Guid id, string usuario)
+    {
+        var oficio = await oficios.ObtenerConDetallesAsync(id);
+        if (oficio is null) return Result<OficioDto>.Fallar("Oficio no encontrado.");
+        if (oficio.Estado != EstadoOficio.Elaboracion)
+            return Result<OficioDto>.Fallar("El documento está sellado: no puede retirarse fuera de Elaboración.");
+
+        var vigente = oficio.Documentos.FirstOrDefault(d => d.Estado == EstadoDocumentoOficio.Vigente);
+        if (vigente is null) return Result<OficioDto>.Fallar("El oficio no tiene documento vigente.");
+
+        vigente.Estado = EstadoDocumentoOficio.Retirada;
+        oficio.Bitacora.Add(OficioBitacora.Crear(id, usuario, "DocumentoRetirado",
+            $"Retirada la versión {vigente.Version} ({vigente.NombreOriginal}); queda en el histórico",
+            time.GetUtcNow().UtcDateTime));
         await uow.GuardarCambiosAsync();
-        return Result.Ok();
+
+        var ficha = await oficios.ObtenerConDetallesAsync(id);
+        return Result<OficioDto>.Ok(Mapear(ficha!));
+    }
+
+    /// <summary>Descarga una versión concreta del repositorio (queda registrada en la bitácora).</summary>
+    public async Task<Result<(byte[] Contenido, string NombreOriginal, string Hash)>> DescargarDocumentoAsync(Guid oficioId, Guid documentoId)
+    {
+        var oficio = await oficios.ObtenerConDetallesAsync(oficioId);
+        if (oficio is null) return Result<(byte[], string, string)>.Fallar("Oficio no encontrado.");
+        var documento = oficio.Documentos.FirstOrDefault(d => d.Id == documentoId);
+        if (documento is null) return Result<(byte[], string, string)>.Fallar("Documento no encontrado.");
+
+        byte[] contenido;
+        try
+        {
+            contenido = await storage.LeerPorHashAsync(documento.RutaAlmacenada);
+        }
+        catch (FileNotFoundException)
+        {
+            return Result<(byte[], string, string)>.Fallar("El archivo físico no está disponible. Verifique la integridad.");
+        }
+
+        RegistrarBitacora(oficio, "descarga", "DocumentoDescargado",
+            $"Descargada la versión {documento.Version} ({documento.NombreOriginal})");
+        await uow.GuardarCambiosAsync();
+
+        return Result<(byte[], string, string)>.Ok((contenido, documento.NombreOriginal, documento.HashSha256));
+    }
+
+    /// <summary>Recalcula el SHA-256 del archivo físico y lo compara con el registrado en la versión.</summary>
+    public async Task<Result<(bool Integro, string HashActual)>> VerificarIntegridadAsync(Guid oficioId, Guid documentoId)
+    {
+        var oficio = await oficios.ObtenerConDetallesAsync(oficioId);
+        if (oficio is null) return Result<(bool, string)>.Fallar("Oficio no encontrado.");
+        var documento = oficio.Documentos.FirstOrDefault(d => d.Id == documentoId);
+        if (documento is null) return Result<(bool, string)>.Fallar("Documento no encontrado.");
+
+        string hashActual;
+        try
+        {
+            hashActual = await storage.HashFisicoAsync(documento.RutaAlmacenada);
+        }
+        catch (FileNotFoundException)
+        {
+            return Result<(bool, string)>.Ok((false, "ARCHIVO FALTANTE"));
+        }
+
+        var integro = string.Equals(hashActual, documento.HashSha256, StringComparison.OrdinalIgnoreCase);
+        if (!integro)
+        {
+            RegistrarBitacora(oficio, "integridad", "IntegridadFallida",
+                $"La versión {documento.Version} no coincide con su hash registrado");
+            await uow.GuardarCambiosAsync();
+        }
+        return Result<(bool, string)>.Ok((integro, hashActual));
+    }
+
+    public async Task<IReadOnlyList<DocumentoOficioDto>> DocumentosAsync(Guid oficioId)
+    {
+        var oficio = await oficios.ObtenerConDetallesAsync(oficioId);
+        if (oficio is null) return [];
+        return oficio.Documentos
+            .OrderByDescending(d => d.Version)
+            .Select(d => new DocumentoOficioDto(d.Id, d.Version, d.Estado.ToString(),
+                d.EstadoFirma.ToString(), d.Firmante, d.NombreOriginal, d.HashSha256,
+                d.TamanoBytes, d.SubidoPor, d.SubidoFecha))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<BitacoraOficioDto>> BitacoraAsync(Guid oficioId)
+    {
+        var oficio = await oficios.ObtenerConDetallesAsync(oficioId);
+        if (oficio is null) return [];
+        return oficio.Bitacora
+            .OrderByDescending(e => e.Fecha)
+            .Select(e => new BitacoraOficioDto(e.Fecha, e.Usuario, e.Evento, e.Detalle))
+            .ToList();
     }
 
     public async Task<(byte[] Contenido, string ContentType, string NombreArchivo)?> DescargarAdjuntoAsync(Guid id)
     {
         var oficio = await oficios.ObtenerConDetallesAsync(id);
-        if (oficio?.RutaAlmacenada is null) return null;
-        var (contenido, contentType) = await storage.LeerAsync(oficio.RutaAlmacenada);
-        return (contenido, contentType, oficio.NombreArchivo ?? "adjunto");
+        var vigente = oficio?.Documentos.FirstOrDefault(d => d.Estado == EstadoDocumentoOficio.Vigente);
+        if (vigente is null) return null;
+        var (contenido, contentType) = await storage.LeerAsync(vigente.RutaAlmacenada);
+        return (contenido, contentType, vigente.NombreOriginal);
     }
 
     // ── flujo de estados ────────────────────────────────────────────────────
@@ -151,8 +308,12 @@ public class OficioService(
     {
         var oficio = await oficios.ObtenerConDetallesAsync(id);
         if (oficio is null) return Result.Fallar("Oficio no encontrado.");
+        // Repositorio documental: al salir de Elaboración el oficio debe tener documento
+        if (!oficio.Documentos.Any(d => d.Estado == EstadoDocumentoOficio.Vigente))
+            return Result.Fallar("El oficio debe tener un documento PDF antes de enviarse a revisión.");
         try { oficio.EnviarARevision(usuario, time.GetUtcNow().UtcDateTime); }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        RegistrarBitacora(oficio, usuario, "EnviadoARevision", "Elaboración → En Revisión (documento sellado)");
         await uow.GuardarCambiosAsync();
 
         await notificaciones.NotificarConPermisoAsync(OficiosPermissions.OficioRevisar, TipoDto.Aprobacion,
@@ -168,6 +329,8 @@ public class OficioService(
         if (oficio is null) return Result.Fallar("Oficio no encontrado.");
         try { oficio.AprobarRevision(usuario, time.GetUtcNow().UtcDateTime, observaciones); }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        RegistrarBitacora(oficio, usuario, "RevisionAprobada", "En Revisión → Por Firmar" +
+            (string.IsNullOrWhiteSpace(observaciones) ? "" : $": {observaciones.Trim()}"));
         await uow.GuardarCambiosAsync();
 
         await notificaciones.NotificarConPermisoAsync(OficiosPermissions.OficioFirmar, TipoDto.Aprobacion,
@@ -183,6 +346,7 @@ public class OficioService(
         if (oficio is null) return Result.Fallar("Oficio no encontrado.");
         try { oficio.Devolver(usuario, time.GetUtcNow().UtcDateTime, observaciones); }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        RegistrarBitacora(oficio, usuario, "Devuelto", $"Devuelto a Elaboración: {observaciones.Trim()}");
         await uow.GuardarCambiosAsync();
 
         await notificaciones.NotificarConPermisoAsync(OficiosPermissions.OficioEditar, TipoDto.Rechazo,
@@ -196,8 +360,24 @@ public class OficioService(
     {
         var oficio = await oficios.ObtenerConDetallesAsync(id);
         if (oficio is null) return Result.Fallar("Oficio no encontrado.");
+        // Repositorio documental: al emitir, el documento vigente debe tener firma electrónica verificada
+        var documento = oficio.Documentos.FirstOrDefault(d => d.Estado == EstadoDocumentoOficio.Vigente);
+        if (documento is null)
+            return Result.Fallar("El oficio no tiene documento vigente; no puede emitirse.");
+        if (documento.EstadoFirma != EstadoFirmaPdf.FirmaVerificada)
+        {
+            // Re-verificar por si el archivo cambió en disco
+            var integridad = await VerificarIntegridadAsync(id, documento.Id);
+            if (!integridad.Exito || !integridad.Valor!.Integro)
+                return Result.Fallar("El documento vigente no pasó la verificación de integridad; no puede emitirse.");
+        }
+        if (documento.EstadoFirma != EstadoFirmaPdf.FirmaVerificada)
+            return Result.Fallar("El documento vigente no tiene firma electrónica verificada. " +
+                "Sube una versión del PDF firmado electrónicamente antes de emitir el oficio.");
         try { oficio.Firmar(usuario, time.GetUtcNow().UtcDateTime); }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        RegistrarBitacora(oficio, usuario, "FirmadoEmitido",
+            $"Por Firmar → Emitido (documento v{documento.Version}, firma verificada{(documento.Firmante is null ? "" : $", firmante: {documento.Firmante}")})");
         await uow.GuardarCambiosAsync();
 
         await NotificarResponsableAsync(oficio, "emitido y pendiente de respuesta");
@@ -210,6 +390,7 @@ public class OficioService(
         if (oficio is null) return Result.Fallar("Oficio no encontrado.");
         try { oficio.RegistrarRespuesta(resumen, time.GetUtcNow().UtcDateTime); }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        RegistrarBitacora(oficio, usuario, "RespuestaRegistrada", "Emitido → Respondido");
         await uow.GuardarCambiosAsync();
         return Result.Ok();
     }
@@ -220,6 +401,7 @@ public class OficioService(
         if (oficio is null) return Result.Fallar("Oficio no encontrado.");
         try { oficio.Anular(motivo, usuario, time.GetUtcNow().UtcDateTime); }
         catch (InvalidOperationException ex) { return Result.Fallar(ex.Message); }
+        RegistrarBitacora(oficio, usuario, "Anulado", $"Anulado: {motivo.Trim()}");
         await uow.GuardarCambiosAsync();
         return Result.Ok();
     }
@@ -238,6 +420,16 @@ public class OficioService(
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────
+
+    private void RegistrarBitacora(Oficio oficio, string usuario, string evento, string detalle)
+    {
+        var entrada = OficioBitacora.Crear(oficio.Id, usuario, evento, detalle, time.GetUtcNow().UtcDateTime);
+        entrada.Vincular(oficio);
+        oficio.Bitacora.Add(entrada);
+        oficios.AgregarBitacora(entrada); // Added explícito: nunca lo trata como Modified
+    }
+
+
 
     private async Task<string?> ValidarAsync(OficioInput input)
     {
@@ -284,7 +476,11 @@ public class OficioService(
         o.RespondidaFecha, o.ResumenRespuesta,
         o.CreadoPor, o.RevisadoPor, o.RevisadoFecha, o.ObservacionesRevision,
         o.FirmadoPor, o.FirmadoFecha, o.EmitidoPor, o.EmitidoFecha,
-        o.MotivoAnulacion, o.NombreArchivo, o.TamanoBytes,
+        o.MotivoAnulacion,
+        o.Documentos.Any(d => d.Estado == EstadoDocumentoOficio.Vigente),
+        o.Documentos.FirstOrDefault(d => d.Estado == EstadoDocumentoOficio.Vigente)?.Version,
+        o.Documentos.FirstOrDefault(d => d.Estado == EstadoDocumentoOficio.Vigente)?.EstadoFirma.ToString(),
+        o.Documentos.FirstOrDefault(d => d.Estado == EstadoDocumentoOficio.Vigente)?.Firmante,
         Vencido: o.EstaVencido(DateTime.Today), PorVencer: o.PorVencer(DateTime.Today, 7),
         EsEditable: o.Estado == EstadoOficio.Elaboracion);
 }

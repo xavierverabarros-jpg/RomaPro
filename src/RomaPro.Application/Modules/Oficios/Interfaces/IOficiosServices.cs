@@ -10,8 +10,15 @@ public interface IOficioService
     Task<OficioDto?> ObtenerAsync(Guid id);
     Task<Result<OficioDto>> CrearAsync(OficioInput input, string usuarioNombre);
     Task<Result<OficioDto>> EditarAsync(Guid id, OficioInput input, Stream? archivo, string? nombreArchivo);
-    Task<Result> EliminarAdjuntoAsync(Guid id);
     Task<(byte[] Contenido, string ContentType, string NombreArchivo)?> DescargarAdjuntoAsync(Guid id);
+
+    // Repositorio documental (versiones de PDF, bitácora e integridad)
+    Task<Result<OficioDto>> SubirDocumentoAsync(Guid id, Stream archivo, string nombreArchivo, string usuario);
+    Task<Result<OficioDto>> RetirarDocumentoAsync(Guid id, string usuario);
+    Task<Result<(byte[] Contenido, string NombreOriginal, string Hash)>> DescargarDocumentoAsync(Guid oficioId, Guid documentoId);
+    Task<Result<(bool Integro, string HashActual)>> VerificarIntegridadAsync(Guid oficioId, Guid documentoId);
+    Task<IReadOnlyList<DocumentoOficioDto>> DocumentosAsync(Guid oficioId);
+    Task<IReadOnlyList<BitacoraOficioDto>> BitacoraAsync(Guid oficioId);
 
     // Flujo de estados
     Task<Result> EnviarARevisionAsync(Guid id, string usuario);

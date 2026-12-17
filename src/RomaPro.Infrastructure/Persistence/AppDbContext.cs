@@ -83,6 +83,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChang
     public DbSet<Oficio> Oficios => Set<Oficio>();
     public DbSet<SerieOficio> OficiosSeries => Set<SerieOficio>();
     public DbSet<TipoOficio> OficiosTipos => Set<TipoOficio>();
+    public DbSet<OficioDocumento> OficiosDocumentos => Set<OficioDocumento>();
+    public DbSet<OficioBitacora> OficiosBitacora => Set<OficioBitacora>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.AddInterceptors(auditoria);

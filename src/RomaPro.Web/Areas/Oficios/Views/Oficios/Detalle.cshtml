@@ -35,7 +35,7 @@
             <span class="badge badge-porvencer ms-1">Plazo ≤7 días</span>
         }
     </h1>
-    <a class="btn btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><span class="bi bi-arrow-left"></span> Volver</a>
 </div>
 
 <div class="row g-3">
@@ -65,19 +65,33 @@
                             <span class="text-muted small">· plazo @Model.PlazoRespuesta.Value.ToString("dd/MM/yyyy")</span>
                         }
                     </dd>
-                    @if (!string.IsNullOrEmpty(Model.NombreArchivo))
+                    @if (Model.TieneDocumento)
                     {
-                        <dt class="col-sm-3">Adjunto</dt>
+                        <dt class="col-sm-3">Documento</dt>
                         <dd class="col-sm-9">
-                            <a class="btn btn-sm btn-outline-primary" asp-action="DescargarAdjunto" asp-route-id="@Model.Id">
-                                <span class="bi bi-download"></span> @Model.NombreArchivo
-                                <span class="text-muted small">(@((Model.TamanoBytes / 1024.0).ToString("N0")) KB)</span>
+                            <span class="bi bi-file-earmark-pdf text-danger"></span> PDF v@Model.DocumentoVersion
+                            @if (Model.DocumentoFirma == "FirmaVerificada")
+                            {
+                                <span class="badge badge-activo ms-1" title="Firma electrónica verificada @(Model.DocumentoFirmante is null ? "" : $"por {Model.DocumentoFirmante}")">
+                                    <span class="bi bi-patch-check"></span> Firma verificada
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-potencial ms-1" title="Sin firma electrónica — exigida antes de emitir">
+                                    <span class="bi bi-exclamation-circle"></span> Sin firma
+                                </span>
+                            }
+                            <a class="btn btn-sm btn-outline-primary ms-2" asp-action="DescargarAdjunto" asp-route-id="@Model.Id">
+                                <span class="bi bi-download"></span> Descargar
                             </a>
                         </dd>
                     }
                 </dl>
             </div>
         </div>
+
+        <partial name="_RepositorioOficio" model="Model.Id" />
 
         @if (!string.IsNullOrEmpty(Model.ObservacionesRevision))
         {
@@ -128,28 +142,28 @@
                 @switch (Model.Estado)
                 {
                     case "Elaboracion":
-                        <a class="btn btn-outline-primary" asp-action="Editar" asp-route-id="@Model.Id"><span class="bi bi-pencil"></span> Editar</a>
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Editar" asp-route-id="@Model.Id"><span class="bi bi-pencil"></span> Editar</a>
                         <form method="post" asp-action="EnviarARevision" asp-route-id="@Model.Id">
                             @Html.AntiForgeryToken()
-                            <button class="btn btn-primary w-100"><span class="bi bi-arrow-right"></span> Enviar a revisión</button>
+                            <button class="btn btn-sm btn-primary w-100"><span class="bi bi-arrow-right"></span> Enviar a revisión</button>
                         </form>
                         break;
                     case "EnRevision":
                         <form method="post" asp-action="AprobarRevision" asp-route-id="@Model.Id">
                             @Html.AntiForgeryToken()
-                            <input class="form-control mb-2" type="text" name="observaciones" maxlength="500" placeholder="Observaciones (opcional)" />
-                            <button class="btn btn-primary w-100"><span class="bi bi-check2"></span> Aprobar revisión</button>
+                            <input class="form-control form-control-sm mb-2" type="text" name="observaciones" maxlength="500" placeholder="Observaciones (opcional)" />
+                            <button class="btn btn-sm btn-primary w-100"><span class="bi bi-check2"></span> Aprobar revisión</button>
                         </form>
                         <form method="post" asp-action="Devolver" asp-route-id="@Model.Id">
                             @Html.AntiForgeryToken()
-                            <input class="form-control mb-2" type="text" name="observaciones" maxlength="500" placeholder="Motivo de la devolución *" required />
-                            <button class="btn btn-outline-warning w-100"><span class="bi bi-arrow-counterclockwise"></span> Devolver a elaboración</button>
+                            <input class="form-control form-control-sm mb-2" type="text" name="observaciones" maxlength="500" placeholder="Motivo de la devolución *" required />
+                            <button class="btn btn-sm btn-outline-warning w-100"><span class="bi bi-arrow-counterclockwise"></span> Devolver a elaboración</button>
                         </form>
                         break;
                     case "PorFirmar":
                         <form method="post" asp-action="Firmar" asp-route-id="@Model.Id">
                             @Html.AntiForgeryToken()
-                            <button class="btn btn-primary w-100" onclick="return confirm('¿Firmar y emitir el oficio @Model.Codigo?');">
+                            <button class="btn btn-sm btn-primary w-100" onclick="return confirm('¿Firmar y emitir el oficio @Model.Codigo?');">
                                 <span class="bi bi-vector-pen"></span> Firmar y emitir
                             </button>
                         </form>
@@ -157,8 +171,8 @@
                     case "Emitido":
                         <form method="post" asp-action="RegistrarRespuesta" asp-route-id="@Model.Id">
                             @Html.AntiForgeryToken()
-                            <textarea class="form-control mb-2" name="resumen" rows="3" maxlength="2000" placeholder="Resumen de la respuesta recibida *" required></textarea>
-                            <button class="btn btn-primary w-100"><span class="bi bi-inbox"></span> Registrar respuesta</button>
+                            <textarea class="form-control form-control-sm mb-2" name="resumen" rows="3" maxlength="2000" placeholder="Resumen de la respuesta recibida *" required></textarea>
+                            <button class="btn btn-sm btn-primary w-100"><span class="bi bi-inbox"></span> Registrar respuesta</button>
                         </form>
                         break;
                 }
@@ -166,18 +180,26 @@
                 {
                     <form method="post" asp-action="Anular" asp-route-id="@Model.Id">
                         @Html.AntiForgeryToken()
-                        <input class="form-control mb-2" type="text" name="motivo" maxlength="500" placeholder="Motivo de anulación *" required />
-                        <button class="btn btn-outline-danger w-100" onclick="return confirm('¿Anular el oficio @Model.Codigo?');">
+                        <input class="form-control form-control-sm mb-2" type="text" name="motivo" maxlength="500" placeholder="Motivo de anulación *" required />
+                        <button class="btn btn-sm btn-outline-danger w-100" onclick="return confirm('¿Anular el oficio @Model.Codigo?');">
                             <span class="bi bi-x-circle"></span> Anular oficio
                         </button>
                     </form>
                 }
-                @if (Model.Estado == "Elaboracion" && !string.IsNullOrEmpty(Model.NombreArchivo))
+                @if (Model.Estado == "Elaboracion")
                 {
-                    <form method="post" asp-action="EliminarAdjunto" asp-route-id="@Model.Id">
+                    <form method="post" asp-action="SubirDocumento" asp-route-id="@Model.Id" enctype="multipart/form-data">
                         @Html.AntiForgeryToken()
-                        <button class="btn btn-outline-danger w-100"><span class="bi bi-trash"></span> Eliminar adjunto</button>
+                        <input class="form-control form-control-sm mb-2" type="file" name="archivo" accept=".pdf,application/pdf" required />
+                        <button class="btn btn-sm btn-outline-primary w-100"><span class="bi bi-upload"></span> @(Model.TieneDocumento ? "Subir versión nueva" : "Subir documento")</button>
                     </form>
+                    @if (Model.TieneDocumento)
+                    {
+                        <form method="post" asp-action="RetirarDocumento" asp-route-id="@Model.Id">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm btn-outline-danger w-100"><span class="bi bi-trash"></span> Retirar documento</button>
+                        </form>
+                    }
                 }
             </div>
         </div>

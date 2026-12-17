@@ -465,6 +465,8 @@ public class DbSeeder(
         if (!await db.OficiosTipos.AnyAsync())
         {
             db.OficiosTipos.AddRange(
+                new TipoOficio { Nombre = "Oficio" },
+                new TipoOficio { Nombre = "Memorando" },
                 new TipoOficio { Nombre = "Circular" },
                 new TipoOficio { Nombre = "Solicitud" },
                 new TipoOficio { Nombre = "Notificación" },
@@ -473,6 +475,16 @@ public class DbSeeder(
                 new TipoOficio { Nombre = "Respuesta" },
                 new TipoOficio { Nombre = "Otro" });
             await db.SaveChangesAsync();
+        }
+        else
+        {
+            // Asegurar los tipos base (bases ya seedeadas sin ellos)
+            var nombresBase = new[] { "Oficio", "Memorando" };
+            var existentes = await db.OficiosTipos.Select(t => t.Nombre).ToListAsync();
+            var faltantes = nombresBase.Where(n => !existentes.Contains(n)).ToList();
+            foreach (var nombre in faltantes)
+                db.OficiosTipos.Add(new TipoOficio { Nombre = nombre });
+            if (faltantes.Count > 0) await db.SaveChangesAsync();
         }
     }
 }

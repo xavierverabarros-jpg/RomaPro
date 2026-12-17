@@ -9,12 +9,21 @@ public record OficioDto(Guid Id, string Codigo, int SerieId, string Serie, int T
     DateTime? RespondidaFecha, string? ResumenRespuesta,
     string CreadoPorNombre, string? RevisadoPor, DateTime? RevisadoFecha, string? ObservacionesRevision,
     string? FirmadoPor, DateTime? FirmadoFecha, string? EmitidoPor, DateTime? EmitidoFecha,
-    string? MotivoAnulacion, string? NombreArchivo, long TamanoBytes,
+    string? MotivoAnulacion,
+    // Repositorio documental: resumen del documento vigente
+    bool TieneDocumento, int? DocumentoVersion, string? DocumentoFirma, string? DocumentoFirmante,
     bool Vencido, bool PorVencer, bool EsEditable);
 
 public record OficioInput(int SerieId, int TipoOficioId, DireccionOficio Direccion, string Asunto,
     string Destinatario, string? Dependencia, DateTime FechaOficio, Guid? RespondeAOficioId,
     Guid? ResponsableRespuestaId, DateTime? PlazoRespuesta);
+
+/// <summary>Versión de documento del repositorio (repositorio documental de oficios).</summary>
+public record DocumentoOficioDto(Guid Id, int Version, string Estado, string EstadoFirma, string? Firmante,
+    string NombreOriginal, string HashSha256, long TamanoBytes, string SubidoPor, DateTime SubidoFecha);
+
+/// <summary>Evento de la bitácora de seguimiento.</summary>
+public record BitacoraOficioDto(DateTime Fecha, string Usuario, string Evento, string Detalle);
 
 public record OficioFiltro(string? Texto, int? SerieId, int? TipoOficioId, DireccionOficio? Direccion,
     EstadoOficio? Estado, Guid? ResponsableId, DateTime? Desde, DateTime? Hasta);

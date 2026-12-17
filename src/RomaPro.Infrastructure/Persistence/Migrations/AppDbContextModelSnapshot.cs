@@ -2818,10 +2818,6 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<string>("NombreArchivo")
-                        .HasMaxLength(260)
-                        .HasColumnType("nvarchar(260)");
-
                     b.Property<string>("ObservacionesRevision")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -2849,14 +2845,8 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
-                    b.Property<string>("RutaAlmacenada")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<int>("SerieId")
                         .HasColumnType("int");
-
-                    b.Property<long>("TamanoBytes")
-                        .HasColumnType("bigint");
 
                     b.Property<int>("TipoOficioId")
                         .HasColumnType("int");
@@ -2881,6 +2871,121 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.HasIndex("Estado", "PlazoRespuesta");
 
                     b.ToTable("Oficios", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.OficioBitacora", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Detalle")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Evento")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OficioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OficioId", "Fecha");
+
+                    b.ToTable("OficiosBitacora", (string)null);
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.OficioDocumento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AnuladoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EstadoFirma")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("FechaAnulacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Firmante")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("HashSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ModificadoPor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NombreOriginal")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<Guid>("OficioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RutaAlmacenada")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("SubidoFecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SubidoPor")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<long>("TamanoBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HashSha256");
+
+                    b.HasIndex("OficioId", "Estado");
+
+                    b.HasIndex("OficioId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("OficiosDocumentos", (string)null);
                 });
 
             modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.SerieOficio", b =>
@@ -4275,6 +4380,28 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Navigation("TipoOficio");
                 });
 
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.OficioBitacora", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Oficios.Oficio", "Oficio")
+                        .WithMany("Bitacora")
+                        .HasForeignKey("OficioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Oficio");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.OficioDocumento", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Oficios.Oficio", "Oficio")
+                        .WithMany("Documentos")
+                        .HasForeignKey("OficioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Oficio");
+                });
+
             modelBuilder.Entity("RomaPro.Domain.Entities.TalentoHumano.Area", b =>
                 {
                     b.HasOne("RomaPro.Domain.Entities.TalentoHumano.Area", "Padre")
@@ -4444,6 +4571,13 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("RomaPro.Domain.Entities.Mantenimiento.OrdenDeTrabajo", b =>
                 {
                     b.Navigation("Repuestos");
+                });
+
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.Oficio", b =>
+                {
+                    b.Navigation("Bitacora");
+
+                    b.Navigation("Documentos");
                 });
 
             modelBuilder.Entity("RomaPro.Domain.Entities.TalentoHumano.Empleado", b =>

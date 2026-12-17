@@ -13,7 +13,15 @@ public class OficioRepository(AppDbContext db) : IOficioRepository
             .Include(o => o.TipoOficio)
             .Include(o => o.ResponsableRespuesta)
             .Include(o => o.RespondeA)
+            .Include(o => o.Documentos)
+            .Include(o => o.Bitacora)
             .FirstOrDefaultAsync(o => o.Id == id);
+
+    public void AgregarBitacora(OficioBitacora evento) =>
+        db.Entry(evento).State = Microsoft.EntityFrameworkCore.EntityState.Added;
+
+    public void AgregarDocumento(OficioDocumento documento) =>
+        db.Entry(documento).State = Microsoft.EntityFrameworkCore.EntityState.Added;
 
     public async Task<(IReadOnlyList<Oficio> Items, int Total)> BuscarAsync(OficioFiltro filtro, int pagina, int tamanoPagina)
     {
@@ -39,6 +47,7 @@ public class OficioRepository(AppDbContext db) : IOficioRepository
             .Include(o => o.Serie)
             .Include(o => o.TipoOficio)
             .Include(o => o.ResponsableRespuesta)
+            .Include(o => o.Documentos)
             .OrderByDescending(o => o.FechaOficio).ThenByDescending(o => o.Codigo)
             .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
             .ToListAsync();

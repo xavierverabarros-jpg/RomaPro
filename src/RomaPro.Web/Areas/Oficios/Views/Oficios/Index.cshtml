@@ -5,36 +5,36 @@
 }
 <h1 class="h3 mb-3 d-flex justify-content-between align-items-center">
     Control de Oficios
-    <a class="btn btn-outline-success" asp-action="ExportarExcel"><span class="bi bi-file-earmark-excel"></span> Excel</a>
-    <a class="btn btn-primary" asp-action="Crear"><span class="bi bi-plus-lg"></span> Nuevo oficio</a>
+    <a class="btn btn-sm btn-outline-success" asp-action="ExportarExcel"><span class="bi bi-file-earmark-excel"></span> Excel</a>
+    <a class="btn btn-sm btn-primary" asp-action="Crear"><span class="bi bi-plus-lg"></span> Nuevo oficio</a>
 </h1>
 
 <form method="get" class="row g-2 mb-3 align-items-end">
     <div class="col-md-3">
-        <input class="form-control" type="search" name="texto" value="@texto"
+        <input class="form-control form-control-sm" type="search" name="texto" value="@texto"
                placeholder="Código, asunto, destinatario…" maxlength="100" />
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="serieId" asp-items="ViewBag.Series">
+        <select class="form-select form-select-sm" name="serieId" asp-items="ViewBag.Series">
             <option value="">Toda serie</option>
         </select>
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="tipoId" asp-items="ViewBag.Tipos">
+        <select class="form-select form-select-sm" name="tipoId" asp-items="ViewBag.Tipos">
             <option value="">Todo tipo</option>
         </select>
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="direccion" asp-items="ViewBag.Direcciones">
+        <select class="form-select form-select-sm" name="direccion" asp-items="ViewBag.Direcciones">
             <option value="">Toda dirección</option>
         </select>
     </div>
     <div class="col-md-2">
-        <select class="form-select" name="estado" asp-items="ViewBag.Estados">
+        <select class="form-select form-select-sm" name="estado" asp-items="ViewBag.Estados">
             <option value="">Todo estado</option>
         </select>
     </div>
-    <div class="col-md-1"><button class="btn btn-outline-secondary w-100" type="submit">Filtrar</button></div>
+    <div class="col-md-1"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Filtrar</button></div>
 </form>
 
 <div class="card shadow-sm">

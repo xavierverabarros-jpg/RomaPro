@@ -8,7 +8,8 @@ namespace RomaPro.Domain.Entities.Oficios;
 /// Elaboracion → EnRevision → PorFirmar → Emitido → Respondido (Anulado terminal).
 /// El responsable de respuesta (oficios recibidos o emitidos que esperan contestación)
 /// tiene plazo con alerta de vencimiento integrada al módulo Notificaciones.
-/// Adjunto con IFileStorage (ruta GUID fuera de wwwroot).
+/// Repositorio documental: versiones de PDF (con firma electrónica verificada) e
+/// historial de seguimiento (bitácora) inmutables.
 /// </summary>
 public class Oficio : EntityBase
 {
@@ -50,10 +51,9 @@ public class Oficio : EntityBase
     public DateTime? AnuladoFecha { get; set; }
     public string? MotivoAnulacion { get; set; }
 
-    // Adjunto (PDF/Word) con IFileStorage
-    public string? NombreArchivo { get; set; }
-    public string? RutaAlmacenada { get; set; }
-    public long TamanoBytes { get; set; }
+    // Repositorio documental: versiones de PDF con historial inmutable
+    public List<OficioDocumento> Documentos { get; set; } = [];
+    public List<OficioBitacora> Bitacora { get; set; } = [];
 
     /// <summary>¿El oficio está vivo para edición/flujo? (Anulado es terminal).</summary>
     public bool EsVivo() => Estado != EstadoOficio.Anulado;

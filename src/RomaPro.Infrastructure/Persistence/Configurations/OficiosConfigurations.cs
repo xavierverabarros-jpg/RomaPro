@@ -44,7 +44,6 @@ public class OficioConfiguration : IEntityTypeConfiguration<Oficio>
         b.Property(o => o.FirmadoPor).HasMaxLength(256);
         b.Property(o => o.EmitidoPor).HasMaxLength(256);
         b.Property(o => o.AnuladoPor).HasMaxLength(256);
-        b.Property(o => o.NombreArchivo).HasMaxLength(260);
 
         b.HasOne(o => o.Serie).WithMany().HasForeignKey(o => o.SerieId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(o => o.TipoOficio).WithMany().HasForeignKey(o => o.TipoOficioId).OnDelete(DeleteBehavior.Restrict);
@@ -59,5 +58,39 @@ public class OficioConfiguration : IEntityTypeConfiguration<Oficio>
         b.HasIndex(o => o.FechaOficio);
         b.HasIndex(o => o.ResponsableRespuestaId);
         b.HasIndex(o => o.RespondeAOficioId);
+    }
+}
+
+public class OficioDocumentoConfiguration : IEntityTypeConfiguration<OficioDocumento>
+{
+    public void Configure(EntityTypeBuilder<OficioDocumento> b)
+    {
+        b.ToTable("OficiosDocumentos");
+        b.Property(d => d.NombreOriginal).HasMaxLength(260).IsRequired();
+        b.Property(d => d.RutaAlmacenada).HasMaxLength(200).IsRequired();
+        b.Property(d => d.HashSha256).HasMaxLength(64).IsRequired();
+        b.Property(d => d.Firmante).HasMaxLength(256);
+        b.Property(d => d.SubidoPor).HasMaxLength(256).IsRequired();
+
+        b.HasOne(d => d.Oficio).WithMany(o => o.Documentos)
+            .HasForeignKey(d => d.OficioId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(d => new { d.OficioId, d.Version }).IsUnique();
+        b.HasIndex(d => new { d.OficioId, d.Estado });
+        b.HasIndex(d => d.HashSha256);
+    }
+}
+
+public class OficioBitacoraConfiguration : IEntityTypeConfiguration<OficioBitacora>
+{
+    public void Configure(EntityTypeBuilder<OficioBitacora> b)
+    {
+        b.ToTable("OficiosBitacora");
+        b.Property(e => e.Usuario).HasMaxLength(256).IsRequired();
+        b.Property(e => e.Evento).HasMaxLength(50).IsRequired();
+        b.Property(e => e.Detalle).HasMaxLength(1000).IsRequired();
+
+        b.HasOne(e => e.Oficio).WithMany(o => o.Bitacora)
+            .HasForeignKey(e => e.OficioId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(e => new { e.OficioId, e.Fecha });
     }
 }

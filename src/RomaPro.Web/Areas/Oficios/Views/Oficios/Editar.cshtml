@@ -12,67 +12,71 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Serie (no editable: fija el código)</label>
-                    <select class="form-select" asp-for="SerieId" asp-items="ViewBag.Series" disabled></select>
+                    <select class="form-select form-select-sm" asp-for="SerieId" asp-items="ViewBag.Series" disabled></select>
                     <input type="hidden" name="SerieId" value="@Model.SerieId" />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Tipo *</label>
-                    <select class="form-select" asp-for="TipoOficioId" asp-items="ViewBag.Tipos" required></select>
+                    <select class="form-select form-select-sm" asp-for="TipoOficioId" asp-items="ViewBag.Tipos" required></select>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Dirección *</label>
-                    <select class="form-select" asp-for="Direccion">
+                    <select class="form-select form-select-sm" asp-for="Direccion">
                         <option value="Externa">Externa</option>
                         <option value="Interna">Interna</option>
                     </select>
                 </div>
                 <div class="col-md-8">
                     <label class="form-label">Asunto *</label>
-                    <input class="form-control" asp-for="Asunto" maxlength="300" required />
+                    <input class="form-control form-control-sm" asp-for="Asunto" maxlength="300" required />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Fecha del oficio *</label>
-                    <input class="form-control" type="date" asp-for="FechaOficio" required />
+                    <input class="form-control form-control-sm" type="date" asp-for="FechaOficio" required />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Destinatario *</label>
-                    <input class="form-control" asp-for="Destinatario" maxlength="300" required />
+                    <input class="form-control form-control-sm" asp-for="Destinatario" maxlength="300" required />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Dependencia</label>
-                    <input class="form-control" asp-for="Dependencia" maxlength="150" />
+                    <input class="form-control form-control-sm" asp-for="Dependencia" maxlength="150" />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Responde al oficio</label>
-                    <select class="form-select" asp-for="RespondeAOficioId" asp-items="ViewBag.OficiosReferencia">
+                    <select class="form-select form-select-sm" asp-for="RespondeAOficioId" asp-items="ViewBag.OficiosReferencia">
                         <option value="">— Ninguno (oficio de origen) —</option>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Responsable de respuesta</label>
-                    <select class="form-select" asp-for="ResponsableRespuestaId" asp-items="ViewBag.Empleados">
+                    <select class="form-select form-select-sm" asp-for="ResponsableRespuestaId" asp-items="ViewBag.Empleados">
                         <option value="">— Sin asignar —</option>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Plazo de respuesta</label>
-                    <input class="form-control" type="date" asp-for="PlazoRespuesta" />
+                    <input class="form-control form-control-sm" type="date" asp-for="PlazoRespuesta" />
                 </div>
                 <div class="col-12">
-                    <label class="form-label">Adjunto</label>
-                    @if (!string.IsNullOrEmpty(actual.NombreArchivo))
+                    <label class="form-label">Documento (PDF)</label>
+                    @if (actual.TieneDocumento)
                     {
                         <div class="mb-2 small">
-                            <span class="bi bi-paperclip"></span> Actual: @actual.NombreArchivo
+                            <span class="bi bi-paperclip"></span>
+                            Vigente: versión @actual.DocumentoVersion (firma: @actual.DocumentoFirma)
                         </div>
                     }
-                    <input class="form-control" type="file" name="archivo" accept=".pdf,.docx,.doc" />
-                    <div class="form-text">Reemplaza el adjunto actual si selecciona uno nuevo.</div>
+                    <input class="form-control form-control-sm" type="file" name="archivo" accept=".pdf,application/pdf" />
+                    <div class="form-text">
+                        Solo PDF. Si selecciona uno nuevo, se sube como versión nueva del repositorio
+                        (la anterior queda en el histórico; no se borra).
+                    </div>
                 </div>
             </div>
             <div class="mt-4 d-flex gap-2">
-                <button type="submit" class="btn btn-primary"><span class="bi bi-check2"></span> Guardar</button>
-                <a class="btn btn-outline-secondary" asp-action="Detalle" asp-route-id="@ViewBag.OficioId">Cancelar</a>
+                <button type="submit" class="btn btn-sm btn-primary"><span class="bi bi-check2"></span> Guardar</button>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Detalle" asp-route-id="@ViewBag.OficioId">Cancelar</a>
             </div>
         </form>
     </div>

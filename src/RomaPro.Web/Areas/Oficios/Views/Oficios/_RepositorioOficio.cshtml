@@ -1,0 +1,117 @@
+@model Guid
+@inject RomaPro.Application.Modules.Oficios.Interfaces.IOficioService Oficios
+@{
+    var documentos = await Oficios.DocumentosAsync(Model);
+    var bitacora = await Oficios.BitacoraAsync(Model);
+}
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white d-flex align-items-center justify-content-between">
+                <span class="fw-semibold"><span class="bi bi-archive text-muted me-1"></span> Repositorio documental</span>
+                <span class="badge badge-potencial">@documentos.Count</span>
+            </div>
+            <div class="card-body p-0">
+                @if (documentos.Count == 0)
+                {
+                    <div class="text-center py-4 px-3">
+                        <span class="bi bi-file-earmark-pdf fs-2 text-muted"></span>
+                        <p class="fw-semibold mb-1 mt-2">Sin documento en el repositorio</p>
+                        <p class="text-muted small mb-0">
+                            Sube el PDF desde las acciones (solo PDF; con firma electrónica antes de emitir).
+                        </p>
+                    </div>
+                }
+                else
+                {
+                    <ul class="rp-catalogo">
+                        @foreach (var d in documentos)
+                        {
+                            <li class="rp-catalogo-row">
+                                <span class="rp-icon-chip @(d.EstadoFirma == "FirmaVerificada" ? "rp-icon-chip--exito" : "rp-icon-chip--info")">
+                                    <span class="bi @(d.EstadoFirma == "FirmaVerificada" ? "bi-patch-check" : "bi-file-earmark-pdf")"></span>
+                                </span>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span class="fw-semibold">v@d.Version</span>
+                                        @switch (d.Estado)
+                                        {
+                                            case "Vigente":
+                                                <span class="badge badge-activo">Vigente</span>
+                                                break;
+                                            case "Sustituida":
+                                                <span class="badge badge-potencial">Sustituida</span>
+                                                break;
+                                            case "Retirada":
+                                                <span class="badge badge-retirado">Retirada</span>
+                                                break;
+                                        }
+                                        @if (d.EstadoFirma == "FirmaVerificada")
+                                        {
+                                            <span class="small text-success" title="Firmante: @(d.Firmante ?? "certificado sin CN")">
+                                                <span class="bi bi-patch-check"></span> Firma verificada
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-muted">Sin firma electrónica</span>
+                                        }
+                                    </div>
+                                    <div class="small text-muted text-truncate" title="@d.NombreOriginal">
+                                        @d.NombreOriginal · @((d.TamanoBytes / 1024.0).ToString("N0")) KB ·
+                                        subió @d.SubidoPor el @d.SubidoFecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                    </div>
+                                    <div class="small text-muted font-monospace" style="font-size:0.72rem;" title="SHA-256 del contenido">
+                                        @d.HashSha256
+                                    </div>
+                                </div>
+                                <div class="rp-inbox-acciones">
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="DescargarDocumento"
+                                       asp-route-id="@Model" asp-route-documentoId="@d.Id" title="Descargar v@d.Version">
+                                        <span class="bi bi-download"></span>
+                                    </a>
+                                    <form method="post" asp-action="VerificarIntegridad" asp-route-id="@Model" asp-route-documentoId="@d.Id">
+                                        @Html.AntiForgeryToken()
+                                        <button class="btn btn-sm btn-outline-success" title="Verificar integridad (SHA-256 del archivo físico contra el registrado)">
+                                            <span class="bi bi-shield-check"></span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white d-flex align-items-center justify-content-between">
+                <span class="fw-semibold"><span class="bi bi-clock-history text-muted me-1"></span> Bitácora de seguimiento</span>
+                <span class="badge badge-potencial">@bitacora.Count</span>
+            </div>
+            <div class="card-body p-0">
+                @if (bitacora.Count == 0)
+                {
+                    <p class="text-muted small text-center py-4 mb-0">Sin eventos registrados.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0 py-2">
+                        @foreach (var e in bitacora)
+                        {
+                            <li class="px-3 py-1 border-bottom border-light-subtle small">
+                                <div class="d-flex justify-content-between gap-2">
+                                    <span class="fw-semibold">@e.Evento</span>
+                                    <span class="text-muted text-nowrap">@e.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                                <div class="text-muted">@e.Detalle — @e.Usuario</div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>

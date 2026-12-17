@@ -6,6 +6,10 @@ namespace RomaPro.Application.Modules.Oficios.Interfaces;
 public interface IOficioRepository
 {
     Task<Oficio?> ObtenerConDetallesAsync(Guid id);
+    /// <summary>Agrega un evento de bitácora con estado Added explícito (tracking determinista).</summary>
+    void AgregarBitacora(OficioBitacora evento);
+    /// <summary>Agrega una versión de documento con estado Added explícito.</summary>
+    void AgregarDocumento(OficioDocumento documento);
     Task<(IReadOnlyList<Oficio> Items, int Total)> BuscarAsync(OficioFiltro filtro, int pagina, int tamanoPagina);
     /// <summary>Oficios Emitidos con responsable y plazo (para alertas de vencimiento).</summary>
     Task<IReadOnlyList<Oficio>> EmitidosConPlazoAsync();

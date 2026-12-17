@@ -4,79 +4,128 @@
     var series = (IReadOnlyList<RomaPro.Application.Modules.Oficios.Dtos.SerieDto>)ViewBag.Series!;
     var tipos = (IReadOnlyList<RomaPro.Application.Modules.Oficios.Dtos.TipoOficioDto>)ViewBag.Tipos!;
 }
-<h1 class="h3 mb-3">Series y tipos de oficio</h1>
+<h1 class="h3 mb-1">Series y tipos de oficio</h1>
+<p class="text-muted mb-3">
+    Las series definen la numeración automática (ART-000N); los tipos clasifican cada oficio.
+</p>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show">@ok<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@err<button class="btn-close" data-bs-dismiss="alert"></button></div>
+}
 
 <div class="row g-3">
-    <div class="col-lg-6">
+    <div class="col-lg-7">
         <div class="card shadow-sm h-100">
-            <div class="card-header bg-white fw-semibold">Series de numeración</div>
-            <div class="card-body">
-                <table class="table table-sm table-hover align-middle">
-                    <thead><tr><th>Nombre</th><th>Prefijo</th><th>Último Nº</th><th></th></tr></thead>
-                    <tbody>
+            <div class="card-header bg-white d-flex align-items-center justify-content-between">
+                <span class="fw-semibold"><span class="bi bi-hdd-stack text-muted me-1"></span> Series de numeración</span>
+                <span class="badge badge-potencial">@series.Count</span>
+            </div>
+            <div class="card-body p-0">
+                @if (series.Count == 0)
+                {
+                    <div class="rp-vacio text-center py-4 px-3">
+                        <span class="bi bi-hdd-stack fs-2 text-muted"></span>
+                        <p class="fw-semibold mb-1 mt-2">Sin series de numeración</p>
+                        <p class="text-muted small mb-0">Crea la primera serie para poder emitir oficios.</p>
+                    </div>
+                }
+                else
+                {
+                    <ul class="rp-catalogo">
                         @foreach (var s in series)
                         {
-                            <tr>
-                                <td>
-                                    <form method="post" asp-action="EditarSerie" asp-route-id="@s.Id" class="d-flex gap-1">
-                                        @Html.AntiForgeryToken()
-                                        <input class="form-control form-control-sm" name="nombre" value="@s.Nombre" maxlength="100" required />
-                                        <input class="form-control form-control-sm" name="prefijo" value="@s.Prefijo" maxlength="15" required style="width:110px;" />
-                                        <button class="btn btn-sm btn-outline-primary" title="Guardar"><span class="bi bi-check2"></span></button>
-                                    </form>
-                                </td>
-                                <td class="fw-semibold">@s.Prefijo</td>
-                                <td>@s.UltimoNumero</td>
-                                <td>
-                                    <form method="post" asp-action="Anular" asp-route-esSerie="true" asp-route-id="@s.Id">
-                                        @Html.AntiForgeryToken()
-                                        <button class="btn btn-sm btn-outline-danger" title="Anular serie"
-                                                onclick="return confirm('¿Anular la serie @s.Nombre?');">
-                                            <span class="bi bi-trash"></span>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
+                            <li class="rp-catalogo-row">
+                                <span class="rp-icon-chip rp-icon-chip--info"><span class="bi bi-123"></span></span>
+                                <form method="post" asp-action="EditarSerie" asp-route-id="@s.Id"
+                                      class="rp-catalogo-edit flex-grow-1 min-w-0">
+                                    @Html.AntiForgeryToken()
+                                    <input class="form-control form-control-sm" name="nombre" value="@s.Nombre"
+                                           maxlength="100" required aria-label="Nombre de la serie" />
+                                    <input class="form-control form-control-sm rp-input-prefijo" name="prefijo"
+                                           value="@s.Prefijo" maxlength="15" required aria-label="Prefijo de la serie" />
+                                    <button class="btn btn-sm btn-outline-primary" title="Guardar cambios"
+                                            aria-label="Guardar serie">
+                                        <span class="bi bi-check2"></span>
+                                    </button>
+                                </form>
+                                <span class="rp-catalogo-dato text-nowrap" title="Último número emitido">
+                                    @s.UltimoNumero
+                                </span>
+                                <form method="post" asp-action="Anular" asp-route-esSerie="true" asp-route-id="@s.Id"
+                                      class="rp-inbox-acciones">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-sm btn-outline-danger" title="Anular serie"
+                                            aria-label="Anular serie"
+                                            onclick="return confirm('¿Anular la serie @s.Nombre?');">
+                                        <span class="bi bi-trash"></span>
+                                    </button>
+                                </form>
+                            </li>
                         }
-                    </tbody>
-                </table>
-                <form method="post" asp-action="CrearSerie" class="row g-2 mt-2">
+                    </ul>
+                }
+                <form method="post" asp-action="CrearSerie" class="rp-catalogo-alta">
                     @Html.AntiForgeryToken()
-                    <div class="col-7"><input class="form-control form-control-sm" name="nombre" placeholder="Nueva serie…" maxlength="100" required /></div>
-                    <div class="col-3"><input class="form-control form-control-sm" name="prefijo" placeholder="Prefijo" maxlength="15" required /></div>
-                    <div class="col-2"><button class="btn btn-sm btn-primary w-100"><span class="bi bi-plus-lg"></span></button></div>
+                    <input class="form-control form-control-sm" name="nombre" placeholder="Nueva serie…"
+                           maxlength="100" required aria-label="Nombre de la nueva serie" />
+                    <input class="form-control form-control-sm rp-input-prefijo" name="prefijo"
+                           placeholder="Prefijo" maxlength="15" required aria-label="Prefijo de la nueva serie" />
+                    <button class="btn btn-sm btn-primary" title="Crear serie">
+                        <span class="bi bi-plus-lg"></span>
+                    </button>
                 </form>
             </div>
         </div>
     </div>
 
-    <div class="col-lg-6">
+    <div class="col-lg-5">
         <div class="card shadow-sm h-100">
-            <div class="card-header bg-white fw-semibold">Tipos de oficio</div>
-            <div class="card-body">
-                <table class="table table-sm table-hover align-middle">
-                    <tbody>
+            <div class="card-header bg-white d-flex align-items-center justify-content-between">
+                <span class="fw-semibold"><span class="bi bi-tags text-muted me-1"></span> Tipos de oficio</span>
+                <span class="badge badge-potencial">@tipos.Count</span>
+            </div>
+            <div class="card-body p-0">
+                @if (tipos.Count == 0)
+                {
+                    <div class="rp-vacio text-center py-4 px-3">
+                        <span class="bi bi-tags fs-2 text-muted"></span>
+                        <p class="fw-semibold mb-1 mt-2">Sin tipos de oficio</p>
+                        <p class="text-muted small mb-0">Los tipos permiten filtrar y clasificar el correo de oficios.</p>
+                    </div>
+                }
+                else
+                {
+                    <ul class="rp-catalogo">
                         @foreach (var t in tipos)
                         {
-                            <tr>
-                                <td>@t.Nombre</td>
-                                <td class="text-end">
-                                    <form method="post" asp-action="Anular" asp-route-esSerie="false" asp-route-id="@t.Id">
-                                        @Html.AntiForgeryToken()
-                                        <button class="btn btn-sm btn-outline-danger" title="Anular tipo"
-                                                onclick="return confirm('¿Anular el tipo @t.Nombre?');">
-                                            <span class="bi bi-trash"></span>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
+                            <li class="rp-catalogo-row">
+                                <span class="rp-icon-chip rp-icon-chip--info"><span class="bi bi-tag"></span></span>
+                                <span class="flex-grow-1 min-w-0 text-truncate">@t.Nombre</span>
+                                <form method="post" asp-action="Anular" asp-route-esSerie="false" asp-route-id="@t.Id"
+                                      class="rp-inbox-acciones">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-sm btn-outline-danger" title="Anular tipo"
+                                            aria-label="Anular tipo"
+                                            onclick="return confirm('¿Anular el tipo @t.Nombre?');">
+                                        <span class="bi bi-trash"></span>
+                                    </button>
+                                </form>
+                            </li>
                         }
-                    </tbody>
-                </table>
-                <form method="post" asp-action="CrearTipo" class="row g-2 mt-2">
+                    </ul>
+                }
+                <form method="post" asp-action="CrearTipo" class="rp-catalogo-alta">
                     @Html.AntiForgeryToken()
-                    <div class="col-10"><input class="form-control form-control-sm" name="nombre" placeholder="Nuevo tipo…" maxlength="100" required /></div>
-                    <div class="col-2"><button class="btn btn-sm btn-primary w-100"><span class="bi bi-plus-lg"></span></button></div>
+                    <input class="form-control form-control-sm" name="nombre" placeholder="Nuevo tipo…"
+                           maxlength="100" required aria-label="Nombre del nuevo tipo" />
+                    <button class="btn btn-sm btn-primary" title="Crear tipo">
+                        <span class="bi bi-plus-lg"></span>
+                    </button>
                 </form>
             </div>
         </div>

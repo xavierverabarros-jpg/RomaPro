@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using RomaPro.Application.Common.Interfaces;
 
 namespace RomaPro.Infrastructure.Storage;
@@ -79,5 +80,44 @@ public class FileStorage : IFileStorage
         if (!rutaCompleta.StartsWith(raizCompleta, StringComparison.OrdinalIgnoreCase))
             throw new UnauthorizedAccessException("Ruta de archivo inválida.");
         if (File.Exists(rutaCompleta)) File.Delete(rutaCompleta);
+    }
+
+    // ── Repositorio documental (content-addressed, inmutable) ────────────────
+
+    /// <summary>
+    /// Guarda el contenido con nombre físico = SHA-256 (content-addressed). Si el
+    /// mismo contenido ya existe, no duplica bytes (idempotente). El nombre se
+    /// compone como "{hash}.pdf" para conservar el content-type de PDF.
+    /// </summary>
+    public async Task<(string RutaRelativa, string HashSha256)> GuardarPorHashAsync(Guid carpeta, byte[] contenido)
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(contenido)).ToLowerInvariant();
+        var dir = Path.Combine(_raiz, carpeta.ToString("N"));
+        Directory.CreateDirectory(dir);
+        var ruta = Path.Combine(dir, $"{hash}.pdf");
+
+        if (!File.Exists(ruta))
+            await File.WriteAllBytesAsync(ruta, contenido);
+
+        return (Path.GetRelativePath(_raiz, ruta), hash);
+    }
+
+    /// <summary>Lee un archivo previamente guardado por hash.</summary>
+    public async Task<byte[]> LeerPorHashAsync(string rutaRelativa)
+    {
+        var rutaCompleta = Path.GetFullPath(Path.Combine(_raiz, rutaRelativa));
+        var raizCompleta = Path.GetFullPath(_raiz);
+        if (!rutaCompleta.StartsWith(raizCompleta, StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException("Ruta de archivo inválida.");
+        if (!File.Exists(rutaCompleta))
+            throw new FileNotFoundException("Archivo no encontrado.");
+        return await File.ReadAllBytesAsync(rutaCompleta);
+    }
+
+    /// <summary>Calcula el SHA-256 del archivo físico y lo devuelve en hex (verificación de integridad).</summary>
+    public async Task<string> HashFisicoAsync(string rutaRelativa)
+    {
+        var contenido = await LeerPorHashAsync(rutaRelativa);
+        return Convert.ToHexString(SHA256.HashData(contenido)).ToLowerInvariant();
     }
 }

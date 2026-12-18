@@ -94,3 +94,17 @@ public class OficioBitacoraConfiguration : IEntityTypeConfiguration<OficioBitaco
         b.HasIndex(e => new { e.OficioId, e.Fecha });
     }
 }
+
+public class OficioParticipanteConfiguration : IEntityTypeConfiguration<OficioParticipante>
+{
+    public void Configure(EntityTypeBuilder<OficioParticipante> b)
+    {
+        b.ToTable("OficiosParticipantes");
+        b.Property(p => p.Nombre).HasMaxLength(300).IsRequired();
+        b.Property(p => p.Email).HasMaxLength(320);
+
+        b.HasOne(p => p.Oficio).WithMany(o => o.Participantes)
+            .HasForeignKey(p => p.OficioId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(p => new { p.OficioId, p.Rol, p.Orden });
+    }
+}

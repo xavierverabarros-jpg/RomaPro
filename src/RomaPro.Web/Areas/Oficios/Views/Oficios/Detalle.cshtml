@@ -62,7 +62,27 @@
                     <dt class="col-sm-3">Tipo</dt><dd class="col-sm-9">@Model.Tipo</dd>
                     <dt class="col-sm-3">Dirección</dt><dd class="col-sm-9">@Model.Direccion</dd>
                     <dt class="col-sm-3">Asunto</dt><dd class="col-sm-9">@Model.Asunto</dd>
-                    <dt class="col-sm-3">Destinatario</dt><dd class="col-sm-9">@Model.Destinatario</dd>
+                    @if (Model.Remitentes.Count > 0)
+                    {
+                        <dt class="col-sm-3">Remitente(s)</dt>
+                        <dd class="col-sm-9">
+                            @foreach (var r in Model.Remitentes)
+                            {
+                                <div>@r.Nombre @(string.IsNullOrEmpty(r.Email) ? "" : $"· {r.Email}")</div>
+                            }
+                        </dd>
+                    }
+                    <dt class="col-sm-3">Destinatario(s)</dt>
+                    <dd class="col-sm-9">
+                        @foreach (var d in Model.Destinatarios)
+                        {
+                            <div>@d.Nombre @(string.IsNullOrEmpty(d.Email) ? "" : $"· {d.Email}")</div>
+                        }
+                        @if (Model.Destinatarios.Count == 0)
+                        {
+                            <text>@Model.Destinatario</text>
+                        }
+                    </dd>
                     <dt class="col-sm-3">Dependencia</dt><dd class="col-sm-9">@(Model.Dependencia ?? "—")</dd>
                     <dt class="col-sm-3">Fecha</dt><dd class="col-sm-9">@Model.FechaOficio.ToString("dd/MM/yyyy")</dd>
                     <dt class="col-sm-3">Autor</dt><dd class="col-sm-9">@Model.CreadoPorNombre</dd>

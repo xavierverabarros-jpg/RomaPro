@@ -84,6 +84,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, AuditSaveChang
     public DbSet<SerieOficio> OficiosSeries => Set<SerieOficio>();
     public DbSet<TipoOficio> OficiosTipos => Set<TipoOficio>();
     public DbSet<OficioDocumento> OficiosDocumentos => Set<OficioDocumento>();
+    public DbSet<OficioParticipante> OficiosParticipantes => Set<OficioParticipante>();
     public DbSet<OficioBitacora> OficiosBitacora => Set<OficioBitacora>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)

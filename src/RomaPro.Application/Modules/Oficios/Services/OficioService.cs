@@ -64,7 +64,7 @@ public class OficioService(
             TipoOficioId = input.TipoOficioId,
             Direccion = input.Direccion,
             Asunto = input.Asunto.Trim(),
-            Destinatario = input.Destinatario.Trim(),
+            Destinatario = input.Destinatario?.Trim() ?? "",
             Dependencia = Truncar(input.Dependencia, 150),
             FechaOficio = input.FechaOficio,
             RespondeAOficioId = input.RespondeAOficioId,
@@ -73,6 +73,7 @@ public class OficioService(
             CreadoPor = usuarioNombre,
             Estado = EstadoOficio.Elaboracion
         };
+        SincronizarParticipantes(oficio, input);
 
         // Correlativo atómico por serie: se incrementa con el oficio en la misma transacción
         serie.UltimoNumero = numero;
@@ -99,12 +100,13 @@ public class OficioService(
         oficio.TipoOficioId = input.TipoOficioId;
         oficio.Direccion = input.Direccion;
         oficio.Asunto = input.Asunto.Trim();
-        oficio.Destinatario = input.Destinatario.Trim();
+        oficio.Destinatario = input.Destinatario?.Trim() ?? "";
         oficio.Dependencia = Truncar(input.Dependencia, 150);
         oficio.FechaOficio = input.FechaOficio;
         oficio.RespondeAOficioId = input.RespondeAOficioId;
         oficio.ResponsableRespuestaId = input.ResponsableRespuestaId;
         oficio.PlazoRespuesta = input.PlazoRespuesta;
+        SincronizarParticipantes(oficio, input);
 
         // Repositorio documental: si llegó un PDF nuevo en la misma edición se sube
         // como versión nueva (SubirDocumentoAsync); EditarAsync ya no toca archivos.
@@ -423,6 +425,47 @@ public class OficioService(
 
     // ── helpers ─────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Sincroniza la lista de participantes del oficio con el input. El campo
+    /// Destinatario (resumen de compatibilidad para filtros/export) toma el nombre
+    /// del primer destinatario, o el valor del input si no hay lista.
+    /// </summary>
+    private static void SincronizarParticipantes(Oficio oficio, OficioInput input)
+    {
+        var remitentes = input.Remitentes?
+            .Where(p => !string.IsNullOrWhiteSpace(p.Nombre))
+            .Select((p, i) => new OficioParticipante
+            {
+                Rol = RolOficioParticipante.Remitente,
+                Nombre = p.Nombre.Trim(),
+                Email = Truncar(p.Email, 320),
+                Orden = i + 1
+            }).ToList() ?? [];
+
+        var destinatarios = input.Destinatarios?
+            .Where(p => !string.IsNullOrWhiteSpace(p.Nombre))
+            .Select((p, i) => new OficioParticipante
+            {
+                Rol = RolOficioParticipante.Destinatario,
+                Nombre = p.Nombre.Trim(),
+                Email = Truncar(p.Email, 320),
+                Orden = i + 1
+            }).ToList() ?? [];
+
+        if (remitentes.Count > 0 || destinatarios.Count > 0)
+        {
+            oficio.Participantes.Clear();
+            oficio.Participantes.AddRange(remitentes);
+            oficio.Participantes.AddRange(destinatarios);
+            if (destinatarios.Count > 0)
+                oficio.Destinatario = destinatarios[0].Nombre;
+        }
+        else if (string.IsNullOrWhiteSpace(oficio.Destinatario) && !string.IsNullOrWhiteSpace(input.Destinatario))
+        {
+            oficio.Destinatario = input.Destinatario?.Trim() ?? "";
+        }
+    }
+
     private void RegistrarBitacora(Oficio oficio, string usuario, string evento, string detalle)
     {
         var entrada = OficioBitacora.Crear(oficio.Id, usuario, evento, detalle, time.GetUtcNow().UtcDateTime);
@@ -437,8 +480,12 @@ public class OficioService(
     {
         if (string.IsNullOrWhiteSpace(input.Asunto)) return "El asunto es obligatorio.";
         if (input.Asunto.Trim().Length > 300) return "El asunto no puede exceder 300 caracteres.";
-        if (string.IsNullOrWhiteSpace(input.Destinatario)) return "El destinatario es obligatorio.";
-        if (input.Destinatario.Trim().Length > 300) return "El destinatario no puede exceder 300 caracteres.";
+        // Destinatario: el campo resumen o al menos un destinatario de la lista
+        var hayDestinatario = !string.IsNullOrWhiteSpace(input.Destinatario)
+            || input.Destinatarios?.Any(d => !string.IsNullOrWhiteSpace(d.Nombre)) == true;
+        if (!hayDestinatario) return "Debe registrar al menos un destinatario.";
+        if (input.Destinatario is { } dest && dest.Trim().Length > 300)
+            return "El destinatario no puede exceder 300 caracteres.";
         if (input.FechaOficio > DateTime.Today) return "La fecha del oficio no puede ser futura.";
         if (input.FechaOficio < DateTime.Today.AddYears(-5)) return "La fecha del oficio no puede ser mayor a 5 años en el pasado.";
         if (input.PlazoRespuesta.HasValue && input.PlazoRespuesta.Value.Date < DateTime.Today)
@@ -483,6 +530,10 @@ public class OficioService(
         o.Documentos.FirstOrDefault(d => d.Estado == EstadoDocumentoOficio.Vigente)?.Version,
         o.Documentos.FirstOrDefault(d => d.Estado == EstadoDocumentoOficio.Vigente)?.EstadoFirma.ToString(),
         o.Documentos.FirstOrDefault(d => d.Estado == EstadoDocumentoOficio.Vigente)?.Firmante,
+        o.Participantes.Where(p => p.Rol == RolOficioParticipante.Remitente)
+            .OrderBy(p => p.Orden).Select(p => new ParticipanteDto(p.Nombre, p.Email, p.Orden)).ToList(),
+        o.Participantes.Where(p => p.Rol == RolOficioParticipante.Destinatario)
+            .OrderBy(p => p.Orden).Select(p => new ParticipanteDto(p.Nombre, p.Email, p.Orden)).ToList(),
         Vencido: o.EstaVencido(DateTime.Today), PorVencer: o.PorVencer(DateTime.Today, 7),
         EsEditable: o.Estado == EstadoOficio.Elaboracion);
 }

@@ -71,10 +71,25 @@ public class OficiosController(
     }
 
     [HasPermission(OficiosPermissions.OficioCrear)]
+    /// <summary>Lee los participantes del form (remitentes_N.nombre/email, destinatarios_N.*).</summary>
+    private static List<ParticipanteInput> LeerParticipantes(IFormCollection form, string prefijo)
+    {
+        var lista = new List<ParticipanteInput>();
+        for (var i = 0; i < 50 && form.ContainsKey($"{prefijo}_{i}.nombre"); i++)
+        {
+            var nombre = form[$"{prefijo}_{i}.nombre"].ToString();
+            if (!string.IsNullOrWhiteSpace(nombre))
+                lista.Add(new ParticipanteInput(nombre, form[$"{prefijo}_{i}.email"].ToString()));
+        }
+        return lista;
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Crear(OficioInput input, IFormFile? archivo)
     {
+        input = input with { Remitentes = LeerParticipantes(Request.Form, "remitentes"),
+                             Destinatarios = LeerParticipantes(Request.Form, "destinatarios") };
         if (!ModelState.IsValid)
         {
             await CargarSelectoresAsync();
@@ -120,7 +135,9 @@ public class OficiosController(
         return View(new OficioInput(oficio.SerieId, oficio.TipoOficioId,
             Enum.Parse<DireccionOficio>(oficio.Direccion), oficio.Asunto, oficio.Destinatario,
             oficio.Dependencia, oficio.FechaOficio, oficio.RespondeAOficioId,
-            oficio.ResponsableRespuestaId, oficio.PlazoRespuesta));
+            oficio.ResponsableRespuestaId, oficio.PlazoRespuesta,
+            oficio.Remitentes.Select(p => new ParticipanteInput(p.Nombre, p.Email)).ToList(),
+            oficio.Destinatarios.Select(p => new ParticipanteInput(p.Nombre, p.Email)).ToList()));
     }
 
     [HasPermission(OficiosPermissions.OficioEditar)]
@@ -128,6 +145,8 @@ public class OficiosController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Editar(Guid id, OficioInput input, IFormFile? archivo)
     {
+        input = input with { Remitentes = LeerParticipantes(Request.Form, "remitentes"),
+                             Destinatarios = LeerParticipantes(Request.Form, "destinatarios") };
         if (!ModelState.IsValid)
         {
             ViewBag.OficioId = id;

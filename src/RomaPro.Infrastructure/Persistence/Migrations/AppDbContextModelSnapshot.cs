@@ -17,7 +17,7 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.1")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -2988,6 +2988,37 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.ToTable("OficiosDocumentos", (string)null);
                 });
 
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.OficioParticipante", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("OficioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rol")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OficioId", "Rol", "Orden");
+
+                    b.ToTable("OficiosParticipantes", (string)null);
+                });
+
             modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.SerieOficio", b =>
                 {
                     b.Property<int>("Id")
@@ -4402,6 +4433,17 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Navigation("Oficio");
                 });
 
+            modelBuilder.Entity("RomaPro.Domain.Entities.Oficios.OficioParticipante", b =>
+                {
+                    b.HasOne("RomaPro.Domain.Entities.Oficios.Oficio", "Oficio")
+                        .WithMany("Participantes")
+                        .HasForeignKey("OficioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Oficio");
+                });
+
             modelBuilder.Entity("RomaPro.Domain.Entities.TalentoHumano.Area", b =>
                 {
                     b.HasOne("RomaPro.Domain.Entities.TalentoHumano.Area", "Padre")
@@ -4578,6 +4620,8 @@ namespace RomaPro.Infrastructure.Persistence.Migrations
                     b.Navigation("Bitacora");
 
                     b.Navigation("Documentos");
+
+                    b.Navigation("Participantes");
                 });
 
             modelBuilder.Entity("RomaPro.Domain.Entities.TalentoHumano.Empleado", b =>

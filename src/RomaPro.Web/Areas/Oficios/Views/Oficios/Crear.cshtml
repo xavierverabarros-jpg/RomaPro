@@ -33,12 +33,42 @@
                     <input class="form-control form-control-sm" type="date" asp-for="FechaOficio" required />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label">Destinatario *</label>
-                    <input class="form-control form-control-sm" asp-for="Destinatario" maxlength="300" placeholder="Persona o dependencia destino" required />
-                </div>
-                <div class="col-md-6">
                     <label class="form-label">Dependencia</label>
                     <input class="form-control form-control-sm" asp-for="Dependencia" maxlength="150" placeholder="Área / departamento clasificador (opcional)" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Remitentes (quién o quiénes envían)</label>
+                    <div class="rp-participantes" id="lista-remitentes">
+                        <div class="input-group input-group-sm mb-1 rp-participante">
+                            <input class="form-control form-control-sm" name="remitentes_0.nombre" maxlength="300"
+                                   placeholder="Persona o dependencia que envía" autocomplete="off" />
+                            <input class="form-control form-control-sm" name="remitentes_0.email" type="email" maxlength="320"
+                                   placeholder="email (opcional)" autocomplete="off" style="max-width:260px;" />
+                            <button type="button" class="btn btn-sm btn-outline-danger rp-quitar-participante" title="Quitar" tabindex="-1">
+                                <span class="bi bi-x-lg"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-agregar="remitentes">
+                        <span class="bi bi-plus-lg"></span> Agregar remitente
+                    </button>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Destinatarios (a quién o quiénes se dirige) *</label>
+                    <div class="rp-participantes" id="lista-destinatarios">
+                        <div class="input-group input-group-sm mb-1 rp-participante">
+                            <input class="form-control form-control-sm" name="destinatarios_0.nombre" maxlength="300"
+                                   placeholder="Persona o dependencia destino" autocomplete="off" />
+                            <input class="form-control form-control-sm" name="destinatarios_0.email" type="email" maxlength="320"
+                                   placeholder="email (opcional)" autocomplete="off" style="max-width:260px;" />
+                            <button type="button" class="btn btn-sm btn-outline-danger rp-quitar-participante" title="Quitar" tabindex="-1">
+                                <span class="bi bi-x-lg"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-agregar="destinatarios">
+                        <span class="bi bi-plus-lg"></span> Agregar destinatario
+                    </button>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Responde al oficio</label>
@@ -73,3 +103,35 @@
         </form>
     </div>
 </div>
+<script>
+    // Participantes dinámicos: agregar/quitar filas y reindexar (remitentes_N / destinatarios_N)
+    function agregarParticipante(tipo) {
+        var lista = document.getElementById('lista-' + tipo);
+        var filas = lista.querySelectorAll('.rp-participante');
+        var nuevo = filas[filas.length - 1].cloneNode(true);
+        nuevo.querySelectorAll('input').forEach(function (inp) { inp.value = ''; });
+        lista.appendChild(nuevo);
+        reindexar(tipo);
+        nuevo.querySelector('input').focus();
+    }
+    function reindexar(tipo) {
+        var lista = document.getElementById('lista-' + tipo);
+        lista.querySelectorAll('.rp-participante').forEach(function (fila, i) {
+            fila.querySelectorAll('input').forEach(function (inp) {
+                inp.name = inp.name.replace(new RegExp(tipo + '_\\d+\\.'), tipo + '_' + i + '.');
+            });
+        });
+    }
+    document.addEventListener('click', function (e) {
+        var agregar = e.target.closest('[data-agregar]');
+        if (agregar) { agregarParticipante(agregar.getAttribute('data-agregar')); return; }
+        var quitar = e.target.closest('.rp-quitar-participante');
+        if (quitar) {
+            var fila = quitar.closest('.rp-participante');
+            var lista = fila.parentElement;
+            if (lista.querySelectorAll('.rp-participante').length > 1) fila.remove();
+            else fila.querySelectorAll('input').forEach(function (inp) { inp.value = ''; });
+            ['remitentes', 'destinatarios'].forEach(reindexar);
+        }
+    });
+</script>

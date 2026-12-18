@@ -12,11 +12,20 @@ public record OficioDto(Guid Id, string Codigo, int SerieId, string Serie, int T
     string? MotivoAnulacion,
     // Repositorio documental: resumen del documento vigente
     bool TieneDocumento, int? DocumentoVersion, string? DocumentoFirma, string? DocumentoFirmante,
+    IReadOnlyList<ParticipanteDto> Remitentes,
+    IReadOnlyList<ParticipanteDto> Destinatarios,
     bool Vencido, bool PorVencer, bool EsEditable);
 
+public record ParticipanteDto(string Nombre, string? Email, int Orden);
+
 public record OficioInput(int SerieId, int TipoOficioId, DireccionOficio Direccion, string Asunto,
-    string Destinatario, string? Dependencia, DateTime FechaOficio, Guid? RespondeAOficioId,
-    Guid? ResponsableRespuestaId, DateTime? PlazoRespuesta);
+    string? Destinatario, string? Dependencia, DateTime FechaOficio, Guid? RespondeAOficioId,
+    Guid? ResponsableRespuestaId, DateTime? PlazoRespuesta,
+    List<ParticipanteInput>? Remitentes = null,
+    List<ParticipanteInput>? Destinatarios = null);
+
+/// <summary>Participante del oficio (remitente o destinatario) desde el formulario.</summary>
+public record ParticipanteInput(string Nombre, string? Email);
 
 /// <summary>Versión de documento del repositorio (repositorio documental de oficios).</summary>
 public record DocumentoOficioDto(Guid Id, int Version, string Estado, string EstadoFirma, string? Firmante,

@@ -23,9 +23,12 @@ public class Oficio : EntityBase
     public EstadoOficio Estado { get; set; } = EstadoOficio.Elaboracion;
 
     public string Asunto { get; set; } = string.Empty;
-    public string Destinatario { get; set; } = string.Empty;        // persona/dependencia destino (libre)
+    public string Destinatario { get; set; } = string.Empty;        // resumen de compatibilidad: primer destinatario
     public string? Dependencia { get; set; }                        // área/departamento clasificador
     public DateTime FechaOficio { get; set; }
+
+    // Participantes: quién o quiénes envían y a quién o quiénes se dirige
+    public List<OficioParticipante> Participantes { get; set; } = [];
 
     // Referencia cruzada: si este oficio responde a otro (respuesta encadenada)
     public Guid? RespondeAOficioId { get; set; }

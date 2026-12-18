@@ -15,6 +15,7 @@ public class OficioRepository(AppDbContext db) : IOficioRepository
             .Include(o => o.RespondeA)
             .Include(o => o.Documentos)
             .Include(o => o.Bitacora)
+            .Include(o => o.Participantes)
             .FirstOrDefaultAsync(o => o.Id == id);
 
     public void AgregarBitacora(OficioBitacora evento) =>
@@ -48,6 +49,7 @@ public class OficioRepository(AppDbContext db) : IOficioRepository
             .Include(o => o.TipoOficio)
             .Include(o => o.ResponsableRespuesta)
             .Include(o => o.Documentos)
+            .Include(o => o.Participantes)
             .OrderByDescending(o => o.FechaOficio).ThenByDescending(o => o.Codigo)
             .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
             .ToListAsync();
